@@ -1,0 +1,349 @@
+@extends('layouts.app')
+
+@section('title', 'Pengeluaran Rumah · LokaIPL')
+
+@section('content')
+    <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+            <p class="text-xs font-bold uppercase tracking-[0.14em] text-[#C4462D]">Biaya Hunian Lainnya</p>
+            <h1 class="page-title mt-1 font-bold text-[#0F172A]">
+                Catatan Pengeluaran Rumah
+            </h1>
+            <p class="mt-1 text-sm text-[#5D655E]">
+                Catat pengeluaran di luar IPL seperti listrik PLN, air PDAM, internet WiFi, perbaikan rumah, dan kebutuhan rutin lainnya.
+            </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+            <button
+                type="button"
+                data-open-dialog="modal-categories"
+                class="inline-flex items-center justify-center gap-2 rounded-xl border border-[#CBD8D2] bg-white px-3.5 py-2.5 text-sm font-semibold text-[#334155] shadow-2xs hover:bg-[#F1F5F9] cursor-pointer"
+            >
+                <i data-lucide="tag" class="h-4 w-4 text-[#059669]" aria-hidden="true"></i>
+                <span>Kelola Kategori</span>
+            </button>
+            <button
+                type="button"
+                data-open-dialog="modal-expense"
+                class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#EA580C] px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-[#EA580C]/25 hover:bg-[#C2410C] cursor-pointer"
+            >
+                <i data-lucide="plus-circle" class="h-4 w-4 text-[#FFEDD5]" aria-hidden="true"></i>
+                <span>Input Pengeluaran Baru</span>
+            </button>
+        </div>
+    </div>
+
+    {{-- Category Quick Breakdown Cards --}}
+    <div class="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div data-reveal class="col-span-2 lg:col-span-1 ledger-card ledger-card--interactive p-4 border-[#FED7AA] bg-gradient-to-br from-white to-[#FFF7ED]">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-[#C2410C]">Total Pengeluaran (Filter)</p>
+            <p data-countup="{{ $filteredTotal }}" class="kpi-amount mt-1.5 font-bold text-[#EA580C]">{{ $billing->formatRupiah($filteredTotal) }}</p>
+            <p class="mt-1 text-xs text-[#52606D]">{{ $filteredCount }} transaksi tercatat</p>
+        </div>
+
+        @foreach ($categories->take(3) as $cat)
+            @php $catSum = (int) ($categoryTotals[$cat->id] ?? 0); @endphp
+            <div data-reveal class="ledger-card ledger-card--interactive p-4 flex flex-col justify-between">
+                <div class="flex items-center gap-2">
+                    <span class="h-2.5 w-2.5 rounded-full shrink-0" style="background-color: {{ $cat->color }}"></span>
+                    <p class="truncate text-xs font-bold text-[#334155]">{{ $cat->name }}</p>
+                </div>
+                <p data-countup="{{ $catSum }}" class="mt-2 font-numeric text-base sm:text-lg font-bold text-[#0F172A]">{{ $billing->formatRupiah($catSum) }}</p>
+                <p class="mt-0.5 text-[11px] text-[#64748B]">
+                    {{ $filteredTotal > 0 ? round(($catSum / $filteredTotal) * 100, 1) : 0 }}% dari filter
+                </p>
+            </div>
+        @endforeach
+    </div>
+
+    {{-- Filter Bar --}}
+    <div class="ledger-card p-4 mb-5">
+        <search>
+            <form action="{{ route('expenses.index') }}" method="GET" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12 items-end">
+                <div class="lg:col-span-5">
+                    <label for="exp-filter-q" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#52606D]">Cari Uraian / Toko</label>
+                    <div class="input-group">
+                        <i data-lucide="search" class="input-icon" aria-hidden="true"></i>
+                        <input type="search" id="exp-filter-q" name="q" value="{{ $filters['q'] }}" placeholder="Misal: Token PLN, Air PDAM, WiFi, Servis AC..." class="field-input field-input--with-icon">
+                    </div>
+                </div>
+                <div class="lg:col-span-2">
+                    <label for="exp-filter-month" class="mb-1 block text-xs font-bold uppercase tracking-wider text-[#5D655E]">Bulan</label>
+                    <select id="exp-filter-month" name="month" class="field-select">
+                        <option value="">Semua Bulan</option>
+                        @foreach ($monthOptions as $m)
+                            <option value="{{ $m }}" @selected($filters['month'] === $m)>{{ $billing->formatMonthShort($m) }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="lg:col-span-3">
+                    <label for="exp-filter-cat" class="mb-1 block text-xs font-bold uppercase tracking-wider text-[#5D655E]">Kategori</label>
+                    <select id="exp-filter-cat" name="category" class="field-select">
+                        <option value="">Semua Kategori</option>
+                        @foreach ($categories as $cat)
+                            <option value="{{ $cat->id }}" @selected((string) $filters['category'] === (string) $cat->id)>{{ $cat->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="lg:col-span-2 flex gap-2">
+                    <button type="submit" class="flex-1 rounded-xl bg-[#059669] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#047857] cursor-pointer">
+                        Filter
+                    </button>
+                    @if ($filters['q'] || $filters['month'] || $filters['category'])
+                        <a href="{{ route('expenses.index') }}" class="inline-flex items-center justify-center rounded-xl border border-[#DCD6C8] bg-white px-3 py-2.5 text-xs font-semibold text-[#4B544C] hover:bg-[#F5F2EB]">
+                            Reset
+                        </a>
+                    @endif
+                </div>
+            </form>
+        </search>
+    </div>
+
+    {{-- Expenses Table --}}
+    <section data-reveal class="ledger-card overflow-hidden">
+        <div class="border-b border-[#EFECE4] px-5 py-4 flex items-center justify-between">
+            <h2 id="expenses-table-title" class="text-sm font-bold text-[#171B17]">Daftar Pengeluaran Rumah</h2>
+            <span class="text-xs text-[#5D655E]">Menampilkan {{ $expenses->count() }} dari {{ $expenses->total() }} data</span>
+        </div>
+
+        <div tabindex="0" role="region" aria-labelledby="expenses-table-title" class="table-wrapper">
+            <table class="ledger-table ledger-table--stack">
+                <thead>
+                    <tr>
+                        <th scope="col">No. Ref</th>
+                        <th scope="col">Uraian Pengeluaran</th>
+                        <th scope="col">Kategori</th>
+                        <th scope="col">Tanggal</th>
+                        <th scope="col">Metode</th>
+                        <th scope="col" class="text-right">Nominal</th>
+                        <th scope="col" class="text-right">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($expenses as $expense)
+                        <tr>
+                            <th scope="row" class="font-numeric text-xs font-semibold text-[#5D655E]">
+                                {{ $expense->reference_number }}
+                            </th>
+                            <td data-label="Uraian">
+                                <p class="font-semibold text-[#171B17]">{{ $expense->title }}</p>
+                                @if ($expense->vendor || $expense->notes)
+                                    <p class="text-xs text-[#6B736C]">
+                                        {{ $expense->vendor }}{{ $expense->vendor && $expense->notes ? ' · ' : '' }}{{ $expense->notes }}
+                                    </p>
+                                @endif
+                            </td>
+                            <td data-label="Kategori">
+                                <span class="inline-flex items-center gap-1.5 rounded-full border border-[#E6E1D6] bg-[#FAF8F4] px-2.5 py-1 text-xs font-semibold text-[#2F3530]">
+                                    <span class="h-2 w-2 rounded-full" style="background-color: {{ $expense->category->color }}"></span>
+                                    <span>{{ $expense->category->name }}</span>
+                                </span>
+                            </td>
+                            <td data-label="Tanggal" class="font-numeric text-xs text-[#39403A]">
+                                {{ $expense->spent_at->format('d/m/Y') }}
+                            </td>
+                            <td data-label="Metode">
+                                <span class="inline-flex rounded-lg bg-[#F3F0E8] px-2.5 py-1 text-xs font-semibold text-[#39403A]">
+                                    {{ $expense->payment_method }}
+                                </span>
+                            </td>
+                            <td data-label="Nominal" class="text-right font-numeric font-bold text-[#C4462D]">
+                                {{ $billing->formatRupiah($expense->amount) }}
+                            </td>
+                            <td data-label="Aksi" class="text-right whitespace-nowrap">
+                                <button
+                                    type="button"
+                                    data-open-dialog="modal-edit-expense"
+                                    data-action="{{ route('expenses.update', $expense) }}"
+                                    data-category="{{ $expense->expense_category_id }}"
+                                    data-title="{{ $expense->title }}"
+                                    data-amount="{{ $expense->amount }}"
+                                    data-date="{{ $expense->spent_at->toDateString() }}"
+                                    data-method="{{ $expense->payment_method }}"
+                                    data-vendor="{{ $expense->vendor }}"
+                                    data-notes="{{ $expense->notes }}"
+                                    class="inline-flex items-center gap-1 rounded-lg border border-[#DCD6C8] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#39403A] hover:bg-[#F5F2EB] cursor-pointer"
+                                >
+                                    <i data-lucide="pencil" class="h-3.5 w-3.5" aria-hidden="true"></i>
+                                    <span>Ubah</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    data-open-dialog="modal-confirm-delete"
+                                    data-delete-action="{{ route('expenses.destroy', $expense) }}"
+                                    data-delete-label="pengeluaran &quot;{{ $expense->title }}&quot; ({{ $billing->formatRupiah($expense->amount) }})"
+                                    class="ml-1 inline-flex items-center gap-1 rounded-lg border border-[#FECACA] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#DC2626] hover:bg-[#FEF2F2] cursor-pointer"
+                                    aria-label="Hapus pengeluaran {{ $expense->title }}"
+                                >
+                                    <i data-lucide="trash-2" class="h-3.5 w-3.5" aria-hidden="true"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="7" class="py-12 text-center text-sm text-[#5D655E]">
+                                Belum ada data pengeluaran yang sesuai filter.
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+
+        @if ($expenses->hasPages())
+            <div class="border-t border-[#EFECE4] px-5 py-4">
+                {{ $expenses->links() }}
+            </div>
+        @endif
+    </section>
+
+    {{-- Edit Expense Native Dialog (Bottom-sheet on mobile) --}}
+    <dialog id="modal-edit-expense" closedby="any" aria-labelledby="modal-edit-expense-title">
+        <div class="sm:hidden mx-auto mt-2.5 h-1.5 w-11 rounded-full bg-[#CBD8D2]" aria-hidden="true"></div>
+        <div class="flex items-center justify-between border-b border-[#E2ECE7] px-5 sm:px-6 py-4">
+            <h1 id="modal-edit-expense-title" class="text-lg font-bold text-[#171B17]">Ubah Data Pengeluaran</h1>
+            <button type="button" data-close-dialog aria-label="Tutup dialog" class="flex h-9 w-9 items-center justify-center rounded-xl text-[#5D655E] hover:bg-[#F2EFE8] cursor-pointer">
+                <i data-lucide="x" class="h-5 w-5" aria-hidden="true"></i>
+            </button>
+        </div>
+
+        <form id="form-edit-expense" action="" method="POST" class="overflow-y-auto px-6 py-5 space-y-4">
+            @csrf
+            @method('PUT')
+
+            <div>
+                <label for="edit-exp-category" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#4B544C]">Kategori</label>
+                <select id="edit-exp-category" name="expense_category_id" required class="field-select">
+                    @foreach ($categories as $cat)
+                        <option value="{{ $cat->id }}">{{ $cat->name }}</option>
+                    @endforeach
+                </select>
+            </div>
+
+            <div>
+                <label for="edit-exp-title" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#4B544C]">Uraian</label>
+                <input type="text" id="edit-exp-title" name="title" required class="field-input">
+            </div>
+
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                    <label for="edit-exp-amount" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#475569]">Nominal</label>
+                    <div class="input-group">
+                        <span class="input-prefix" aria-hidden="true">Rp</span>
+                        <input type="text" id="edit-exp-amount" name="amount" inputmode="numeric" data-rupiah-input required class="field-input field-input--with-prefix font-numeric">
+                    </div>
+                </div>
+                <div>
+                    <label for="edit-exp-date" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#4B544C]">Tanggal</label>
+                    <input type="date" id="edit-exp-date" name="spent_at" required class="field-input font-numeric">
+                </div>
+            </div>
+
+            <fieldset>
+                <legend class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#4B544C]">Metode</legend>
+                <div class="grid grid-cols-3 gap-2">
+                    @foreach (['Transfer Bank', 'QRIS', 'Kas Tunai'] as $idx => $method)
+                        <div class="radio-pill">
+                            <input type="radio" id="edit-exp-method-{{ $idx }}" name="payment_method" value="{{ $method }}">
+                            <label for="edit-exp-method-{{ $idx }}">{{ $method }}</label>
+                        </div>
+                    @endforeach
+                </div>
+            </fieldset>
+
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                    <label for="edit-exp-vendor" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#4B544C]">Toko / Penyedia</label>
+                    <input type="text" id="edit-exp-vendor" name="vendor" class="field-input">
+                </div>
+                <div>
+                    <label for="edit-exp-notes" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#4B544C]">Catatan</label>
+                    <input type="text" id="edit-exp-notes" name="notes" class="field-input">
+                </div>
+            </div>
+
+            <div class="flex items-center justify-end gap-2.5 border-t border-[#EAE5DA] pt-4">
+                <button type="button" data-close-dialog class="rounded-xl border border-[#DCD6C8] bg-white px-4 py-2.5 text-sm font-semibold text-[#4B544C] hover:bg-[#F5F2EB] cursor-pointer">
+                    Batal
+                </button>
+                <button type="submit" class="rounded-xl bg-[#059669] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#047857] cursor-pointer">
+                    Simpan Perubahan
+                </button>
+            </div>
+        </form>
+    </dialog>
+
+    {{-- Manage Expense Categories Native Dialog (Bottom-sheet on mobile) --}}
+    <dialog id="modal-categories" closedby="any" aria-labelledby="modal-categories-title">
+        <div class="sm:hidden mx-auto mt-2.5 h-1.5 w-11 rounded-full bg-[#CBD8D2]" aria-hidden="true"></div>
+        <div class="flex items-center justify-between border-b border-[#E2ECE7] px-5 sm:px-6 py-4">
+            <div>
+                <h1 id="modal-categories-title" class="text-lg font-bold text-[#0F172A]">Kelola Kategori Pengeluaran</h1>
+                <p class="text-xs text-[#52606D]">Tambah kategori baru atau hapus kategori yang belum dipakai transaksi.</p>
+            </div>
+            <button type="button" data-close-dialog aria-label="Tutup dialog" class="flex h-9 w-9 items-center justify-center rounded-xl text-[#52606D] hover:bg-[#F1F5F9] cursor-pointer">
+                <i data-lucide="x" class="h-5 w-5" aria-hidden="true"></i>
+            </button>
+        </div>
+
+        <div class="overflow-y-auto px-5 sm:px-6 py-5 space-y-5">
+            <form action="{{ route('expense-categories.store') }}" method="POST" class="rounded-xl border border-[#CBE7DA] bg-[#F4FDF9] p-4 space-y-3">
+                @csrf
+                <div>
+                    <label for="new-cat-name" class="mb-1 block text-xs font-bold uppercase tracking-wider text-[#047857]">Nama Kategori Baru</label>
+                    <input type="text" id="new-cat-name" name="name" required maxlength="80" placeholder="Misal: Gas LPG & Galon, Keamanan Tambahan" class="field-input bg-white">
+                </div>
+
+                <fieldset>
+                    <legend class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#047857]">Pilih Warna Grafik</legend>
+                    <div class="grid grid-cols-6 gap-2">
+                        @foreach (['#10B981', '#0EA5E9', '#F59E0B', '#F97316', '#8B5CF6', '#EC4899'] as $idx => $hex)
+                            <div class="radio-pill">
+                                <input type="radio" id="new-cat-color-{{ $idx }}" name="color" value="{{ $hex }}" @checked($idx === 0)>
+                                <label for="new-cat-color-{{ $idx }}" class="!min-h-[38px]">
+                                    <span class="h-5 w-5 rounded-full border-2 border-white shadow-xs" style="background-color: {{ $hex }}"></span>
+                                </label>
+                            </div>
+                        @endforeach
+                    </div>
+                </fieldset>
+
+                <button type="submit" class="w-full rounded-xl bg-[#059669] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#047857] cursor-pointer">
+                    + Tambah Kategori
+                </button>
+            </form>
+
+            <div>
+                <h2 class="mb-2.5 text-xs font-bold uppercase tracking-wider text-[#52606D]">Daftar Kategori Saat Ini ({{ $categories->count() }})</h2>
+                <ul class="divide-y divide-[#EEF4F1] rounded-xl border border-[#E2ECE7] bg-white">
+                    @foreach ($categories as $cat)
+                        <li class="flex items-center justify-between gap-3 px-3.5 py-2.5">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <span class="h-3 w-3 shrink-0 rounded-full" style="background-color: {{ $cat->color }}"></span>
+                                <span class="truncate text-sm font-semibold text-[#0F172A]">{{ $cat->name }}</span>
+                                <span class="shrink-0 rounded-full bg-[#F1F5F9] px-2 py-0.5 font-numeric text-[10px] font-semibold text-[#52606D]">
+                                    {{ $cat->expenses_count }} trx
+                                </span>
+                            </div>
+                            @if ($cat->expenses_count === 0)
+                                <button
+                                    type="button"
+                                    data-open-dialog="modal-confirm-delete"
+                                    data-delete-action="{{ route('expense-categories.destroy', $cat) }}"
+                                    data-delete-label="kategori &quot;{{ $cat->name }}&quot;"
+                                    class="inline-flex items-center gap-1 rounded-lg border border-[#FECACA] bg-white px-2.5 py-1 text-xs font-semibold text-[#DC2626] hover:bg-[#FEF2F2] cursor-pointer"
+                                >
+                                    <i data-lucide="trash-2" class="h-3.5 w-3.5" aria-hidden="true"></i>
+                                    <span>Hapus</span>
+                                </button>
+                            @else
+                                <span class="text-[11px] text-[#64748B]">Dipakai</span>
+                            @endif
+                        </li>
+                    @endforeach
+                </ul>
+            </div>
+        </div>
+    </dialog>
+@endsection

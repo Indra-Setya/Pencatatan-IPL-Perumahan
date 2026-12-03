@@ -1,0 +1,1016 @@
+import {
+    ArcElement,
+    BarController,
+    BarElement,
+    CategoryScale,
+    Chart,
+    DoughnutController,
+    Filler,
+    Legend,
+    LinearScale,
+    LineController,
+    LineElement,
+    PointElement,
+    Tooltip,
+} from 'chart.js';
+import ChartDataLabels from 'chartjs-plugin-datalabels';
+import {
+    AlertCircle,
+    AlertOctagon,
+    AlertTriangle,
+    ArrowRight,
+    ArrowUpRight,
+    Banknote,
+    BarChart3,
+    Calendar,
+    CalendarCheck2,
+    Check,
+    CheckCheck,
+    CheckCircle2,
+    Clock,
+    ClockAlert,
+    Download,
+    Eye,
+    EyeOff,
+    Home,
+    Landmark,
+    LayoutGrid,
+    Lock,
+    LogIn,
+    LogOut,
+    MinusCircle,
+    PartyPopper,
+    Pencil,
+    PlusCircle,
+    Printer,
+    Receipt,
+    ReceiptText,
+    Search,
+    Settings2,
+    ShieldCheck,
+    Sparkles,
+    Tag,
+    Trash2,
+    Wallet,
+    X,
+    Zap,
+    createIcons,
+} from 'lucide';
+
+const appIcons = {
+    AlertCircle,
+    AlertOctagon,
+    AlertTriangle,
+    ArrowRight,
+    ArrowUpRight,
+    Banknote,
+    BarChart3,
+    Calendar,
+    CalendarCheck2,
+    Check,
+    CheckCheck,
+    CheckCircle2,
+    Clock,
+    ClockAlert,
+    Download,
+    Eye,
+    EyeOff,
+    Home,
+    Landmark,
+    LayoutGrid,
+    Lock,
+    LogIn,
+    LogOut,
+    MinusCircle,
+    PartyPopper,
+    Pencil,
+    PlusCircle,
+    Printer,
+    Receipt,
+    ReceiptText,
+    Search,
+    Settings2,
+    ShieldCheck,
+    Sparkles,
+    Tag,
+    Trash2,
+    Wallet,
+    X,
+    Zap,
+};
+
+Chart.register(
+    BarController,
+    BarElement,
+    LineController,
+    LineElement,
+    PointElement,
+    DoughnutController,
+    ArcElement,
+    CategoryScale,
+    LinearScale,
+    Filler,
+    Tooltip,
+    Legend,
+    ChartDataLabels,
+);
+
+const MONTH_SHORT_ID = [
+    'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
+    'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
+];
+
+function formatDigitsWithDots(value) {
+    const digits = String(value ?? '').replace(/[^\d]/g, '');
+    if (!digits) {
+        return '';
+    }
+    return Number(digits).toLocaleString('id-ID');
+}
+
+function initRupiahInputs() {
+    document.querySelectorAll('input[data-rupiah-input]').forEach((input) => {
+        if (input.value) {
+            input.value = formatDigitsWithDots(input.value);
+        }
+
+        input.addEventListener('input', () => {
+            const digitsBeforeCursor = input.value.slice(0, input.selectionStart || 0).replace(/[^\d]/g, '').length;
+            const formatted = formatDigitsWithDots(input.value);
+            input.value = formatted;
+
+            if (document.activeElement === input) {
+                let pos = 0;
+                let seenDigits = 0;
+                while (pos < formatted.length && seenDigits < digitsBeforeCursor) {
+                    if (/\d/.test(formatted[pos])) {
+                        seenDigits++;
+                    }
+                    pos++;
+                }
+                input.setSelectionRange(pos, pos);
+            }
+        });
+    });
+}
+
+function formatRupiah(value) {
+    const num = Number(value) || 0;
+    const prefix = num < 0 ? '-Rp ' : 'Rp ';
+    return prefix + Math.abs(Math.round(num)).toLocaleString('id-ID');
+}
+
+function formatCompactRupiah(value) {
+    const num = Number(value) || 0;
+    if (num === 0) {
+        return 'Rp 0';
+    }
+    const sign = num < 0 ? '-' : '';
+    const abs = Math.abs(num);
+
+    if (abs >= 1_000_000_000) {
+        return `${sign}Rp ${(abs / 1_000_000_000).toFixed(1).replace('.', ',')} M`;
+    }
+    if (abs >= 1_000_000) {
+        const jt = abs / 1_000_000;
+        const formatted = jt >= 10 ? jt.toFixed(1) : jt.toFixed(2);
+        return `${sign}Rp ${formatted.replace(/\.?0+$/, '').replace('.', ',')} jt`;
+    }
+    if (abs >= 1_000) {
+        return `${sign}Rp ${Math.round(abs / 1_000).toLocaleString('id-ID')} rb`;
+    }
+    return `${sign}Rp ${abs.toLocaleString('id-ID')}`;
+}
+
+function formatYmLabel(ym) {
+    if (!ym || !/^\d{4}-\d{2}$/.test(ym)) {
+        return ym || '-';
+    }
+    const [year, month] = ym.split('-').map(Number);
+    return `${MONTH_SHORT_ID[month - 1]} ${year}`;
+}
+
+function addMonthsToYm(ym, offset) {
+    const [year, month] = ym.split('-').map(Number);
+    const d = new Date(year, month - 1 + offset, 1);
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    return `${y}-${m}`;
+}
+
+function initDialogs() {
+    const supportsClosedBy = 'closedBy' in HTMLDialogElement.prototype;
+
+    document.querySelectorAll('dialog').forEach((dialog) => {
+        if (!supportsClosedBy && dialog.getAttribute('closedby') === 'any') {
+            let pressedOutside = false;
+            const isOutside = (e) => {
+                const r = dialog.getBoundingClientRect();
+                return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+            };
+            dialog.addEventListener('pointerdown', (e) => {
+                pressedOutside = isOutside(e);
+            });
+            dialog.addEventListener('pointerup', (e) => {
+                if (pressedOutside && isOutside(e)) {
+                    dialog.close();
+                }
+            });
+        }
+
+        dialog.querySelectorAll('[data-close-dialog]').forEach((btn) => {
+            btn.addEventListener('click', () => dialog.close());
+        });
+    });
+
+    document.addEventListener('click', (e) => {
+        const trigger = e.target.closest('[data-open-dialog]');
+        if (!trigger) {
+            return;
+        }
+        const targetId = trigger.getAttribute('data-open-dialog');
+        const dialog = document.getElementById(targetId);
+        if (!dialog) {
+            return;
+        }
+
+        if (targetId === 'modal-payment') {
+            populatePaymentModalFromTrigger(trigger);
+        } else if (targetId === 'modal-edit-payment') {
+            populateEditPaymentModal(trigger);
+        } else if (targetId === 'modal-edit-expense') {
+            populateEditExpenseModal(trigger);
+        } else if (targetId === 'modal-confirm-delete') {
+            populateConfirmDeleteModal(trigger);
+        }
+
+        dialog.showModal();
+    });
+}
+
+function populateConfirmDeleteModal(trigger) {
+    const form = document.getElementById('form-confirm-delete');
+    const desc = document.getElementById('confirm-delete-desc');
+    if (!form) {
+        return;
+    }
+    form.action = trigger.getAttribute('data-delete-action') || '';
+    const itemName = trigger.getAttribute('data-delete-label') || 'data ini';
+    if (desc) {
+        desc.textContent = `Apakah Anda yakin ingin menghapus ${itemName}? Tindakan ini tidak dapat dibatalkan.`;
+    }
+}
+
+function populateEditPaymentModal(trigger) {
+    const form = document.getElementById('form-edit-payment');
+    const periodEl = document.getElementById('edit-pay-period-label');
+    if (!form) {
+        return;
+    }
+    form.action = trigger.getAttribute('data-action') || '';
+    if (periodEl) {
+        periodEl.textContent = trigger.getAttribute('data-period-label') || '';
+    }
+    const setVal = (id, attr, formatRp = false) => {
+        const el = document.getElementById(id);
+        if (el) {
+            const raw = trigger.getAttribute(attr) || '';
+            el.value = formatRp ? formatDigitsWithDots(raw) : raw;
+        }
+    };
+    setVal('edit-pay-amount', 'data-amount', true);
+    setVal('edit-pay-date', 'data-date');
+    setVal('edit-pay-ref', 'data-ref');
+    setVal('edit-pay-notes', 'data-notes');
+
+    const method = trigger.getAttribute('data-method');
+    form.querySelectorAll('input[name="payment_method"]').forEach((radio) => {
+        radio.checked = radio.value === method;
+    });
+}
+
+function populatePaymentModalFromTrigger(trigger) {
+    const monthInput = document.getElementById('pay-billing-month');
+    const amountInput = document.getElementById('pay-amount');
+    const monthsRadios = document.querySelectorAll('input[name="months_count"]');
+
+    const startMonth = trigger.getAttribute('data-start-month');
+    const fee = trigger.getAttribute('data-fee');
+    const suggestedMonths = trigger.getAttribute('data-months-count');
+
+    if (startMonth && monthInput) {
+        monthInput.value = startMonth;
+    }
+    if (fee && amountInput) {
+        amountInput.value = formatDigitsWithDots(fee);
+    }
+    if (suggestedMonths) {
+        const clamped = Math.min(Math.max(Number(suggestedMonths), 1), 12);
+        let matched = false;
+        monthsRadios.forEach((radio) => {
+            if (Number(radio.value) === clamped) {
+                radio.checked = true;
+                matched = true;
+            }
+        });
+        if (!matched && monthsRadios.length > 0) {
+            monthsRadios[0].checked = true;
+        }
+    }
+
+    updatePaymentPreview();
+}
+
+function updatePaymentPreview() {
+    const monthInput = document.getElementById('pay-billing-month');
+    const amountInput = document.getElementById('pay-amount');
+    const summaryBox = document.getElementById('pay-live-summary');
+    const submitBtn = document.getElementById('pay-submit-btn');
+
+    if (!monthInput || !amountInput) {
+        return;
+    }
+
+    const checkedMonths = document.querySelector('input[name="months_count"]:checked');
+    const monthsCount = checkedMonths ? Number(checkedMonths.value) : 1;
+    const rawAmount = Number(String(amountInput.value).replace(/[^\d]/g, '')) || 0;
+    const total = rawAmount * monthsCount;
+
+    if (summaryBox && monthInput.value) {
+        const monthsList = [];
+        for (let i = 0; i < monthsCount; i++) {
+            monthsList.push(formatYmLabel(addMonthsToYm(monthInput.value, i)));
+        }
+        summaryBox.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-semibold uppercase tracking-wider text-[#52606D]">Total Bayar IPL (${monthsCount} Bln)</span>
+                <span class="font-numeric text-lg font-bold text-[#047857]">${formatRupiah(total)}</span>
+            </div>
+            <p class="mt-1 text-xs text-[#52606D]">Periode: ${monthsList.length > 6 ? `${monthsList[0]} s/d ${monthsList[monthsList.length - 1]} (${monthsCount} bulan)` : monthsList.join(' · ')}</p>
+        `;
+    }
+
+    if (submitBtn) {
+        submitBtn.textContent = total > 0 ? `Simpan Pembayaran · ${formatRupiah(total)}` : 'Simpan Pembayaran';
+    }
+}
+
+function initPaymentFormReactivity() {
+    const monthInput = document.getElementById('pay-billing-month');
+    const amountInput = document.getElementById('pay-amount');
+
+    if (!monthInput || !amountInput) {
+        return;
+    }
+
+    monthInput.addEventListener('change', updatePaymentPreview);
+    amountInput.addEventListener('input', updatePaymentPreview);
+    document.querySelectorAll('input[name="months_count"]').forEach((radio) => {
+        radio.addEventListener('change', updatePaymentPreview);
+    });
+
+    updatePaymentPreview();
+}
+
+function populateEditExpenseModal(trigger) {
+    const form = document.getElementById('form-edit-expense');
+    if (!form) {
+        return;
+    }
+    form.action = trigger.getAttribute('data-action') || '';
+    const setVal = (id, attr) => {
+        const el = document.getElementById(id);
+        if (el) {
+            el.value = trigger.getAttribute(attr) || '';
+        }
+    };
+    setVal('edit-exp-category', 'data-category');
+    setVal('edit-exp-title', 'data-title');
+    const amountEl = document.getElementById('edit-exp-amount');
+    if (amountEl) {
+        amountEl.value = formatDigitsWithDots(trigger.getAttribute('data-amount') || '');
+    }
+    setVal('edit-exp-date', 'data-date');
+    setVal('edit-exp-vendor', 'data-vendor');
+    setVal('edit-exp-notes', 'data-notes');
+
+    const method = trigger.getAttribute('data-method');
+    form.querySelectorAll('input[name="payment_method"]').forEach((radio) => {
+        radio.checked = radio.value === method;
+    });
+}
+
+function initPinToggle() {
+    const toggleBtn = document.getElementById('toggle-pin-visibility');
+    const pinInput = document.getElementById('access-pin');
+    if (!toggleBtn || !pinInput) {
+        return;
+    }
+
+    toggleBtn.addEventListener('click', () => {
+        const isShowing = pinInput.type === 'text';
+        pinInput.type = isShowing ? 'password' : 'text';
+        toggleBtn.setAttribute('aria-pressed', String(!isShowing));
+        const label = toggleBtn.querySelector('span');
+        if (label) {
+            label.textContent = isShowing ? 'Tampilkan' : 'Sembunyikan';
+        }
+    });
+}
+
+function observeWhenVisible(elements, onEnter) {
+    if (!elements || elements.length === 0) {
+        return;
+    }
+
+    if (!('IntersectionObserver' in window)) {
+        elements.forEach((el) => onEnter(el));
+        return;
+    }
+
+    const observer = new IntersectionObserver(
+        (entries) => {
+            entries.forEach((entry) => {
+                if (!entry.isIntersecting) {
+                    return;
+                }
+                observer.unobserve(entry.target);
+                onEnter(entry.target);
+            });
+        },
+        {
+            threshold: 0.22,
+            rootMargin: '0px 0px -20px 0px',
+        },
+    );
+
+    elements.forEach((el) => observer.observe(el));
+}
+
+function initScrollReveals() {
+    const prefersMotion = window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
+    if (!prefersMotion) {
+        return;
+    }
+
+    const targets = Array.from(document.querySelectorAll('[data-reveal]'));
+    if (targets.length === 0) {
+        return;
+    }
+
+    // Mark all reveal targets pending; items already in viewport cascade immediately with crisp stagger,
+    // while off-screen items (e.g. mobile scroll) spring into view right as they enter!
+    targets.forEach((el) => {
+        el.setAttribute('data-reveal-state', 'pending');
+    });
+
+    if (!('IntersectionObserver' in window)) {
+        targets.forEach((el) => el.setAttribute('data-reveal-state', 'visible'));
+        return;
+    }
+
+    const observer = new IntersectionObserver(
+        (entries) => {
+            const visibleNow = entries
+                .filter((entry) => entry.isIntersecting)
+                .map((entry) => entry.target);
+
+            visibleNow.forEach((el, batchIdx) => {
+                observer.unobserve(el);
+                const customDelay = Number(el.getAttribute('data-reveal-delay'));
+                const delayMs = Number.isFinite(customDelay) && el.hasAttribute('data-reveal-delay')
+                    ? customDelay
+                    : batchIdx * 65;
+                el.style.setProperty('--reveal-delay', `${delayMs}ms`);
+                el.setAttribute('data-reveal-state', 'visible');
+            });
+        },
+        {
+            threshold: 0.12,
+            rootMargin: '0px 0px -16px 0px',
+        },
+    );
+
+    targets.forEach((el) => observer.observe(el));
+}
+
+function initRupiahCounters() {
+    const prefersMotion = window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
+    if (!prefersMotion) {
+        return;
+    }
+
+    const counters = Array.from(document.querySelectorAll('[data-countup]'));
+    if (counters.length === 0) {
+        return;
+    }
+
+    const animateCounter = (el) => {
+        if (el.dataset.counted === '1') {
+            return;
+        }
+        el.dataset.counted = '1';
+
+        const target = Number(el.getAttribute('data-countup'));
+        if (!Number.isFinite(target) || target === 0) {
+            return;
+        }
+
+        const duration = 680;
+        const start = performance.now();
+
+        const tick = (now) => {
+            const progress = Math.min((now - start) / duration, 1);
+            // Smooth easeOutExpo curve
+            const eased = progress === 1 ? 1 : 1 - Math.pow(2, -10 * progress);
+            const currentVal = Math.round(target * eased);
+            el.textContent = formatRupiah(currentVal);
+            if (progress < 1) {
+                requestAnimationFrame(tick);
+            } else {
+                el.textContent = formatRupiah(target);
+            }
+        };
+
+        requestAnimationFrame(tick);
+    };
+
+    observeWhenVisible(counters, animateCounter);
+}
+
+function initCharts() {
+    Chart.defaults.font.family = "'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif";
+    Chart.defaults.color = '#52606D';
+    const isMobile = window.matchMedia('(max-width: 639px)').matches;
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const chartAnimation = prefersReducedMotion
+        ? false
+        : {
+              duration: 950,
+              easing: 'easeOutBack',
+              delay: (ctx) => {
+                  if (ctx.type !== 'data' || ctx.mode !== 'default') {
+                      return 0;
+                  }
+                  return ctx.dataIndex * 85 + ctx.datasetIndex * 55;
+              },
+          };
+
+    const mountChart = (canvas) => {
+        if (canvas.dataset.chartRendered === '1') {
+            return;
+        }
+        canvas.dataset.chartRendered = '1';
+
+        const type = canvas.dataset.chart;
+
+        if (type === 'monthly-spending') {
+            const payload = JSON.parse(canvas.dataset.payload || '{}');
+            const ipl = payload.ipl || [];
+            const expense = payload.expense || [];
+            const maxVal = Math.max(...ipl, ...expense, 100000);
+
+            new Chart(canvas, {
+                type: 'bar',
+                data: {
+                    labels: payload.labels || [],
+                    datasets: [
+                        {
+                            label: 'Pembayaran IPL',
+                            data: ipl,
+                            backgroundColor: '#10B981',
+                            hoverBackgroundColor: '#059669',
+                            borderRadius: isMobile ? 6 : 8,
+                            borderSkipped: false,
+                            barPercentage: 0.8,
+                            categoryPercentage: isMobile ? 0.78 : 0.7,
+                        },
+                        {
+                            label: 'Pengeluaran Rumah Lain',
+                            data: expense,
+                            backgroundColor: '#FB923C',
+                            hoverBackgroundColor: '#EA580C',
+                            borderRadius: isMobile ? 6 : 8,
+                            borderSkipped: false,
+                            barPercentage: 0.8,
+                            categoryPercentage: isMobile ? 0.78 : 0.7,
+                        },
+                    ],
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: chartAnimation,
+                    layout: {
+                        padding: { top: isMobile ? 22 : 28, right: 6, left: 2, bottom: 0 },
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            align: isMobile ? 'start' : 'end',
+                            labels: {
+                                usePointStyle: true,
+                                pointStyle: 'circle',
+                                boxWidth: 8,
+                                padding: isMobile ? 10 : 16,
+                                font: { size: isMobile ? 11 : 12, weight: '600' },
+                            },
+                        },
+                        tooltip: {
+                            backgroundColor: '#047857',
+                            padding: 12,
+                            cornerRadius: 10,
+                            callbacks: {
+                                label: (ctx) => ` ${ctx.dataset.label}: ${formatRupiah(ctx.parsed.y)}`,
+                            },
+                        },
+                        datalabels: {
+                            anchor: 'end',
+                            align: 'top',
+                            offset: isMobile ? 2 : 3,
+                            clamp: true,
+                            color: (ctx) => (ctx.datasetIndex === 0 ? '#047857' : '#C2410C'),
+                            font: {
+                                family: "'JetBrains Mono', monospace",
+                                size: isMobile ? 8.5 : 10,
+                                weight: '700',
+                            },
+                            formatter: (val) => (val > 0 ? formatCompactRupiah(val) : ''),
+                        },
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            border: { display: false },
+                            ticks: { font: { size: isMobile ? 10 : 12, weight: '600' }, color: '#334155' },
+                        },
+                        y: {
+                            beginAtZero: true,
+                            suggestedMax: maxVal * 1.22,
+                            grid: { color: '#E8F0EC', drawTicks: false },
+                            border: { display: false },
+                            ticks: {
+                                padding: isMobile ? 4 : 8,
+                                maxTicksLimit: isMobile ? 5 : 7,
+                                font: { family: "'JetBrains Mono', monospace", size: isMobile ? 9.5 : 11 },
+                                callback: (val) => formatCompactRupiah(val),
+                            },
+                        },
+                    },
+                },
+            });
+        } else if (type === 'spending-donut') {
+            const items = JSON.parse(canvas.dataset.payload || '[]');
+            if (items.length === 0) {
+                return;
+            }
+            const total = items.reduce((acc, item) => acc + item.total, 0);
+
+            new Chart(canvas, {
+                type: 'doughnut',
+                data: {
+                    labels: items.map((i) => i.name),
+                    datasets: [
+                        {
+                            data: items.map((i) => i.total),
+                            backgroundColor: items.map((i) => i.color),
+                            borderColor: '#FFFFFF',
+                            borderWidth: 3,
+                            hoverOffset: 6,
+                        },
+                    ],
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: prefersReducedMotion
+                        ? false
+                        : {
+                              animateRotate: true,
+                              animateScale: true,
+                              duration: 1050,
+                              easing: 'easeOutBack',
+                          },
+                    cutout: '58%',
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#047857',
+                            padding: 12,
+                            cornerRadius: 10,
+                            callbacks: {
+                                label: (ctx) => {
+                                    const pct = total > 0 ? ((ctx.parsed / total) * 100).toFixed(1) : '0';
+                                    return ` ${formatRupiah(ctx.parsed)} (${pct}%)`;
+                                },
+                            },
+                        },
+                        datalabels: {
+                            color: '#FFFFFF',
+                            font: {
+                                family: "'JetBrains Mono', monospace",
+                                size: 10,
+                                weight: '700',
+                            },
+                            formatter: (val) => {
+                                const pct = total > 0 ? (val / total) * 100 : 0;
+                                if (pct < 9) {
+                                    return '';
+                                }
+                                return formatCompactRupiah(val);
+                            },
+                        },
+                    },
+                },
+            });
+        } else if (type === 'spending-trend') {
+            const payload = JSON.parse(canvas.dataset.payload || '{}');
+            const values = payload.total || [];
+            const maxVal = Math.max(...values, 100000);
+
+            new Chart(canvas, {
+                type: 'line',
+                data: {
+                    labels: payload.labels || [],
+                    datasets: [
+                        {
+                            label: 'Total Biaya Hunian',
+                            data: values,
+                            borderColor: '#059669',
+                            backgroundColor: 'rgba(16, 185, 129, 0.16)',
+                            borderWidth: 3,
+                            pointRadius: 5,
+                            pointHoverRadius: 7,
+                            pointBackgroundColor: '#FFFFFF',
+                            pointBorderColor: '#059669',
+                            pointBorderWidth: 2.5,
+                            tension: 0.32,
+                            fill: true,
+                        },
+                    ],
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: prefersReducedMotion
+                        ? false
+                        : {
+                              duration: 950,
+                              easing: 'easeOutQuart',
+                          },
+                    animations: prefersReducedMotion
+                        ? false
+                        : {
+                              y: {
+                                  from: (ctx) => (ctx.type === 'data' ? ctx.chart.scales.y.getPixelForValue(0) : undefined),
+                                  delay: (ctx) => (ctx.type === 'data' ? ctx.dataIndex * 95 : 0),
+                                  duration: 750,
+                                  easing: 'easeOutQuart',
+                              },
+                          },
+                    layout: { padding: { top: 32, right: 24, left: 10, bottom: 0 } },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#047857',
+                            padding: 12,
+                            cornerRadius: 10,
+                            callbacks: {
+                                label: (ctx) => ` Total Bulan Ini: ${formatRupiah(ctx.parsed.y)}`,
+                            },
+                        },
+                        datalabels: {
+                            anchor: 'end',
+                            align: 'top',
+                            offset: 6,
+                            backgroundColor: 'rgba(255,255,255,0.96)',
+                            borderColor: '#CBE7DA',
+                            borderWidth: 1,
+                            borderRadius: 6,
+                            padding: { top: 3, bottom: 3, left: 6, right: 6 },
+                            color: '#047857',
+                            font: {
+                                family: "'JetBrains Mono', monospace",
+                                size: isMobile ? 9 : 10,
+                                weight: '700',
+                            },
+                            formatter: (val) => formatCompactRupiah(val),
+                        },
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            border: { display: false },
+                            ticks: { font: { size: isMobile ? 10 : 12, weight: '600' } },
+                        },
+                        y: {
+                            beginAtZero: true,
+                            suggestedMax: maxVal * 1.22,
+                            grid: { color: '#E8F0EC' },
+                            border: { display: false },
+                            ticks: {
+                                maxTicksLimit: isMobile ? 5 : 7,
+                                font: { family: "'JetBrains Mono', monospace", size: isMobile ? 9.5 : 11 },
+                                callback: (val) => formatCompactRupiah(val),
+                            },
+                        },
+                    },
+                },
+            });
+        } else if (type === 'spending-horizontal') {
+            const items = JSON.parse(canvas.dataset.payload || '[]');
+            const values = items.map((i) => i.total);
+            const maxVal = Math.max(...values, 100000);
+
+            new Chart(canvas, {
+                type: 'bar',
+                data: {
+                    labels: items.map((i) => i.name),
+                    datasets: [
+                        {
+                            label: 'Total Pengeluaran',
+                            data: values,
+                            backgroundColor: items.map((i) => i.color),
+                            borderRadius: 8,
+                            borderSkipped: false,
+                            barThickness: isMobile ? 20 : 24,
+                        },
+                    ],
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: chartAnimation,
+                    layout: { padding: { right: isMobile ? 76 : 112, left: 2, top: 6, bottom: 6 } },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#047857',
+                            padding: 12,
+                            cornerRadius: 10,
+                            callbacks: {
+                                label: (ctx) => ` ${formatRupiah(ctx.parsed.x)}`,
+                            },
+                        },
+                        datalabels: {
+                            anchor: 'end',
+                            align: 'right',
+                            offset: isMobile ? 5 : 8,
+                            color: '#0F172A',
+                            font: { family: "'JetBrains Mono', monospace", size: isMobile ? 9.5 : 11, weight: '700' },
+                            formatter: (val) => (isMobile ? formatCompactRupiah(val) : formatRupiah(val)),
+                        },
+                    },
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            suggestedMax: maxVal * 1.15,
+                            grid: { color: '#E8F0EC' },
+                            border: { display: false },
+                            ticks: {
+                                maxTicksLimit: isMobile ? 4 : 6,
+                                font: { family: "'JetBrains Mono', monospace", size: isMobile ? 9.5 : 10 },
+                                callback: (val) => formatCompactRupiah(val),
+                            },
+                        },
+                        y: {
+                            grid: { display: false },
+                            border: { display: false },
+                            ticks: { font: { size: isMobile ? 10.5 : 12, weight: '600' }, color: '#1E293B' },
+                        },
+                    },
+                },
+            });
+        }
+    };
+
+    const canvases = Array.from(document.querySelectorAll('canvas[data-chart]'));
+    observeWhenVisible(canvases, mountChart);
+}
+
+const TAB_ORDER = {
+    '/': 0,
+    '/pembayaran': 1,
+    '/pengeluaran': 2,
+    '/tunggakan': 3,
+    '/laporan': 4,
+};
+
+function getTabIndexFromUrl(urlStr) {
+    try {
+        const pathname = new URL(urlStr, window.location.origin).pathname.replace(/\/+$/, '') || '/';
+        return Object.hasOwn(TAB_ORDER, pathname) ? TAB_ORDER[pathname] : -1;
+    } catch {
+        return -1;
+    }
+}
+
+function getTransitionDirection(fromUrl, toUrl) {
+    const fromIdx = getTabIndexFromUrl(fromUrl);
+    const toIdx = getTabIndexFromUrl(toUrl);
+    if (fromIdx === -1 || toIdx === -1 || fromIdx === toIdx) {
+        return null;
+    }
+    return toIdx > fromIdx ? 'forward' : 'backward';
+}
+
+function initTabViewTransitions() {
+    const prefersMotion = window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
+    if (!prefersMotion) {
+        return;
+    }
+
+    // Track clicks on nav tabs so browsers without Navigation API still know direction
+    // and trigger instant top progress shimmer feedback
+    document.addEventListener('click', (e) => {
+        const link = e.target.closest('a[href]');
+        if (!link || link.target === '_blank' || e.metaKey || e.ctrlKey || e.shiftKey) {
+            return;
+        }
+        const dir = getTransitionDirection(window.location.href, link.href);
+        if (dir) {
+            const bar = document.getElementById('tab-progress-bar');
+            if (bar) {
+                bar.classList.remove('is-loading');
+                void bar.offsetWidth;
+                bar.classList.add('is-loading');
+            }
+            try {
+                window.sessionStorage.setItem('lokaipl_nav_dir', dir);
+            } catch {
+                // Ignore storage errors in private mode
+            }
+        }
+    });
+
+    if ('onpageswap' in window) {
+        window.addEventListener('pageswap', (e) => {
+            if (!e.viewTransition) {
+                return;
+            }
+            const fromUrl = e.activation?.from?.url || window.location.href;
+            const toUrl = e.activation?.entry?.url;
+            const dir = toUrl ? getTransitionDirection(fromUrl, toUrl) : null;
+            if (dir) {
+                e.viewTransition.types.add(dir);
+            }
+        });
+    }
+
+    if ('onpagereveal' in window) {
+        window.addEventListener('pagereveal', (e) => {
+            if (!e.viewTransition) {
+                return;
+            }
+            const fromUrl = window.navigation?.activation?.from?.url;
+            const toUrl = window.navigation?.activation?.entry?.url || window.location.href;
+            let dir = fromUrl ? getTransitionDirection(fromUrl, toUrl) : null;
+
+            if (!dir) {
+                try {
+                    dir = window.sessionStorage.getItem('lokaipl_nav_dir');
+                    window.sessionStorage.removeItem('lokaipl_nav_dir');
+                } catch {
+                    dir = null;
+                }
+            }
+
+            if (dir === 'forward' || dir === 'backward') {
+                e.viewTransition.types.add(dir);
+            }
+        });
+    } else {
+        // Graceful fallback entry animation for browsers without cross-document View Transitions (e.g. Firefox)
+        const main = document.querySelector('.page-content');
+        if (main) {
+            let dir = null;
+            try {
+                dir = window.sessionStorage.getItem('lokaipl_nav_dir');
+                window.sessionStorage.removeItem('lokaipl_nav_dir');
+            } catch {
+                dir = null;
+            }
+            if (dir === 'forward' || dir === 'backward') {
+                main.setAttribute('data-enter-dir', dir);
+            }
+        }
+    }
+}
+
+initTabViewTransitions();
+
+document.addEventListener('DOMContentLoaded', () => {
+    createIcons({ icons: appIcons });
+    initRupiahInputs();
+    initDialogs();
+    initPaymentFormReactivity();
+    initPinToggle();
+    initScrollReveals();
+    initRupiahCounters();
+    initCharts();
+
+    document.querySelectorAll('[data-print-page]').forEach((btn) => {
+        btn.addEventListener('click', () => window.print());
+    });
+});

@@ -14,11 +14,20 @@
             </p>
         </div>
 
-        <a href="{{ route('residents.index') }}" class="link-pill link-pill--emerald w-full sm:w-auto justify-center !py-2.5 !px-4 !text-xs sm:!text-sm">
-            <i data-lucide="calendar-check-2" aria-hidden="true"></i>
-            <span>Atur Pembayaran Terakhir</span>
-            <i data-lucide="arrow-right" aria-hidden="true"></i>
-        </a>
+        <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
+            <a
+                href="{{ route('arrears.export-csv', request()->query()) }}"
+                class="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-[#CBD8D2] bg-white px-3.5 py-2 text-xs sm:text-sm font-semibold text-[#047857] shadow-2xs hover:bg-[#ECFDF5]"
+            >
+                <i data-lucide="download" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
+                <span>Export CSV</span>
+            </a>
+            <a href="{{ route('residents.index') }}" class="link-pill link-pill--emerald justify-center !py-2.5 !px-3.5 !text-xs sm:!text-sm">
+                <i data-lucide="calendar-check-2" aria-hidden="true"></i>
+                <span>Setup Warga</span>
+                <i data-lucide="arrow-right" aria-hidden="true"></i>
+            </a>
+        </div>
     </div>
 
     {{-- Arrears KPI Row --}}
@@ -108,6 +117,7 @@
                             $waText = "Yth. Bapak/Ibu {$item['resident']->name} (Unit {$item['resident']->unit_code}), menginformasikan tagihan IPL yang belum terbayar untuk periode: "
                                 .implode(', ', $item['compact_arrears_badges'])
                                 ." ({$item['unpaid_count']} bulan) dengan total {$billing->formatRupiah($item['total_arrears'])}. Mohon konfirmasi apabila sudah melakukan pembayaran. Terima kasih.";
+                            $waUrl = $billing->buildWhatsAppUrl($item['resident']->phone, $waText);
                         @endphp
                         <tr>
                             <th scope="row">
@@ -156,6 +166,18 @@
                             <td data-label="Tindakan Cepat" class="mobile-cell-stack text-right">
                                 <div class="flex flex-wrap lg:flex-nowrap items-center justify-end gap-1.5">
                                     @if ($item['unpaid_count'] > 0)
+                                        @if ($waUrl)
+                                            <a
+                                                href="{{ $waUrl }}"
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                class="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-[#A7F3D0] bg-[#ECFDF5] px-2.5 py-1.5 text-xs font-semibold text-[#047857] hover:bg-[#D1FAE5]"
+                                                title="Kirim pengingat langsung via WhatsApp ke {{ $item['resident']->phone }}"
+                                            >
+                                                <i data-lucide="send" class="h-3.5 w-3.5" aria-hidden="true"></i>
+                                                <span>Kirim WA</span>
+                                            </a>
+                                        @endif
                                         <button
                                             type="button"
                                             data-copy-wa="{{ $waText }}"
@@ -163,7 +185,7 @@
                                             title="Salin pesan pengingat WhatsApp"
                                         >
                                             <i data-lucide="message-square-text" class="h-3.5 w-3.5 text-[#059669]" aria-hidden="true"></i>
-                                            <span>Salin WA</span>
+                                            <span>Salin</span>
                                         </button>
                                         <button
                                             type="button"

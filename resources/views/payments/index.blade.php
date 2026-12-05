@@ -14,14 +14,23 @@
             </p>
         </div>
 
-        <button
-            type="button"
-            data-open-dialog="modal-payment"
-            class="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[44px] rounded-xl bg-[#059669] px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-[#059669]/25 hover:bg-[#047857] cursor-pointer"
-        >
-            <i data-lucide="plus-circle" class="h-4 w-4 text-[#D1FAE5]" aria-hidden="true"></i>
-            <span>Input Pembayaran Baru</span>
-        </button>
+        <div class="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
+            <a
+                href="{{ route('payments.export-csv', request()->query()) }}"
+                class="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#CBD8D2] bg-white px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-[#047857] shadow-2xs hover:bg-[#ECFDF5]"
+            >
+                <i data-lucide="download" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
+                <span>Export CSV</span>
+            </a>
+            <button
+                type="button"
+                data-open-dialog="modal-payment"
+                class="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#059669] px-3.5 sm:px-4 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-sm shadow-[#059669]/25 hover:bg-[#047857] cursor-pointer"
+            >
+                <i data-lucide="plus-circle" class="h-4 w-4 shrink-0 text-[#D1FAE5]" aria-hidden="true"></i>
+                <span>Input Baru</span>
+            </button>
+        </div>
     </div>
 
     {{-- Summary Strip --}}
@@ -212,7 +221,7 @@
         </div>
 
         @if ($payments->hasPages())
-            <div class="border-t border-[#E2ECE7] px-5 py-4">
+            <div class="border-t border-[#E2ECE7] bg-[#FAFDFB] px-5 py-4">
                 {{ $payments->links() }}
             </div>
         @endif

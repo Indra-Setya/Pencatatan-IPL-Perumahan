@@ -15,7 +15,9 @@ class ClusterSettingController extends Controller
     public function update(UpdateClusterSettingRequest $request): RedirectResponse
     {
         $setting = $this->billingService->getClusterSetting();
-        $setting->update($request->validated());
+        $data = $request->validated();
+        $data['public_transparency_enabled'] = $request->boolean('public_transparency_enabled');
+        $setting->update($data);
 
         $totalOpening = $this->billingService->formatRupiah($setting->totalOpeningBalance());
 

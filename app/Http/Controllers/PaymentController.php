@@ -10,6 +10,7 @@ use App\Services\IplBillingService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class PaymentController extends Controller
 {
@@ -117,6 +118,93 @@ class PaymentController extends Controller
             'payment' => $payment,
             'setting' => $this->billingService->getClusterSetting(),
             'billing' => $this->billingService,
+        ]);
+    }
+
+    public function exportCsv(Request $request): StreamedResponse
+    {
+        $selectedMonth = (string) $request->query('month', '');
+        $selectedBlock = (string) $request->query('block', '');
+        $selectedMethod = (string) $request->query('method', '');
+        $search = trim((string) $request->query('q', ''));
+
+        $query = IplPayment::query()
+            ->with('resident')
+            ->orderByDesc('paid_at')
+            ->orderByDesc('id');
+
+        if ($selectedMonth !== '') {
+            $query->where('billing_month', $selectedMonth);
+        }
+
+        if ($selectedMethod !== '') {
+            $query->where('payment_method', $selectedMethod);
+        }
+
+        if ($selectedBlock !== '' || $search !== '') {
+            $query->where(function ($outer) use ($selectedBlock, $search): void {
+                $outer->whereHas('resident', function ($residentQuery) use ($selectedBlock, $search): void {
+                    if ($selectedBlock !== '') {
+                        $residentQuery->where('block', $selectedBlock);
+                    }
+
+                    if ($search !== '') {
+                        $residentQuery->where(function ($sub) use ($search): void {
+                            $sub->whereLike('name', "%{$search}%", caseSensitive: false)
+                                ->orWhereLike('unit_code', "%{$search}%", caseSensitive: false);
+                        });
+                    }
+                });
+
+                if ($search !== '' && $selectedBlock === '') {
+                    $outer->orWhereLike('receipt_number', "%{$search}%", caseSensitive: false)
+                        ->orWhereLike('reference_code', "%{$search}%", caseSensitive: false);
+                }
+            });
+        }
+
+        $payments = $query->get();
+        $filename = 'riwayat-pembayaran-ipl-'.now()->format('Ymd').'.csv';
+
+        return response()->streamDownload(function () use ($payments): void {
+            $handle = fopen('php://output', 'w');
+
+            if ($handle === false) {
+                return;
+            }
+
+            fwrite($handle, "\xEF\xBB\xBF");
+            fputcsv($handle, [
+                'No. Kwitansi',
+                'Kode Unit',
+                'Blok',
+                'Nama Warga',
+                'Periode IPL',
+                'Tanggal Bayar',
+                'Metode',
+                'Nominal (Rp)',
+                'No. Referensi',
+                'Catatan',
+            ]);
+
+            foreach ($payments as $p) {
+                fputcsv($handle, [
+                    $p->receipt_number,
+                    $p->resident?->unit_code ?? '-',
+                    $p->resident?->block ?? '-',
+                    $p->resident?->name ?? '-',
+                    $this->billingService->formatMonthLong($p->billing_month),
+                    $p->paid_at->format('Y-m-d'),
+                    $p->payment_method,
+                    $p->amount,
+                    $p->reference_code ?? '',
+                    $p->notes ?? '',
+                ]);
+            }
+
+            fclose($handle);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
         ]);
     }
 

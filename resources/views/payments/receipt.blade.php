@@ -20,6 +20,7 @@
             .($payment->notes ? "\nCatatan: {$payment->notes}" : '')
             ."\n\nTerima kasih atas pembayaran iuran tepat waktu.\n"
             ."— ".($setting->admin_name ?: 'Admin IPL')." ({$setting->cluster_name})";
+        $waReceiptUrl = $billing->buildWhatsAppUrl($payment->resident->phone, $waReceiptText);
     @endphp
 
     <div class="mx-auto max-w-2xl">
@@ -33,12 +34,23 @@
                 <span>Kembali ke Pembayaran</span>
             </a>
 
-            <div class="grid grid-cols-2 sm:flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+                @if ($waReceiptUrl)
+                    <a
+                        href="{{ $waReceiptUrl }}"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="flex-1 sm:flex-none inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-[#A7F3D0] bg-[#ECFDF5] px-3.5 py-2 text-xs sm:text-sm font-bold text-[#047857] hover:bg-[#D1FAE5]"
+                    >
+                        <i data-lucide="send" class="h-4 w-4" aria-hidden="true"></i>
+                        <span>Kirim WA</span>
+                    </a>
+                @endif
                 <button
                     type="button"
                     data-copy-wa="{{ $waReceiptText }}"
                     data-copy-toast="Teks kwitansi WA berhasil disalin!"
-                    class="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-[#A7F3D0] bg-[#ECFDF5] px-3.5 py-2 text-xs sm:text-sm font-semibold text-[#047857] hover:bg-[#D1FAE5] cursor-pointer"
+                    class="flex-1 sm:flex-none inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-[#CBD8D2] bg-white px-3.5 py-2 text-xs sm:text-sm font-semibold text-[#334155] hover:bg-[#F1F5F9] cursor-pointer"
                 >
                     <i data-lucide="copy" class="h-4 w-4" aria-hidden="true"></i>
                     <span>Salin WA</span>
@@ -46,7 +58,7 @@
                 <button
                     type="button"
                     data-print-page
-                    class="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-[#059669] px-4 py-2 text-xs sm:text-sm font-semibold text-white shadow-sm hover:bg-[#047857] cursor-pointer"
+                    class="w-full sm:w-auto inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-[#059669] px-4 py-2 text-xs sm:text-sm font-semibold text-white shadow-sm hover:bg-[#047857] cursor-pointer"
                 >
                     <i data-lucide="printer" class="h-4 w-4 text-[#D1FAE5]" aria-hidden="true"></i>
                     <span>Cetak / PDF</span>

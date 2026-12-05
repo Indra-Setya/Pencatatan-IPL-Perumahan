@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Models\ExpenseCategory;
 use App\Services\IplBillingService;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -27,6 +28,8 @@ class AppServiceProvider extends ServiceProvider
         if (app()->environment('production') || request()->header('x-forwarded-proto') === 'https') {
             URL::forceScheme('https');
         }
+
+        Paginator::defaultView('vendor.pagination.lokaipl');
 
         View::composer('layouts.app', function (BladeView $view): void {
             /** @var IplBillingService $billing */

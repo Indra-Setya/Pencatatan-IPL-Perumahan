@@ -14,22 +14,29 @@
             </p>
         </div>
 
-        <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
+        <div class="grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
+            <a
+                href="{{ route('residents.export-csv', request()->only('block')) }}"
+                class="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#CBD8D2] bg-white px-3 py-2.5 text-xs sm:text-sm font-semibold text-[#334155] shadow-2xs hover:bg-[#F1F5F9]"
+            >
+                <i data-lucide="download" class="h-4 w-4 shrink-0 text-[#059669]" aria-hidden="true"></i>
+                <span>Export</span>
+            </a>
             <button
                 type="button"
                 data-open-dialog="modal-import-residents"
                 class="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#CBD8D2] bg-white px-3 sm:px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-[#047857] shadow-2xs hover:bg-[#ECFDF5] cursor-pointer"
             >
-                <i data-lucide="file-spreadsheet" class="h-4 w-4 text-[#059669]" aria-hidden="true"></i>
-                <span>Impor CSV</span>
+                <i data-lucide="file-spreadsheet" class="h-4 w-4 shrink-0 text-[#059669]" aria-hidden="true"></i>
+                <span>Impor</span>
             </button>
             <button
                 type="button"
                 data-open-dialog="modal-create-resident"
                 class="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#059669] px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-sm shadow-[#059669]/25 hover:bg-[#047857] cursor-pointer"
             >
-                <i data-lucide="user-plus" class="h-4 w-4 text-[#D1FAE5]" aria-hidden="true"></i>
-                <span>Tambah Unit</span>
+                <i data-lucide="user-plus" class="h-4 w-4 shrink-0 text-[#D1FAE5]" aria-hidden="true"></i>
+                <span>Tambah</span>
             </button>
         </div>
     </div>

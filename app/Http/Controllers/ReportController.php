@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Resident;
 use App\Services\IplBillingService;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -43,6 +44,77 @@ class ReportController extends Controller
         return view('reports.official', [
             'official' => $this->billingService->getOfficialMonthlyReport($month),
             'billing' => $this->billingService,
+        ]);
+    }
+
+    public function matrix(Request $request): View
+    {
+        $year = (int) $request->query('year', now()->year);
+        $block = (string) $request->query('block', '');
+        $currentYear = now()->year;
+        $years = [$currentYear, $currentYear - 1, $currentYear - 2];
+        $blocks = Resident::query()->where('is_active', true)->distinct()->orderBy('block')->pluck('block');
+
+        return view('reports.matrix', [
+            'matrix' => $this->billingService->getAnnualPaymentMatrix($year, $block),
+            'setting' => $this->billingService->getClusterSetting(),
+            'years' => $years,
+            'blocks' => $blocks,
+            'billing' => $this->billingService,
+        ]);
+    }
+
+    public function exportMatrixCsv(Request $request): StreamedResponse
+    {
+        $year = (int) $request->query('year', now()->year);
+        $block = (string) $request->query('block', '');
+        $matrix = $this->billingService->getAnnualPaymentMatrix($year, $block);
+        $filename = "matriks-ipl-{$year}.csv";
+
+        return response()->streamDownload(function () use ($matrix): void {
+            $handle = fopen('php://output', 'w');
+
+            if ($handle === false) {
+                return;
+            }
+
+            fwrite($handle, "\xEF\xBB\xBF");
+            $header = ['Kode Unit', 'Blok', 'Nama Warga', 'Tarif / Bln'];
+
+            foreach ($matrix['months'] as $m) {
+                $header[] = $m['short'].' '.$matrix['year'];
+            }
+
+            $header[] = 'Lunas (Bln)';
+            $header[] = 'Belum Bayar (Bln)';
+            fputcsv($handle, $header);
+
+            foreach ($matrix['rows'] as $row) {
+                $line = [
+                    $row['resident']->unit_code,
+                    $row['resident']->block,
+                    $row['resident']->name,
+                    $row['resident']->monthly_fee,
+                ];
+
+                foreach ($matrix['months'] as $m) {
+                    $status = $row['cells'][$m['ym']]['status'];
+                    $line[] = match ($status) {
+                        'lunas', 'lunas_awal' => 'LUNAS',
+                        'belum_bayar' => 'BELUM',
+                        'belum_mulai' => '-',
+                        default => '',
+                    };
+                }
+
+                $line[] = $row['paid_count'];
+                $line[] = $row['unpaid_count'];
+                fputcsv($handle, $line);
+            }
+
+            fclose($handle);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
         ]);
     }
 

@@ -383,6 +383,105 @@ class IplSystemTest extends TestCase
             ->assertSee('IPL-202612-0099')
             ->assertSee('Eko Prasetyo')
             ->assertSee('C-05')
-            ->assertSee('LUNAS');
+            ->assertSee('LUNAS')
+            ->assertSee('https://wa.me/62');
+    }
+
+    public function test_whatsapp_url_helper_annual_matrix_and_full_csv_exports(): void
+    {
+        /** @var IplBillingService $service */
+        $service = app(IplBillingService::class);
+        $this->assertStringStartsWith('https://wa.me/628123456789?text=', (string) $service->buildWhatsAppUrl('0812-3456-789', 'Halo'));
+        $this->assertNull($service->buildWhatsAppUrl('', 'Halo'));
+
+        $category = ExpenseCategory::factory()->create(['name' => 'Keamanan', 'group_type' => 'rutin']);
+        $resident = Resident::factory()->create([
+            'unit_code' => 'A-10',
+            'block' => 'Blok A',
+            'name' => 'Rahmat Hidayat',
+            'phone' => '081299998888',
+            'monthly_fee' => 200000,
+            'start_billing_month' => now()->startOfYear()->format('Y-m'),
+            'last_paid_month' => now()->subMonth()->format('Y-m'),
+        ]);
+
+        IplPayment::query()->create([
+            'resident_id' => $resident->id,
+            'receipt_number' => 'IPL-MAT-0001',
+            'billing_month' => now()->startOfYear()->format('Y-m'),
+            'amount' => 200000,
+            'paid_at' => now()->toDateString(),
+            'payment_method' => 'Transfer Bank',
+        ]);
+
+        Expense::query()->create([
+            'expense_category_id' => $category->id,
+            'reference_number' => 'OUT-CSV-0001',
+            'title' => 'Honor Satpam',
+            'amount' => 500000,
+            'spent_at' => now()->toDateString(),
+            'payment_method' => 'Transfer Bank',
+        ]);
+
+        // Arrears page renders direct wa.me button
+        $this->get(route('arrears.index'))
+            ->assertOk()
+            ->assertSee('https://wa.me/6281299998888');
+
+        // 12-Month Matrix view + CSV
+        $this->get(route('reports.matrix', ['year' => now()->year]))
+            ->assertOk()
+            ->assertSee('Matriks Rekap IPL Tahun '.now()->year)
+            ->assertSee('A-10')
+            ->assertSee('Rahmat Hidayat');
+
+        foreach ([
+            route('payments.export-csv'),
+            route('expenses.export-csv'),
+            route('arrears.export-csv'),
+            route('residents.export-csv'),
+            route('reports.matrix-csv', ['year' => now()->year]),
+        ] as $csvUrl) {
+            $resp = $this->get($csvUrl);
+            $resp->assertOk();
+            $this->assertStringContainsString('text/csv', (string) $resp->headers->get('content-type'));
+        }
+    }
+
+    public function test_public_transparency_portal_works_without_pin_hides_phone_and_respects_toggle(): void
+    {
+        Resident::factory()->create([
+            'unit_code' => 'D-09',
+            'block' => 'Blok D',
+            'name' => 'Warga Rahasia',
+            'phone' => '081987654321',
+            'monthly_fee' => 150000,
+            'last_paid_month' => now()->format('Y-m'),
+        ]);
+
+        /** @var IplBillingService $service */
+        $service = app(IplBillingService::class);
+        $setting = $service->getClusterSetting();
+        $setting->update([
+            'cluster_name' => 'Cluster Harmony Publik',
+            'public_transparency_enabled' => true,
+        ]);
+
+        // Flush admin session so we test as an unauthenticated resident/guest
+        $this->flushSession();
+
+        // Wrong token returns 404
+        $this->get(route('public.transparency', ['token' => 'wrong-token-123']))->assertNotFound();
+
+        // Valid token renders read-only transparency WITHOUT resident phone number
+        $this->get(route('public.transparency', ['token' => $setting->public_token]))
+            ->assertOk()
+            ->assertSee('Cluster Harmony Publik')
+            ->assertSee('D-09')
+            ->assertDontSee('081987654321');
+
+        // Disabling transparency returns 404 even with valid token
+        $setting->update(['public_transparency_enabled' => false]);
+        $this->get(route('public.transparency', ['token' => $setting->public_token]))->assertNotFound();
     }
 }

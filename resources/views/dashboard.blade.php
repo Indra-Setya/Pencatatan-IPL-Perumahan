@@ -177,6 +177,10 @@
                     <p class="text-xs text-[#52606D]">Nominal Pemasukan IPL vs Pengeluaran Kas tampil langsung di atas setiap batang.</p>
                 </div>
                 <div class="flex flex-wrap items-center gap-1.5 self-start sm:self-auto">
+                    <a href="{{ route('reports.matrix') }}" class="link-pill link-pill--neutral">
+                        <i data-lucide="table-2" aria-hidden="true"></i>
+                        <span>Matriks 12 Bln</span>
+                    </a>
                     <a href="{{ route('reports.official') }}" class="link-pill link-pill--neutral">
                         <i data-lucide="file-text" aria-hidden="true"></i>
                         <span>Laporan Resmi</span>

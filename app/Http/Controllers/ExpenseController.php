@@ -10,6 +10,7 @@ use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ExpenseController extends Controller
 {
@@ -119,5 +120,77 @@ class ExpenseController extends Controller
         return redirect()
             ->back()
             ->with('success', "Pengeluaran \"{$title}\" telah dihapus.");
+    }
+
+    public function exportCsv(Request $request): StreamedResponse
+    {
+        $selectedMonth = (string) $request->query('month', '');
+        $selectedCategory = (string) $request->query('category', '');
+        $search = trim((string) $request->query('q', ''));
+
+        $query = Expense::query()
+            ->with('category')
+            ->orderByDesc('spent_at')
+            ->orderByDesc('id');
+
+        if ($selectedMonth !== '' && preg_match('/^\d{4}-\d{2}$/', $selectedMonth) === 1) {
+            $start = Carbon::createFromFormat('Y-m', $selectedMonth)->startOfMonth()->toDateString();
+            $end = Carbon::createFromFormat('Y-m', $selectedMonth)->endOfMonth()->toDateString();
+            $query->whereBetween('spent_at', [$start, $end]);
+        }
+
+        if ($selectedCategory !== '') {
+            $query->where('expense_category_id', (int) $selectedCategory);
+        }
+
+        if ($search !== '') {
+            $query->where(function ($sub) use ($search): void {
+                $sub->whereLike('title', "%{$search}%", caseSensitive: false)
+                    ->orWhereLike('vendor', "%{$search}%", caseSensitive: false)
+                    ->orWhereLike('reference_number', "%{$search}%", caseSensitive: false);
+            });
+        }
+
+        $expenses = $query->get();
+        $filename = 'pengeluaran-kas-ipl-'.now()->format('Ymd').'.csv';
+
+        return response()->streamDownload(function () use ($expenses): void {
+            $handle = fopen('php://output', 'w');
+
+            if ($handle === false) {
+                return;
+            }
+
+            fwrite($handle, "\xEF\xBB\xBF");
+            fputcsv($handle, [
+                'No. Ref',
+                'Tanggal',
+                'Uraian Pengeluaran',
+                'Kategori',
+                'Jenis (Rutin/Non-Rutin)',
+                'Metode',
+                'Nominal (Rp)',
+                'Penerima / Toko',
+                'Catatan',
+            ]);
+
+            foreach ($expenses as $e) {
+                fputcsv($handle, [
+                    $e->reference_number,
+                    $e->spent_at->format('Y-m-d'),
+                    $e->title,
+                    $e->category?->name ?? '-',
+                    ($e->category?->group_type ?? 'rutin') === 'non_rutin' ? 'Non-Rutin' : 'Rutin',
+                    $e->payment_method,
+                    $e->amount,
+                    $e->vendor ?? '',
+                    $e->notes ?? '',
+                ]);
+            }
+
+            fclose($handle);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
     }
 }

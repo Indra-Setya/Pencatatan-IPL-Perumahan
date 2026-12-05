@@ -6,6 +6,7 @@ use App\Models\Resident;
 use App\Services\IplBillingService;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ArrearsController extends Controller
 {
@@ -81,6 +82,91 @@ class ArrearsController extends Controller
                 'q' => $search,
             ],
             'billing' => $this->billingService,
+        ]);
+    }
+
+    public function exportCsv(Request $request): StreamedResponse
+    {
+        $selectedBlock = (string) $request->query('block', '');
+        $selectedSeverity = (string) $request->query('severity', 'all');
+        $search = trim((string) $request->query('q', ''));
+
+        $allSummaries = $this->billingService->getAllResidentsSummaries(onlyActive: true);
+
+        $filtered = $allSummaries->filter(function (array $summary) use ($selectedBlock, $selectedSeverity, $search): bool {
+            if ($summary['unpaid_count'] === 0 && $selectedSeverity !== 'lunas') {
+                return false;
+            }
+
+            if ($selectedSeverity === 'critical' && $summary['unpaid_count'] < 2) {
+                return false;
+            }
+
+            if ($selectedSeverity === 'current_only' && ! ($summary['unpaid_count'] === 1 && $summary['overdue_past_count'] === 0)) {
+                return false;
+            }
+
+            if ($selectedSeverity === 'lunas' && $summary['unpaid_count'] > 0) {
+                return false;
+            }
+
+            if ($selectedBlock !== '' && $summary['resident']->block !== $selectedBlock) {
+                return false;
+            }
+
+            if ($search !== '') {
+                $needle = mb_strtolower($search);
+                $haystack = mb_strtolower($summary['resident']->name.' '.$summary['resident']->unit_code.' '.$summary['resident']->block);
+
+                if (! str_contains($haystack, $needle)) {
+                    return false;
+                }
+            }
+
+            return true;
+        })
+            ->sortByDesc('total_arrears')
+            ->values();
+
+        $filename = 'daftar-tunggakan-ipl-'.now()->format('Ymd').'.csv';
+
+        return response()->streamDownload(function () use ($filtered): void {
+            $handle = fopen('php://output', 'w');
+
+            if ($handle === false) {
+                return;
+            }
+
+            fwrite($handle, "\xEF\xBB\xBF");
+            fputcsv($handle, [
+                'Kode Unit',
+                'Blok',
+                'Nama Warga',
+                'No. HP',
+                'Tarif IPL / Bln (Rp)',
+                'Terakhir Bayar',
+                'Periode Belum Lunas',
+                'Jumlah Bulan',
+                'Total Tunggakan (Rp)',
+            ]);
+
+            foreach ($filtered as $item) {
+                fputcsv($handle, [
+                    $item['resident']->unit_code,
+                    $item['resident']->block,
+                    $item['resident']->name,
+                    $item['resident']->phone ?? '',
+                    $item['resident']->monthly_fee,
+                    $item['effective_last_paid_label'],
+                    implode(', ', $item['compact_arrears_badges']),
+                    $item['unpaid_count'],
+                    $item['total_arrears'],
+                ]);
+            }
+
+            fclose($handle);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
         ]);
     }
 }

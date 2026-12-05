@@ -14,13 +14,20 @@
             </p>
         </div>
 
-        <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
+        <div class="grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
+            <a
+                href="{{ route('expenses.export-csv', request()->query()) }}"
+                class="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#CBD8D2] bg-white px-3 py-2.5 text-xs sm:text-sm font-semibold text-[#047857] shadow-2xs hover:bg-[#ECFDF5]"
+            >
+                <i data-lucide="download" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
+                <span>CSV</span>
+            </a>
             <button
                 type="button"
                 data-open-dialog="modal-categories"
                 class="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#CBD8D2] bg-white px-3 sm:px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-[#334155] shadow-2xs hover:bg-[#F1F5F9] cursor-pointer"
             >
-                <i data-lucide="tag" class="h-4 w-4 text-[#059669]" aria-hidden="true"></i>
+                <i data-lucide="tag" class="h-4 w-4 shrink-0 text-[#059669]" aria-hidden="true"></i>
                 <span>Kategori</span>
             </button>
             <button
@@ -28,7 +35,7 @@
                 data-open-dialog="modal-expense"
                 class="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#EA580C] px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-sm shadow-[#EA580C]/25 hover:bg-[#C2410C] cursor-pointer"
             >
-                <i data-lucide="plus-circle" class="h-4 w-4 text-[#FFEDD5]" aria-hidden="true"></i>
+                <i data-lucide="plus-circle" class="h-4 w-4 shrink-0 text-[#FFEDD5]" aria-hidden="true"></i>
                 <span>Input Baru</span>
             </button>
         </div>
@@ -102,9 +109,9 @@
 
     {{-- Expenses Table --}}
     <section data-reveal class="ledger-card overflow-hidden">
-        <div class="border-b border-[#EFECE4] px-5 py-4 flex items-center justify-between">
+        <div class="border-b border-[#E2ECE7] px-5 py-4 flex items-center justify-between">
             <h2 id="expenses-table-title" class="text-sm font-bold text-[#0F172A]">Daftar Pengeluaran Kas</h2>
-            <span class="text-xs text-[#5D655E]">Menampilkan {{ $expenses->count() }} dari {{ $expenses->total() }} data</span>
+            <span class="text-xs text-[#52606D]">Menampilkan {{ $expenses->count() }} dari {{ $expenses->total() }} data</span>
         </div>
 
         <div tabindex="0" role="region" aria-labelledby="expenses-table-title" class="table-wrapper">
@@ -135,20 +142,20 @@
                                 @endif
                             </td>
                             <td data-label="Kategori">
-                                <span class="inline-flex items-center gap-1.5 rounded-full border border-[#E6E1D6] bg-[#FAF8F4] px-2.5 py-1 text-xs font-semibold text-[#2F3530]">
+                                <span class="inline-flex items-center gap-1.5 rounded-full border border-[#DCE9E2] bg-[#F8FBF9] px-2.5 py-1 text-xs font-semibold text-[#334155]">
                                     <span class="h-2 w-2 rounded-full" style="background-color: {{ $expense->category->color }}"></span>
                                     <span>{{ $expense->category->name }}</span>
                                 </span>
                             </td>
-                            <td data-label="Tanggal" class="font-numeric text-xs text-[#39403A]">
+                            <td data-label="Tanggal" class="font-numeric text-xs text-[#334155]">
                                 {{ $expense->spent_at->format('d/m/Y') }}
                             </td>
                             <td data-label="Metode">
-                                <span class="inline-flex rounded-lg bg-[#F3F0E8] px-2.5 py-1 text-xs font-semibold text-[#39403A]">
+                                <span class="inline-flex rounded-lg bg-[#EFF6F3] px-2.5 py-1 text-xs font-semibold text-[#334155]">
                                     {{ $expense->payment_method }}
                                 </span>
                             </td>
-                            <td data-label="Nominal" class="text-right font-numeric font-bold text-[#C4462D]">
+                            <td data-label="Nominal" class="text-right font-numeric font-bold text-[#EA580C]">
                                 {{ $billing->formatRupiah($expense->amount) }}
                             </td>
                             <td data-label="Aksi" class="mobile-cell-stack text-right">
@@ -164,7 +171,7 @@
                                         data-method="{{ $expense->payment_method }}"
                                         data-vendor="{{ $expense->vendor }}"
                                         data-notes="{{ $expense->notes }}"
-                                        class="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-[#DCD6C8] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#39403A] hover:bg-[#F5F2EB] cursor-pointer"
+                                        class="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-[#CBD8D2] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#334155] hover:bg-[#F1F5F9] cursor-pointer"
                                     >
                                         <i data-lucide="pencil" class="h-3.5 w-3.5" aria-hidden="true"></i>
                                         <span>Ubah</span>
@@ -194,7 +201,7 @@
         </div>
 
         @if ($expenses->hasPages())
-            <div class="border-t border-[#EFECE4] px-5 py-4">
+            <div class="border-t border-[#E2ECE7] bg-[#FAFDFB] px-5 py-4">
                 {{ $expenses->links() }}
             </div>
         @endif

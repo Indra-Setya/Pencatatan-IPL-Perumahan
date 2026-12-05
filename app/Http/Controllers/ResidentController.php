@@ -330,4 +330,54 @@ class ResidentController extends Controller
             ->route('residents.index')
             ->with('success', $summary.'.');
     }
+
+    public function exportCsv(Request $request): StreamedResponse
+    {
+        $selectedBlock = (string) $request->query('block', '');
+        $query = Resident::query()->orderBy('block')->orderBy('unit_code');
+
+        if ($selectedBlock !== '') {
+            $query->where('block', $selectedBlock);
+        }
+
+        $residents = $query->get();
+        $filename = 'data-warga-lokaipl-'.now()->format('Ymd').'.csv';
+
+        return response()->streamDownload(function () use ($residents): void {
+            $handle = fopen('php://output', 'w');
+
+            if ($handle === false) {
+                return;
+            }
+
+            fwrite($handle, "\xEF\xBB\xBF");
+            fputcsv($handle, [
+                'kode_unit',
+                'blok',
+                'nama_warga',
+                'no_hp',
+                'tarif_ipl',
+                'mulai_ipl',
+                'terakhir_bayar',
+                'catatan',
+            ]);
+
+            foreach ($residents as $res) {
+                fputcsv($handle, [
+                    $res->unit_code,
+                    $res->block,
+                    $res->name,
+                    $res->phone ?? '',
+                    $res->monthly_fee,
+                    $res->start_billing_month,
+                    $res->last_paid_month ?? '',
+                    $res->notes ?? '',
+                ]);
+            }
+
+            fclose($handle);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
+    }
 }

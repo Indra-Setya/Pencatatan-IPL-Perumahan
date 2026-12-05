@@ -34,6 +34,7 @@ class UpdateClusterSettingRequest extends FormRequest
             'admin_name' => ['nullable', 'string', 'max:120'],
             'chairman_rt1_name' => ['nullable', 'string', 'max:120'],
             'chairman_rt2_name' => ['nullable', 'string', 'max:120'],
+            'public_transparency_enabled' => ['nullable', 'boolean'],
         ];
     }
 

@@ -22,6 +22,8 @@ class ClusterSetting extends Model
         'admin_name',
         'chairman_rt1_name',
         'chairman_rt2_name',
+        'public_transparency_enabled',
+        'public_token',
     ];
 
     /**
@@ -32,6 +34,7 @@ class ClusterSetting extends Model
         return [
             'opening_cash_balance' => 'integer',
             'opening_bank_balance' => 'integer',
+            'public_transparency_enabled' => 'boolean',
         ];
     }
 

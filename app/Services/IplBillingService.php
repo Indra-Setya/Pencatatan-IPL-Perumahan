@@ -10,6 +10,7 @@ use App\Models\Resident;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class IplBillingService
@@ -57,15 +58,52 @@ class IplBillingService
 
     public function getClusterSetting(): ClusterSetting
     {
-        return ClusterSetting::query()->first() ?? ClusterSetting::query()->create([
-            'cluster_name' => 'Cluster Harmony',
-            'bank_account_label' => 'Rekening Bank Kas Cluster',
-            'opening_cash_balance' => 0,
-            'opening_bank_balance' => 0,
-            'admin_name' => 'Admin IPL',
-            'chairman_rt1_name' => 'Ketua RT 001',
-            'chairman_rt2_name' => 'Ketua RT 002',
-        ]);
+        $setting = ClusterSetting::query()->first();
+
+        if ($setting === null) {
+            return ClusterSetting::query()->create([
+                'cluster_name' => 'Cluster Harmony',
+                'bank_account_label' => 'Rekening Bank Kas Cluster',
+                'opening_cash_balance' => 0,
+                'opening_bank_balance' => 0,
+                'admin_name' => 'Admin IPL',
+                'chairman_rt1_name' => 'Ketua RT 001',
+                'chairman_rt2_name' => 'Ketua RT 002',
+                'public_transparency_enabled' => true,
+                'public_token' => Str::lower(Str::random(16)),
+            ]);
+        }
+
+        if ($setting->public_token === null || $setting->public_token === '') {
+            $setting->update(['public_token' => Str::lower(Str::random(16))]);
+        }
+
+        return $setting;
+    }
+
+    public function buildWhatsAppUrl(?string $phone, string $message): ?string
+    {
+        if ($phone === null || trim($phone) === '') {
+            return null;
+        }
+
+        $digits = preg_replace('/[^\d]/', '', $phone) ?? '';
+
+        if ($digits === '') {
+            return null;
+        }
+
+        if (str_starts_with($digits, '0')) {
+            $digits = '62'.substr($digits, 1);
+        } elseif (str_starts_with($digits, '8')) {
+            $digits = '62'.$digits;
+        }
+
+        if (strlen($digits) < 9) {
+            return null;
+        }
+
+        return 'https://wa.me/'.$digits.'?text='.rawurlencode($message);
     }
 
     public function isCashMethod(string $method): bool
@@ -909,6 +947,101 @@ class IplBillingService
             'closing_cash' => $closingCash,
             'closing_bank' => $closingBank,
             'closing_total' => $closingTotal,
+        ];
+    }
+
+    /**
+     * Build 12-month annual payment status matrix for all active residents (Unit x Jan..Des).
+     *
+     * @return array<string, mixed>
+     */
+    public function getAnnualPaymentMatrix(int $year, string $block = ''): array
+    {
+        $currentMonth = $this->currentMonth();
+        $months = [];
+
+        for ($m = 1; $m <= 12; $m++) {
+            $ym = sprintf('%04d-%02d', $year, $m);
+            $months[] = [
+                'ym' => $ym,
+                'short' => self::MONTH_SHORT_ID[$m],
+                'long' => self::MONTH_LONG_ID[$m],
+            ];
+        }
+
+        $query = Resident::query()
+            ->where('is_active', true)
+            ->with(['payments' => fn ($q) => $q->where('billing_month', 'like', sprintf('%04d-%%', $year))])
+            ->orderBy('block')
+            ->orderBy('unit_code');
+
+        if ($block !== '') {
+            $query->where('block', $block);
+        }
+
+        $residents = $query->get();
+        $monthlyPaidCounts = array_fill_keys(array_column($months, 'ym'), 0);
+        $rows = [];
+        $totalPaidCells = 0;
+        $totalUnpaidCells = 0;
+
+        foreach ($residents as $resident) {
+            $paymentMap = $resident->payments->keyBy('billing_month');
+            $cells = [];
+            $rowPaidCount = 0;
+            $rowUnpaidCount = 0;
+
+            foreach ($months as $monthMeta) {
+                $ym = $monthMeta['ym'];
+                /** @var IplPayment|null $payment */
+                $payment = $paymentMap->get($ym);
+
+                if ($payment !== null) {
+                    $status = 'lunas';
+                    $rowPaidCount++;
+                    $totalPaidCells++;
+                    $monthlyPaidCounts[$ym]++;
+                } elseif ($resident->last_paid_month !== null && $ym <= $resident->last_paid_month && $ym >= $resident->start_billing_month) {
+                    $status = 'lunas_awal';
+                    $rowPaidCount++;
+                    $totalPaidCells++;
+                    $monthlyPaidCounts[$ym]++;
+                } elseif ($ym < $resident->start_billing_month) {
+                    $status = 'belum_mulai';
+                } elseif ($ym <= $currentMonth) {
+                    $status = 'belum_bayar';
+                    $rowUnpaidCount++;
+                    $totalUnpaidCells++;
+                } else {
+                    $status = 'akan_datang';
+                }
+
+                $cells[$ym] = [
+                    'ym' => $ym,
+                    'status' => $status,
+                    'payment_id' => $payment?->id,
+                    'receipt_number' => $payment?->receipt_number,
+                    'amount' => $payment?->amount ?? $resident->monthly_fee,
+                ];
+            }
+
+            $rows[] = [
+                'resident' => $resident,
+                'cells' => $cells,
+                'paid_count' => $rowPaidCount,
+                'unpaid_count' => $rowUnpaidCount,
+            ];
+        }
+
+        return [
+            'year' => $year,
+            'block' => $block,
+            'months' => $months,
+            'rows' => $rows,
+            'monthly_paid_counts' => $monthlyPaidCounts,
+            'total_units' => $residents->count(),
+            'total_paid_cells' => $totalPaidCells,
+            'total_unpaid_cells' => $totalUnpaidCells,
         ];
     }
 }

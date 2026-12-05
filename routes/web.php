@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ArrearsController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\ClusterSettingController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExpenseCategoryController;
 use App\Http\Controllers\ExpenseController;
@@ -20,6 +21,7 @@ Route::middleware('ipl.access')->group(function (): void {
     Route::prefix('pembayaran')->name('payments.')->group(function (): void {
         Route::get('/', [PaymentController::class, 'index'])->name('index');
         Route::post('/', [PaymentController::class, 'store'])->name('store');
+        Route::get('/{payment}/kwitansi', [PaymentController::class, 'receipt'])->name('receipt');
         Route::put('/{payment}', [PaymentController::class, 'update'])->name('update');
         Route::delete('/{payment}', [PaymentController::class, 'destroy'])->name('destroy');
     });
@@ -41,6 +43,8 @@ Route::middleware('ipl.access')->group(function (): void {
     Route::prefix('warga')->name('residents.')->group(function (): void {
         Route::get('/', [ResidentController::class, 'index'])->name('index');
         Route::post('/', [ResidentController::class, 'store'])->name('store');
+        Route::get('/template-csv', [ResidentController::class, 'downloadTemplate'])->name('template-csv');
+        Route::post('/impor-csv', [ResidentController::class, 'importCsv'])->name('import-csv');
         Route::put('/{resident}', [ResidentController::class, 'update'])->name('update');
         Route::patch('/{resident}/last-paid', [ResidentController::class, 'updateLastPaid'])->name('last-paid');
         Route::post('/bulk-last-paid', [ResidentController::class, 'bulkSetLastPaid'])->name('bulk-last-paid');
@@ -49,6 +53,9 @@ Route::middleware('ipl.access')->group(function (): void {
 
     Route::prefix('laporan')->name('reports.')->group(function (): void {
         Route::get('/', [ReportController::class, 'index'])->name('index');
+        Route::get('/resmi', [ReportController::class, 'official'])->name('official');
         Route::get('/export-csv', [ReportController::class, 'exportCsv'])->name('export-csv');
     });
+
+    Route::put('/pengaturan-kas', [ClusterSettingController::class, 'update'])->name('cluster-settings.update');
 });

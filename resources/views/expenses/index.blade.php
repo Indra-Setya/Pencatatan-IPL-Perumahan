@@ -296,6 +296,20 @@
                 </div>
 
                 <fieldset>
+                    <legend class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#047857]">Klasifikasi Laporan Resmi</legend>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div class="radio-pill">
+                            <input type="radio" id="new-cat-type-rutin" name="group_type" value="rutin" checked>
+                            <label for="new-cat-type-rutin">C.1 Pengeluaran Rutin</label>
+                        </div>
+                        <div class="radio-pill">
+                            <input type="radio" id="new-cat-type-nonrutin" name="group_type" value="non_rutin">
+                            <label for="new-cat-type-nonrutin">C.2 Non-Rutin / Insidental</label>
+                        </div>
+                    </div>
+                </fieldset>
+
+                <fieldset>
                     <legend class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#047857]">Pilih Warna Grafik</legend>
                     <div class="grid grid-cols-6 gap-2">
                         @foreach (['#10B981', '#0EA5E9', '#F59E0B', '#F97316', '#8B5CF6', '#EC4899'] as $idx => $hex)
@@ -322,6 +336,9 @@
                             <div class="flex items-center gap-2.5 min-w-0">
                                 <span class="h-3 w-3 shrink-0 rounded-full" style="background-color: {{ $cat->color }}"></span>
                                 <span class="truncate text-sm font-semibold text-[#0F172A]">{{ $cat->name }}</span>
+                                <span class="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold {{ ($cat->group_type ?? 'rutin') === 'non_rutin' ? 'bg-[#FEF3C7] text-[#B45309]' : 'bg-[#ECFDF5] text-[#047857]' }}">
+                                    {{ ($cat->group_type ?? 'rutin') === 'non_rutin' ? 'Non-Rutin' : 'Rutin' }}
+                                </span>
                                 <span class="shrink-0 rounded-full bg-[#F1F5F9] px-2 py-0.5 font-numeric text-[10px] font-semibold text-[#52606D]">
                                     {{ $cat->expenses_count }} trx
                                 </span>

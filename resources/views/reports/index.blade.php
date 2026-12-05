@@ -33,6 +33,21 @@
             </form>
 
             <a
+                href="{{ route('reports.official') }}"
+                class="inline-flex items-center gap-1.5 rounded-xl border border-[#A7F3D0] bg-[#ECFDF5] px-3.5 py-2 text-xs font-bold text-[#047857] hover:bg-[#D1FAE5]"
+            >
+                <i data-lucide="file-text" class="h-3.5 w-3.5" aria-hidden="true"></i>
+                <span>Laporan Resmi Bulanan</span>
+            </a>
+            <button
+                type="button"
+                data-open-dialog="modal-cluster-settings"
+                class="inline-flex items-center gap-1.5 rounded-xl border border-[#CBD8D2] bg-white px-3.5 py-2 text-xs font-semibold text-[#334155] hover:bg-[#F1F5F9] cursor-pointer"
+            >
+                <i data-lucide="settings-2" class="h-3.5 w-3.5 text-[#059669]" aria-hidden="true"></i>
+                <span>Saldo Awal</span>
+            </button>
+            <a
                 href="{{ route('reports.export-csv', ['year' => $report['year'], 'range' => $report['range']]) }}"
                 class="inline-flex items-center gap-1.5 rounded-xl border border-[#CBD8D2] bg-white px-3.5 py-2 text-xs font-semibold text-[#047857] hover:bg-[#ECFDF5]"
             >

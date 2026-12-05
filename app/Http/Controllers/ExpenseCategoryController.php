@@ -13,6 +13,7 @@ class ExpenseCategoryController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:80', 'unique:expense_categories,name'],
             'color' => ['required', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+            'group_type' => ['nullable', 'string', 'in:rutin,non_rutin'],
         ], [
             'name.required' => 'Nama kategori wajib diisi.',
             'name.unique' => 'Nama kategori ini sudah ada.',
@@ -23,6 +24,7 @@ class ExpenseCategoryController extends Controller
             'name' => trim($validated['name']),
             'color' => strtoupper($validated['color']),
             'icon' => 'tag',
+            'group_type' => $validated['group_type'] ?? 'rutin',
         ]);
 
         return redirect()

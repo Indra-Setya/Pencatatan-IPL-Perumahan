@@ -29,13 +29,31 @@
                         <i data-lucide="shield-check" class="h-3.5 w-3.5" aria-hidden="true"></i>
                         Saldo Kas Bersih
                     </span>
-                    <span class="text-xs font-medium text-white/85">Kumulatif aktif</span>
+                    <button
+                        type="button"
+                        data-open-dialog="modal-cluster-settings"
+                        class="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-white/25 transition-colors cursor-pointer"
+                    >
+                        <i data-lucide="settings-2" class="h-3 w-3" aria-hidden="true"></i>
+                        <span>Atur Saldo Awal</span>
+                    </button>
                 </div>
                 <p data-countup="{{ $data['net_cash_balance'] }}" class="hero-amount mt-4 font-bold text-white">
                     {{ $billing->formatRupiah($data['net_cash_balance']) }}
                 </p>
+                <div class="mt-2.5 flex flex-wrap items-center gap-1.5 text-[11px]">
+                    <span class="inline-flex items-center gap-1 rounded-lg bg-white/15 px-2 py-0.5 font-medium text-white">
+                        Tunai: <strong class="font-numeric">{{ $billing->formatRupiah($data['current_cash_balance']) }}</strong>
+                    </span>
+                    <span class="inline-flex items-center gap-1 rounded-lg bg-white/15 px-2 py-0.5 font-medium text-white">
+                        Bank: <strong class="font-numeric">{{ $billing->formatRupiah($data['current_bank_balance']) }}</strong>
+                    </span>
+                </div>
                 <p class="mt-2 text-xs text-white/90">
-                    Total masuk <span class="font-numeric font-bold text-white">{{ $billing->formatRupiah($data['total_income_all']) }}</span> · Keluar <span class="font-numeric">{{ $billing->formatRupiah($data['total_expense_all']) }}</span>
+                    @if ($data['opening_balance_total'] > 0)
+                        Awal <span class="font-numeric font-semibold text-white">{{ $billing->formatRupiah($data['opening_balance_total']) }}</span> ·
+                    @endif
+                    Masuk <span class="font-numeric font-bold text-white">{{ $billing->formatRupiah($data['total_income_all']) }}</span> · Keluar <span class="font-numeric">{{ $billing->formatRupiah($data['total_expense_all']) }}</span>
                 </p>
             </div>
 
@@ -158,10 +176,16 @@
                     <h2 class="text-sm sm:text-base font-bold text-[#0F172A]">Grafik Arus Kas 6 Bulan Terakhir</h2>
                     <p class="text-xs text-[#52606D]">Nominal Pemasukan IPL vs Pengeluaran Kas tampil langsung di atas setiap batang.</p>
                 </div>
-                <a href="{{ route('reports.index') }}" class="link-pill link-pill--emerald self-start sm:self-auto">
-                    <span>Laporan Lengkap</span>
-                    <i data-lucide="arrow-right" aria-hidden="true"></i>
-                </a>
+                <div class="flex flex-wrap items-center gap-1.5 self-start sm:self-auto">
+                    <a href="{{ route('reports.official') }}" class="link-pill link-pill--neutral">
+                        <i data-lucide="file-text" aria-hidden="true"></i>
+                        <span>Laporan Resmi</span>
+                    </a>
+                    <a href="{{ route('reports.index') }}" class="link-pill link-pill--emerald">
+                        <span>Grafik Lengkap</span>
+                        <i data-lucide="arrow-right" aria-hidden="true"></i>
+                    </a>
+                </div>
             </div>
             <div class="relative h-60 sm:h-72 lg:h-80">
                 <canvas

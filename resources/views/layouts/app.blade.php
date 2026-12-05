@@ -32,24 +32,24 @@
                 </div>
                 <div class="leading-tight">
                     <span class="block font-['Fraunces',serif] text-lg font-bold tracking-tight text-[#047857]">LokaIPL</span>
-                    <span class="block text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.11em] text-[#52606D]">Admin Kas &amp; Iuran IPL</span>
+                    <span class="block text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.11em] text-[#52606D] max-w-[140px] sm:max-w-[200px] truncate">{{ $quickClusterSetting->cluster_name ?? 'Admin Kas & Iuran IPL' }}</span>
                 </div>
             </a>
 
             @php
                 $navItems = [
-                    ['route' => 'dashboard', 'label' => 'Ringkasan', 'mobile_label' => 'Beranda', 'icon' => 'layout-grid', 'badge' => null],
-                    ['route' => 'payments.index', 'label' => 'Pembayaran', 'mobile_label' => 'Bayar', 'icon' => 'wallet', 'badge' => null],
-                    ['route' => 'expenses.index', 'label' => 'Pengeluaran', 'mobile_label' => 'Keluar', 'icon' => 'receipt-text', 'badge' => null],
-                    ['route' => 'arrears.index', 'label' => 'Tunggakan', 'mobile_label' => 'Tunggakan', 'icon' => 'alert-circle', 'badge' => $quickArrearsBadgeCount ?? 0],
-                    ['route' => 'residents.index', 'label' => 'Warga', 'mobile_label' => 'Warga', 'icon' => 'users', 'badge' => null],
-                    ['route' => 'reports.index', 'label' => 'Laporan', 'mobile_label' => 'Grafik', 'icon' => 'bar-chart-3', 'badge' => null],
+                    ['route' => 'dashboard', 'match' => 'dashboard', 'label' => 'Ringkasan', 'mobile_label' => 'Beranda', 'icon' => 'layout-grid', 'badge' => null],
+                    ['route' => 'payments.index', 'match' => 'payments.*', 'label' => 'Pembayaran', 'mobile_label' => 'Bayar', 'icon' => 'wallet', 'badge' => null],
+                    ['route' => 'expenses.index', 'match' => 'expenses.*', 'label' => 'Pengeluaran', 'mobile_label' => 'Keluar', 'icon' => 'receipt-text', 'badge' => null],
+                    ['route' => 'arrears.index', 'match' => 'arrears.*', 'label' => 'Tunggakan', 'mobile_label' => 'Tunggakan', 'icon' => 'alert-circle', 'badge' => $quickArrearsBadgeCount ?? 0],
+                    ['route' => 'residents.index', 'match' => 'residents.*', 'label' => 'Warga', 'mobile_label' => 'Warga', 'icon' => 'users', 'badge' => null],
+                    ['route' => 'reports.index', 'match' => 'reports.*', 'label' => 'Laporan', 'mobile_label' => 'Grafik', 'icon' => 'bar-chart-3', 'badge' => null],
                 ];
             @endphp
 
             <nav aria-label="Navigasi utama" class="hidden lg:flex items-center gap-1 rounded-full border border-[#DCE9E2] bg-white p-1 shadow-xs">
                 @foreach ($navItems as $item)
-                    @php $active = request()->routeIs($item['route']); @endphp
+                    @php $active = request()->routeIs($item['match']); @endphp
                     <a
                         href="{{ route($item['route']) }}"
                         @if ($active) aria-current="page" @endif
@@ -83,6 +83,15 @@
                 >
                     <i data-lucide="plus-circle" class="h-4 w-4 text-[#D1FAE5]" aria-hidden="true"></i>
                     <span>Catat Bayar</span>
+                </button>
+                <button
+                    type="button"
+                    data-open-dialog="modal-cluster-settings"
+                    title="Pengaturan Cluster & Saldo Awal Kas"
+                    aria-label="Pengaturan Cluster dan Saldo Awal Kas"
+                    class="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#DCE9E2] bg-white text-[#52606D] shadow-2xs hover:border-[#10B981] hover:text-[#047857] cursor-pointer"
+                >
+                    <i data-lucide="settings-2" class="h-4 w-4" aria-hidden="true"></i>
                 </button>
                 @if (config('ipl.access_pin'))
                     <form action="{{ route('logout') }}" method="POST" class="inline">
@@ -144,7 +153,7 @@
     <nav aria-label="Navigasi bawah seluler" class="no-print mobile-dock lg:hidden">
         <div class="mx-auto grid max-w-xl grid-cols-6 gap-0.5">
             @foreach ($navItems as $item)
-                @php $active = request()->routeIs($item['route']); @endphp
+                @php $active = request()->routeIs($item['match']); @endphp
                 <a
                     href="{{ route($item['route']) }}"
                     @if ($active) aria-current="page" @endif
@@ -415,6 +424,105 @@
                 </button>
             </form>
         </div>
+    </dialog>
+
+    {{-- Global Modal 4: Pengaturan Cluster, Saldo Awal Kas & Penandatangan --}}
+    <dialog id="modal-cluster-settings" closedby="any" aria-labelledby="modal-cluster-settings-title">
+        <div class="sm:hidden mx-auto mt-2.5 h-1.5 w-11 rounded-full bg-[#CBD8D2]" aria-hidden="true"></div>
+        <div class="flex items-center justify-between border-b border-[#E2ECE7] px-5 sm:px-6 py-4">
+            <div>
+                <h1 id="modal-cluster-settings-title" class="text-lg font-bold text-[#047857]">Pengaturan Cluster &amp; Saldo Awal Kas</h1>
+                <p class="text-xs text-[#52606D]">Saldo awal kas &amp; identitas penandatangan otomatis dipakai di Ringkasan, Kwitansi, dan Laporan Resmi.</p>
+            </div>
+            <button type="button" data-close-dialog aria-label="Tutup dialog" class="flex h-9 w-9 items-center justify-center rounded-xl text-[#52606D] hover:bg-[#F1F5F9] cursor-pointer">
+                <i data-lucide="x" class="h-5 w-5" aria-hidden="true"></i>
+            </button>
+        </div>
+
+        <form action="{{ route('cluster-settings.update') }}" method="POST" class="overflow-y-auto px-5 sm:px-6 py-5 space-y-4">
+            @csrf
+            @method('PUT')
+
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                    <label for="cs-cluster-name" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#475569]">
+                        Nama Cluster / Perumahan <span class="text-[#DC2626]" aria-hidden="true">*</span>
+                    </label>
+                    <input type="text" id="cs-cluster-name" name="cluster_name" value="{{ $quickClusterSetting->cluster_name }}" required maxlength="120" class="field-input">
+                </div>
+                <div>
+                    <label for="cs-bank-label" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#475569]">
+                        Keterangan Rekening Bank
+                    </label>
+                    <input type="text" id="cs-bank-label" name="bank_account_label" value="{{ $quickClusterSetting->bank_account_label }}" maxlength="160" placeholder="Misal: Bank Mandiri Kas Cluster" class="field-input">
+                </div>
+            </div>
+
+            <div class="rounded-xl border border-[#A7F3D0] bg-[#F4FDF9] p-4 space-y-3">
+                <p class="text-xs font-bold uppercase tracking-wider text-[#047857]">Saldo Awal Kas (Pindahan Sebelum Pakai Aplikasi)</p>
+                <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+                    <div>
+                        <label for="cs-opening-cash" class="mb-1.5 block text-xs font-semibold text-[#334155]">Saldo Awal Tunai (Cash)</label>
+                        <div class="input-group">
+                            <span class="input-prefix" aria-hidden="true">Rp</span>
+                            <input
+                                type="text"
+                                id="cs-opening-cash"
+                                name="opening_cash_balance"
+                                inputmode="numeric"
+                                data-rupiah-input
+                                value="{{ number_format((int) $quickClusterSetting->opening_cash_balance, 0, ',', '.') }}"
+                                required
+                                class="field-input field-input--with-prefix font-numeric bg-white"
+                            >
+                        </div>
+                    </div>
+                    <div>
+                        <label for="cs-opening-bank" class="mb-1.5 block text-xs font-semibold text-[#334155]">Saldo Awal Rekening Bank</label>
+                        <div class="input-group">
+                            <span class="input-prefix" aria-hidden="true">Rp</span>
+                            <input
+                                type="text"
+                                id="cs-opening-bank"
+                                name="opening_bank_balance"
+                                inputmode="numeric"
+                                data-rupiah-input
+                                value="{{ number_format((int) $quickClusterSetting->opening_bank_balance, 0, ',', '.') }}"
+                                required
+                                class="field-input field-input--with-prefix font-numeric bg-white"
+                            >
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="space-y-3">
+                <p class="text-xs font-bold uppercase tracking-wider text-[#475569]">Penandatangan Laporan Resmi Bulanan</p>
+                <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+                    <div>
+                        <label for="cs-admin-name" class="mb-1.5 block text-xs font-semibold text-[#334155]">Admin IPL</label>
+                        <input type="text" id="cs-admin-name" name="admin_name" value="{{ $quickClusterSetting->admin_name }}" maxlength="120" placeholder="Nama Admin IPL" class="field-input">
+                    </div>
+                    <div>
+                        <label for="cs-rt1-name" class="mb-1.5 block text-xs font-semibold text-[#334155]">Ketua RT 001</label>
+                        <input type="text" id="cs-rt1-name" name="chairman_rt1_name" value="{{ $quickClusterSetting->chairman_rt1_name }}" maxlength="120" placeholder="Nama Ketua RT 001" class="field-input">
+                    </div>
+                    <div>
+                        <label for="cs-rt2-name" class="mb-1.5 block text-xs font-semibold text-[#334155]">Ketua RT 002</label>
+                        <input type="text" id="cs-rt2-name" name="chairman_rt2_name" value="{{ $quickClusterSetting->chairman_rt2_name }}" maxlength="120" placeholder="Nama Ketua RT 002" class="field-input">
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-end gap-2.5 border-t border-[#E2ECE7] pt-4">
+                <button type="button" data-close-dialog class="rounded-xl border border-[#CBD8D2] bg-white px-4 py-2.5 text-sm font-semibold text-[#475569] hover:bg-[#F1F5F9] cursor-pointer">
+                    Batal
+                </button>
+                <button type="submit" class="rounded-xl bg-[#059669] px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#047857] cursor-pointer">
+                    Simpan Pengaturan
+                </button>
+            </div>
+        </form>
     </dialog>
 </body>
 </html>

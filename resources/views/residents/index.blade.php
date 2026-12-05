@@ -14,14 +14,24 @@
             </p>
         </div>
 
-        <button
-            type="button"
-            data-open-dialog="modal-create-resident"
-            class="inline-flex items-center justify-center gap-2 self-start sm:self-auto rounded-xl bg-[#059669] px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-[#059669]/25 hover:bg-[#047857] cursor-pointer"
-        >
-            <i data-lucide="user-plus" class="h-4 w-4 text-[#D1FAE5]" aria-hidden="true"></i>
-            <span>Tambah Unit Warga</span>
-        </button>
+        <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+            <button
+                type="button"
+                data-open-dialog="modal-import-residents"
+                class="inline-flex items-center justify-center gap-2 rounded-xl border border-[#CBD8D2] bg-white px-3.5 py-2.5 text-sm font-semibold text-[#047857] shadow-2xs hover:bg-[#ECFDF5] cursor-pointer"
+            >
+                <i data-lucide="file-spreadsheet" class="h-4 w-4 text-[#059669]" aria-hidden="true"></i>
+                <span>Impor CSV / Excel</span>
+            </button>
+            <button
+                type="button"
+                data-open-dialog="modal-create-resident"
+                class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#059669] px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-[#059669]/25 hover:bg-[#047857] cursor-pointer"
+            >
+                <i data-lucide="user-plus" class="h-4 w-4 text-[#D1FAE5]" aria-hidden="true"></i>
+                <span>Tambah Unit Warga</span>
+            </button>
+        </div>
     </div>
 
     {{-- Migration / Baseline Setup Card --}}
@@ -194,6 +204,69 @@
             </table>
         </div>
     </section>
+
+    {{-- Modal: Impor Daftar Warga dari CSV / Excel --}}
+    <dialog id="modal-import-residents" closedby="any" aria-labelledby="modal-import-residents-title">
+        <div class="sm:hidden mx-auto mt-2.5 h-1.5 w-11 rounded-full bg-[#CBD8D2]" aria-hidden="true"></div>
+        <div class="flex items-center justify-between border-b border-[#E2ECE7] px-5 sm:px-6 py-4">
+            <div>
+                <h1 id="modal-import-residents-title" class="text-lg font-bold text-[#047857]">Impor Daftar Warga (CSV / Excel)</h1>
+                <p class="text-xs text-[#52606D]">Tambahkan puluhan unit warga sekaligus tanpa mengetik satu per satu.</p>
+            </div>
+            <button type="button" data-close-dialog aria-label="Tutup dialog" class="flex h-9 w-9 items-center justify-center rounded-xl text-[#52606D] hover:bg-[#F1F5F9] cursor-pointer">
+                <i data-lucide="x" class="h-5 w-5" aria-hidden="true"></i>
+            </button>
+        </div>
+
+        <form action="{{ route('residents.import-csv') }}" method="POST" enctype="multipart/form-data" class="overflow-y-auto px-5 sm:px-6 py-5 space-y-4">
+            @csrf
+
+            <div class="rounded-xl border border-[#A7F3D0] bg-[#ECFDF5] p-4 space-y-2.5">
+                <div class="flex items-center justify-between gap-3">
+                    <div>
+                        <p class="text-xs font-bold uppercase tracking-wider text-[#047857]">Langkah 1 · Unduh Template</p>
+                        <p class="mt-0.5 text-xs text-[#334155]">Buka di Excel / Google Sheets, isi daftar unit warga, lalu simpan sebagai <strong>CSV</strong>.</p>
+                    </div>
+                    <a
+                        href="{{ route('residents.template-csv') }}"
+                        class="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-[#059669] px-3.5 py-2 text-xs font-semibold text-white shadow-2xs hover:bg-[#047857]"
+                    >
+                        <i data-lucide="download" class="h-3.5 w-3.5" aria-hidden="true"></i>
+                        <span>Template CSV</span>
+                    </a>
+                </div>
+                <p class="text-[11px] text-[#475569]">
+                    Kolom: <code class="font-numeric font-semibold text-[#047857]">kode_unit, blok, nama_warga, no_hp, tarif_ipl, mulai_ipl, terakhir_bayar, catatan</code>.
+                    Mendukung pemisah koma (<code class="font-numeric">,</code>) maupun titik koma (<code class="font-numeric">;</code>). Jika kode unit sudah ada, datanya otomatis diperbarui.
+                </p>
+            </div>
+
+            <div>
+                <label for="csv-file-input" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#475569]">
+                    Langkah 2 · Pilih File CSV Warga <span class="text-[#DC2626]" aria-hidden="true">*</span>
+                </label>
+                <input
+                    type="file"
+                    id="csv-file-input"
+                    name="csv_file"
+                    accept=".csv,.txt,text/csv"
+                    required
+                    class="field-input file:mr-3 file:rounded-lg file:border-0 file:bg-[#ECFDF5] file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-[#047857] hover:file:bg-[#D1FAE5]"
+                >
+                <p class="mt-1 text-[11px] text-[#64748B]">Format .csv (maksimal 2 MB). Format bulan: <span class="font-numeric">YYYY-MM</span> (contoh: <span class="font-numeric">{{ $previousMonth }}</span>).</p>
+            </div>
+
+            <div class="flex items-center justify-end gap-2.5 border-t border-[#E2ECE7] pt-4">
+                <button type="button" data-close-dialog class="rounded-xl border border-[#CBD8D2] bg-white px-4 py-2.5 text-sm font-semibold text-[#475569] hover:bg-[#F1F5F9] cursor-pointer">
+                    Batal
+                </button>
+                <button type="submit" class="inline-flex items-center gap-1.5 rounded-xl bg-[#059669] px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#047857] cursor-pointer">
+                    <i data-lucide="upload" class="h-4 w-4 text-[#D1FAE5]" aria-hidden="true"></i>
+                    <span>Impor Sekarang</span>
+                </button>
+            </div>
+        </form>
+    </dialog>
 
     {{-- Modal: Tambah Warga Baru --}}
     <dialog id="modal-create-resident" closedby="any" aria-labelledby="modal-create-resident-title">

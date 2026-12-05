@@ -19,6 +19,7 @@ class ExpenseCategory extends Model
         'name',
         'color',
         'icon',
+        'group_type',
     ];
 
     /**

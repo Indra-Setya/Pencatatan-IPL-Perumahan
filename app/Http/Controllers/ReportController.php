@@ -32,6 +32,20 @@ class ReportController extends Controller
         ]);
     }
 
+    public function official(Request $request): View
+    {
+        $month = (string) $request->query('month', $this->billingService->currentMonth());
+
+        if (! preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $month)) {
+            $month = $this->billingService->currentMonth();
+        }
+
+        return view('reports.official', [
+            'official' => $this->billingService->getOfficialMonthlyReport($month),
+            'billing' => $this->billingService,
+        ]);
+    }
+
     public function exportCsv(Request $request): StreamedResponse
     {
         $year = (int) $request->query('year', now()->year);

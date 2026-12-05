@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\ClusterSetting;
 use App\Models\Expense;
 use App\Models\ExpenseCategory;
 use App\Models\IplPayment;
@@ -48,6 +49,29 @@ class IplBillingService
         11 => 'November',
         12 => 'Desember',
     ];
+
+    /**
+     * @var list<string>
+     */
+    private const CASH_METHODS = ['Tunai', 'Kas Tunai', 'Cash'];
+
+    public function getClusterSetting(): ClusterSetting
+    {
+        return ClusterSetting::query()->first() ?? ClusterSetting::query()->create([
+            'cluster_name' => 'Cluster Harmony',
+            'bank_account_label' => 'Rekening Bank Kas Cluster',
+            'opening_cash_balance' => 0,
+            'opening_bank_balance' => 0,
+            'admin_name' => 'Admin IPL',
+            'chairman_rt1_name' => 'Ketua RT 001',
+            'chairman_rt2_name' => 'Ketua RT 002',
+        ]);
+    }
+
+    public function isCashMethod(string $method): bool
+    {
+        return in_array(mb_strtolower(trim($method)), ['tunai', 'kas tunai', 'cash'], true);
+    }
 
     public function currentMonth(): string
     {
@@ -436,9 +460,22 @@ class IplBillingService
         $prevStart = Carbon::createFromFormat('Y-m', $previousMonth)->startOfMonth();
         $prevEnd = $prevStart->copy()->endOfMonth();
 
+        $setting = $this->getClusterSetting();
+        $openingCash = (int) $setting->opening_cash_balance;
+        $openingBank = (int) $setting->opening_bank_balance;
+        $openingTotal = $openingCash + $openingBank;
+
         $totalIncomeAll = (int) IplPayment::query()->sum('amount');
         $totalExpenseAll = (int) Expense::query()->sum('amount');
-        $netCashBalance = $totalIncomeAll - $totalExpenseAll;
+        $netCashBalance = $openingTotal + $totalIncomeAll - $totalExpenseAll;
+
+        $cashIncomeAll = (int) IplPayment::query()->whereIn('payment_method', self::CASH_METHODS)->sum('amount');
+        $bankIncomeAll = $totalIncomeAll - $cashIncomeAll;
+        $cashExpenseAll = (int) Expense::query()->whereIn('payment_method', self::CASH_METHODS)->sum('amount');
+        $bankExpenseAll = $totalExpenseAll - $cashExpenseAll;
+
+        $currentCashBalance = $openingCash + $cashIncomeAll - $cashExpenseAll;
+        $currentBankBalance = $openingBank + $bankIncomeAll - $bankExpenseAll;
 
         $incomeThisMonth = (int) IplPayment::query()
             ->whereBetween('paid_at', [$currentStart->toDateString(), $currentEnd->toDateString()])
@@ -523,6 +560,10 @@ class IplBillingService
             'current_month_label' => $this->formatMonthLong($currentMonth),
             'previous_month' => $previousMonth,
             'previous_month_label' => $this->formatMonthLong($previousMonth),
+            'cluster_setting' => $setting,
+            'opening_balance_total' => $openingTotal,
+            'current_cash_balance' => $currentCashBalance,
+            'current_bank_balance' => $currentBankBalance,
             'total_income_all' => $totalIncomeAll,
             'total_expense_all' => $totalExpenseAll,
             'net_cash_balance' => $netCashBalance,
@@ -573,6 +614,8 @@ class IplBillingService
         $firstStart = Carbon::createFromFormat('Y-m', $months[0])->startOfMonth();
         $lastEnd = Carbon::createFromFormat('Y-m', end($months))->endOfMonth();
 
+        $openingTotal = $this->getClusterSetting()->totalOpeningBalance();
+
         $priorIncome = (int) IplPayment::query()
             ->where('paid_at', '<', $firstStart->toDateString())
             ->sum('amount');
@@ -581,7 +624,7 @@ class IplBillingService
             ->where('spent_at', '<', $firstStart->toDateString())
             ->sum('amount');
 
-        $runningBalance = $priorIncome - $priorExpense;
+        $runningBalance = $openingTotal + $priorIncome - $priorExpense;
 
         $paymentsByMonth = IplPayment::query()
             ->whereBetween('paid_at', [$firstStart->toDateString(), $lastEnd->toDateString()])
@@ -739,6 +782,133 @@ class IplBillingService
             'monthly_series' => $monthlySeries,
             'expense_by_category' => $expenseByCategory,
             'block_stats' => $blockStats,
+        ];
+    }
+
+    /**
+     * Build the formal monthly cashflow report (Format Laporan Keuangan Bulanan Cluster):
+     * A. Saldo Bulan Lalu (Cash & Bank)
+     * B. Pemasukan Bulan Ini (IPL Cash & IPL Bank/Transfer/QRIS)
+     * C. Pengeluaran Bulan Ini (C.1 Pengeluaran Rutin & C.2 Pengeluaran Non-Rutin)
+     * D. Saldo Akhir Bulan Ini (Cash & Bank)
+     *
+     * @return array<string, mixed>
+     */
+    public function getOfficialMonthlyReport(string $ym): array
+    {
+        $setting = $this->getClusterSetting();
+        $monthStart = Carbon::createFromFormat('Y-m', $ym)->startOfMonth();
+        $monthEnd = $monthStart->copy()->endOfMonth();
+        $startDate = $monthStart->toDateString();
+        $endDate = $monthEnd->toDateString();
+
+        // A. Opening balance as of start of $ym (Opening Setting + all transactions strictly before $ym)
+        $priorIncomeAll = (int) IplPayment::query()
+            ->where('paid_at', '<', $startDate)
+            ->sum('amount');
+        $priorIncomeCash = (int) IplPayment::query()
+            ->where('paid_at', '<', $startDate)
+            ->whereIn('payment_method', self::CASH_METHODS)
+            ->sum('amount');
+        $priorIncomeBank = $priorIncomeAll - $priorIncomeCash;
+
+        $priorExpenseAll = (int) Expense::query()
+            ->where('spent_at', '<', $startDate)
+            ->sum('amount');
+        $priorExpenseCash = (int) Expense::query()
+            ->where('spent_at', '<', $startDate)
+            ->whereIn('payment_method', self::CASH_METHODS)
+            ->sum('amount');
+        $priorExpenseBank = $priorExpenseAll - $priorExpenseCash;
+
+        $openingCash = (int) $setting->opening_cash_balance + $priorIncomeCash - $priorExpenseCash;
+        $openingBank = (int) $setting->opening_bank_balance + $priorIncomeBank - $priorExpenseBank;
+        $openingTotal = $openingCash + $openingBank;
+
+        // B. Income within $ym
+        $monthPayments = IplPayment::query()
+            ->with('resident')
+            ->whereBetween('paid_at', [$startDate, $endDate])
+            ->orderBy('paid_at')
+            ->orderBy('id')
+            ->get();
+
+        $cashPayments = $monthPayments->filter(fn (IplPayment $p): bool => $this->isCashMethod($p->payment_method));
+        $bankPayments = $monthPayments->reject(fn (IplPayment $p): bool => $this->isCashMethod($p->payment_method));
+
+        $incomeCash = (int) $cashPayments->sum('amount');
+        $incomeBank = (int) $bankPayments->sum('amount');
+        $incomeTotal = $incomeCash + $incomeBank;
+
+        // C. Expenses within $ym (split into Rutin vs Non-Rutin)
+        $monthExpenses = Expense::query()
+            ->with('category')
+            ->whereBetween('spent_at', [$startDate, $endDate])
+            ->orderBy('spent_at')
+            ->orderBy('id')
+            ->get();
+
+        $routineExpenses = $monthExpenses
+            ->filter(fn (Expense $e): bool => ($e->category?->group_type ?? 'rutin') !== 'non_rutin')
+            ->values();
+        $nonRoutineExpenses = $monthExpenses
+            ->filter(fn (Expense $e): bool => ($e->category?->group_type ?? 'rutin') === 'non_rutin')
+            ->values();
+
+        $routineTotal = (int) $routineExpenses->sum('amount');
+        $nonRoutineTotal = (int) $nonRoutineExpenses->sum('amount');
+        $expenseTotal = $routineTotal + $nonRoutineTotal;
+
+        $expenseCash = (int) $monthExpenses
+            ->filter(fn (Expense $e): bool => $this->isCashMethod($e->payment_method))
+            ->sum('amount');
+        $expenseBank = $expenseTotal - $expenseCash;
+
+        // D. Closing balance
+        $closingCash = $openingCash + $incomeCash - $expenseCash;
+        $closingBank = $openingBank + $incomeBank - $expenseBank;
+        $closingTotal = $openingTotal + $incomeTotal - $expenseTotal;
+
+        // Month selector options (12 most recent months)
+        $monthOptions = [];
+        $cursor = now()->startOfMonth();
+
+        for ($i = 0; $i < 12; $i++) {
+            $optYm = $cursor->format('Y-m');
+            $monthOptions[$optYm] = $this->formatMonthLong($optYm);
+            $cursor->subMonth();
+        }
+
+        if (! isset($monthOptions[$ym])) {
+            $monthOptions[$ym] = $this->formatMonthLong($ym);
+        }
+
+        return [
+            'setting' => $setting,
+            'month' => $ym,
+            'month_label' => $this->formatMonthLong($ym),
+            'prev_month_label' => $this->formatMonthLong($monthStart->copy()->subMonth()->format('Y-m')),
+            'report_date_label' => now()->translatedFormat('d F Y'),
+            'month_options' => $monthOptions,
+            'opening_cash' => $openingCash,
+            'opening_bank' => $openingBank,
+            'opening_total' => $openingTotal,
+            'income_cash' => $incomeCash,
+            'income_cash_count' => $cashPayments->count(),
+            'income_bank' => $incomeBank,
+            'income_bank_count' => $bankPayments->count(),
+            'income_total' => $incomeTotal,
+            'income_count' => $monthPayments->count(),
+            'routine_expenses' => $routineExpenses,
+            'routine_total' => $routineTotal,
+            'non_routine_expenses' => $nonRoutineExpenses,
+            'non_routine_total' => $nonRoutineTotal,
+            'expense_cash' => $expenseCash,
+            'expense_bank' => $expenseBank,
+            'expense_total' => $expenseTotal,
+            'closing_cash' => $closingCash,
+            'closing_bank' => $closingBank,
+            'closing_total' => $closingTotal,
         ];
     }
 }

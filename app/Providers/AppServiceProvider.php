@@ -39,6 +39,7 @@ class AppServiceProvider extends ServiceProvider
                 'quickExpenseCategories' => ExpenseCategory::query()->orderBy('name')->get(),
                 'quickArrearsBadgeCount' => $arrearsCount,
                 'quickBilling' => $billing,
+                'quickClusterSetting' => $billing->getClusterSetting(),
             ]);
         });
     }

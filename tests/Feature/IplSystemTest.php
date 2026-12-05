@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\ClusterSetting;
 use App\Models\Expense;
 use App\Models\ExpenseCategory;
 use App\Models\IplPayment;
@@ -9,6 +10,7 @@ use App\Models\Resident;
 use App\Services\IplBillingService;
 use Database\Seeders\ProductionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Tests\TestCase;
 
 class IplSystemTest extends TestCase
@@ -198,5 +200,189 @@ class IplSystemTest extends TestCase
         $csvResponse = $this->get(route('reports.export-csv', ['year' => now()->year, 'range' => '6m']));
         $csvResponse->assertOk();
         $this->assertStringContainsString('text/csv', (string) $csvResponse->headers->get('content-type'));
+    }
+
+    public function test_cluster_settings_and_opening_balance_integrate_into_dashboard_and_official_report(): void
+    {
+        $this->put(route('cluster-settings.update'), [
+            'cluster_name' => 'Cluster Harmony 2',
+            'bank_account_label' => 'Bank BCA Kas Harmony 2',
+            'opening_cash_balance' => '1.500.000',
+            'opening_bank_balance' => '10.000.000',
+            'admin_name' => 'Budi Admin',
+            'chairman_rt1_name' => 'Pak Hendro RT 01',
+            'chairman_rt2_name' => 'Pak Slamet RT 02',
+        ])->assertRedirect();
+
+        $setting = ClusterSetting::query()->firstOrFail();
+        $this->assertSame('Cluster Harmony 2', $setting->cluster_name);
+        $this->assertSame(1500000, $setting->opening_cash_balance);
+        $this->assertSame(10000000, $setting->opening_bank_balance);
+
+        $rutinCat = ExpenseCategory::factory()->create([
+            'name' => 'Keamanan',
+            'group_type' => 'rutin',
+        ]);
+        $nonRutinCat = ExpenseCategory::factory()->create([
+            'name' => 'Perbaikan Gerbang',
+            'group_type' => 'non_rutin',
+        ]);
+
+        $resident = Resident::factory()->create([
+            'unit_code' => 'A-01',
+            'monthly_fee' => 200000,
+        ]);
+
+        $ym = now()->format('Y-m');
+        $today = now()->toDateString();
+
+        IplPayment::query()->create([
+            'resident_id' => $resident->id,
+            'receipt_number' => 'IPL-TEST-0001',
+            'billing_month' => $ym,
+            'amount' => 200000,
+            'paid_at' => $today,
+            'payment_method' => 'Tunai',
+        ]);
+
+        IplPayment::query()->create([
+            'resident_id' => $resident->id,
+            'receipt_number' => 'IPL-TEST-0002',
+            'billing_month' => now()->addMonth()->format('Y-m'),
+            'amount' => 300000,
+            'paid_at' => $today,
+            'payment_method' => 'Transfer Bank',
+        ]);
+
+        Expense::query()->create([
+            'expense_category_id' => $rutinCat->id,
+            'reference_number' => 'OUT-TEST-0001',
+            'title' => 'Honor Satpam',
+            'amount' => 500000,
+            'spent_at' => $today,
+            'payment_method' => 'Transfer Bank',
+        ]);
+
+        Expense::query()->create([
+            'expense_category_id' => $nonRutinCat->id,
+            'reference_number' => 'OUT-TEST-0002',
+            'title' => 'Las Engsel Portal',
+            'amount' => 250000,
+            'spent_at' => $today,
+            'payment_method' => 'Kas Tunai',
+        ]);
+
+        /** @var IplBillingService $service */
+        $service = app(IplBillingService::class);
+        $dashboard = $service->getDashboardData();
+        // Opening (11.5M) + Income (500k) - Expense (750k) = 11.25M
+        $this->assertSame(11250000, $dashboard['net_cash_balance']);
+        // Cash: 1.5M + 200k - 250k = 1.45M
+        $this->assertSame(1450000, $dashboard['current_cash_balance']);
+        // Bank: 10M + 300k - 500k = 9.8M
+        $this->assertSame(9800000, $dashboard['current_bank_balance']);
+
+        $official = $service->getOfficialMonthlyReport($ym);
+        $this->assertSame(11500000, $official['opening_total']);
+        $this->assertSame(200000, $official['income_cash']);
+        $this->assertSame(300000, $official['income_bank']);
+        $this->assertSame(500000, $official['routine_total']);
+        $this->assertSame(250000, $official['non_routine_total']);
+        $this->assertSame(1450000, $official['closing_cash']);
+        $this->assertSame(9800000, $official['closing_bank']);
+        $this->assertSame(11250000, $official['closing_total']);
+
+        $this->get(route('reports.official', ['month' => $ym]))
+            ->assertOk()
+            ->assertSee('Cluster Harmony 2')
+            ->assertSee('Pak Hendro RT 01')
+            ->assertSee('Pak Slamet RT 02')
+            ->assertSee('Honor Satpam')
+            ->assertSee('Las Engsel Portal');
+    }
+
+    public function test_resident_csv_template_and_import_support_comma_and_semicolon_with_upsert(): void
+    {
+        $templateResp = $this->get(route('residents.template-csv'));
+        $templateResp->assertOk();
+        $this->assertStringContainsString('text/csv', (string) $templateResp->headers->get('content-type'));
+
+        // Import using semicolon delimiter (Indonesian Excel default) + UTF-8 BOM
+        $csvContent = "\xEF\xBB\xBFkode_unit;blok;nama_warga;no_hp;tarif_ipl;mulai_ipl;terakhir_bayar;catatan\n"
+            ."E-01;Blok E;Andi Gunawan;081234567890;200000;2026-07;2026-11;Warga baru\n"
+            ."E-02;Blok E;Sari Kusuma;081298765432;250.000;2026-07;2026-11;\n";
+
+        $file = UploadedFile::fake()->createWithContent('warga-excel.csv', $csvContent);
+
+        $this->post(route('residents.import-csv'), [
+            'csv_file' => $file,
+        ])->assertRedirect(route('residents.index'))->assertSessionHas('success');
+
+        $this->assertDatabaseHas('residents', [
+            'unit_code' => 'E-01',
+            'name' => 'Andi Gunawan',
+            'monthly_fee' => 200000,
+        ]);
+        $this->assertDatabaseHas('residents', [
+            'unit_code' => 'E-02',
+            'name' => 'Sari Kusuma',
+            'monthly_fee' => 250000,
+        ]);
+
+        // Re-import with comma delimiter to upsert E-01
+        $csvUpdate = "kode_unit,blok,nama_warga,no_hp,tarif_ipl,mulai_ipl,terakhir_bayar,catatan\n"
+            ."E-01,Blok E,Andi Gunawan Updated,081200000000,225000,2026-07,2026-12,Update\n";
+
+        $file2 = UploadedFile::fake()->createWithContent('warga-update.csv', $csvUpdate);
+
+        $this->post(route('residents.import-csv'), [
+            'csv_file' => $file2,
+        ])->assertRedirect(route('residents.index'))->assertSessionHas('success');
+
+        $this->assertSame(2, Resident::query()->count());
+        $this->assertDatabaseHas('residents', [
+            'unit_code' => 'E-01',
+            'name' => 'Andi Gunawan Updated',
+            'monthly_fee' => 225000,
+            'last_paid_month' => '2026-12',
+        ]);
+    }
+
+    public function test_digital_payment_receipt_and_non_rutin_category_creation(): void
+    {
+        $this->post(route('expense-categories.store'), [
+            'name' => 'Perbaikan Jalan Paving',
+            'color' => '#F59E0B',
+            'group_type' => 'non_rutin',
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('expense_categories', [
+            'name' => 'Perbaikan Jalan Paving',
+            'group_type' => 'non_rutin',
+        ]);
+
+        $resident = Resident::factory()->create([
+            'unit_code' => 'C-05',
+            'block' => 'Blok C',
+            'name' => 'Eko Prasetyo',
+            'monthly_fee' => 250000,
+        ]);
+
+        $payment = IplPayment::query()->create([
+            'resident_id' => $resident->id,
+            'receipt_number' => 'IPL-202612-0099',
+            'billing_month' => '2026-12',
+            'amount' => 250000,
+            'paid_at' => now()->toDateString(),
+            'payment_method' => 'QRIS',
+            'reference_code' => 'QR-8877',
+        ]);
+
+        $this->get(route('payments.receipt', $payment))
+            ->assertOk()
+            ->assertSee('IPL-202612-0099')
+            ->assertSee('Eko Prasetyo')
+            ->assertSee('C-05')
+            ->assertSee('LUNAS');
     }
 }

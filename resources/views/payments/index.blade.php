@@ -164,6 +164,13 @@
                                 +{{ $billing->formatRupiah($payment->amount) }}
                             </td>
                             <td data-label="Aksi" class="text-right whitespace-nowrap">
+                                <a
+                                    href="{{ route('payments.receipt', $payment) }}"
+                                    class="inline-flex items-center gap-1 rounded-lg border border-[#A7F3D0] bg-[#ECFDF5] px-2.5 py-1.5 text-xs font-semibold text-[#047857] hover:bg-[#D1FAE5]"
+                                >
+                                    <i data-lucide="file-check-2" class="h-3.5 w-3.5" aria-hidden="true"></i>
+                                    <span>Kwitansi</span>
+                                </a>
                                 <button
                                     type="button"
                                     data-open-dialog="modal-edit-payment"
@@ -174,7 +181,7 @@
                                     data-method="{{ $payment->payment_method }}"
                                     data-ref="{{ $payment->reference_code }}"
                                     data-notes="{{ $payment->notes }}"
-                                    class="inline-flex items-center gap-1 rounded-lg border border-[#CBD8D2] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#334155] hover:bg-[#F1F5F9] cursor-pointer"
+                                    class="ml-1 inline-flex items-center gap-1 rounded-lg border border-[#CBD8D2] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#334155] hover:bg-[#F1F5F9] cursor-pointer"
                                 >
                                     <i data-lucide="pencil" class="h-3.5 w-3.5" aria-hidden="true"></i>
                                     <span>Ubah</span>

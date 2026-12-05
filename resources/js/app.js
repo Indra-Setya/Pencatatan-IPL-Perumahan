@@ -19,6 +19,7 @@ import {
     AlertOctagon,
     AlertTriangle,
     ArrowDownLeft,
+    ArrowLeft,
     ArrowRight,
     ArrowUpRight,
     Banknote,
@@ -30,9 +31,13 @@ import {
     CheckCircle2,
     Clock,
     ClockAlert,
+    Copy,
     Download,
     Eye,
     EyeOff,
+    FileCheck2,
+    FileSpreadsheet,
+    FileText,
     Home,
     Landmark,
     LayoutGrid,
@@ -53,6 +58,7 @@ import {
     Sparkles,
     Tag,
     Trash2,
+    Upload,
     UserPlus,
     Users,
     Wallet,
@@ -66,6 +72,7 @@ const appIcons = {
     AlertOctagon,
     AlertTriangle,
     ArrowDownLeft,
+    ArrowLeft,
     ArrowRight,
     ArrowUpRight,
     Banknote,
@@ -77,9 +84,13 @@ const appIcons = {
     CheckCircle2,
     Clock,
     ClockAlert,
+    Copy,
     Download,
     Eye,
     EyeOff,
+    FileCheck2,
+    FileSpreadsheet,
+    FileText,
     Home,
     Landmark,
     LayoutGrid,
@@ -100,6 +111,7 @@ const appIcons = {
     Sparkles,
     Tag,
     Trash2,
+    Upload,
     UserPlus,
     Users,
     Wallet,
@@ -508,9 +520,10 @@ function initCopyReminders() {
             return;
         }
         const text = btn.getAttribute('data-copy-wa') || '';
+        const toastMsg = btn.getAttribute('data-copy-toast') || 'Pesan pengingat WA berhasil disalin!';
         try {
             await navigator.clipboard.writeText(text);
-            showToast('Pesan pengingat WA berhasil disalin!');
+            showToast(toastMsg);
         } catch {
             showToast('Gagal menyalin pesan otomatis.');
         }

@@ -109,6 +109,17 @@ class PaymentController extends Controller
             ->with('success', "Pembayaran IPL {$resident->unit_code} ({$resident->name}) untuk {$monthsCount} bulan sebesar {$totalPaid} berhasil dicatat.");
     }
 
+    public function receipt(IplPayment $payment): View
+    {
+        $payment->load('resident');
+
+        return view('payments.receipt', [
+            'payment' => $payment,
+            'setting' => $this->billingService->getClusterSetting(),
+            'billing' => $this->billingService,
+        ]);
+    }
+
     public function update(UpdatePaymentRequest $request, IplPayment $payment): RedirectResponse
     {
         $payment->load('resident');

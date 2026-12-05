@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StorePaymentRequest;
 use App\Http\Requests\UpdatePaymentRequest;
 use App\Models\IplPayment;
+use App\Models\Resident;
 use App\Services\IplBillingService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,27 +19,43 @@ class PaymentController extends Controller
 
     public function index(Request $request): View
     {
-        $selectedYear = (string) $request->query('year', '');
+        $selectedMonth = (string) $request->query('month', '');
+        $selectedBlock = (string) $request->query('block', '');
         $selectedMethod = (string) $request->query('method', '');
         $search = trim((string) $request->query('q', ''));
 
         $query = IplPayment::query()
-            ->orderByDesc('billing_month')
+            ->with('resident')
+            ->orderByDesc('paid_at')
             ->orderByDesc('id');
 
-        if ($selectedYear !== '' && preg_match('/^\d{4}$/', $selectedYear) === 1) {
-            $query->where('billing_month', 'like', "{$selectedYear}-%");
+        if ($selectedMonth !== '') {
+            $query->where('billing_month', $selectedMonth);
         }
 
         if ($selectedMethod !== '') {
             $query->where('payment_method', $selectedMethod);
         }
 
-        if ($search !== '') {
-            $query->where(function ($sub) use ($search): void {
-                $sub->whereLike('receipt_number', "%{$search}%", caseSensitive: false)
-                    ->orWhereLike('reference_code', "%{$search}%", caseSensitive: false)
-                    ->orWhereLike('notes', "%{$search}%", caseSensitive: false);
+        if ($selectedBlock !== '' || $search !== '') {
+            $query->where(function ($outer) use ($selectedBlock, $search): void {
+                $outer->whereHas('resident', function ($residentQuery) use ($selectedBlock, $search): void {
+                    if ($selectedBlock !== '') {
+                        $residentQuery->where('block', $selectedBlock);
+                    }
+
+                    if ($search !== '') {
+                        $residentQuery->where(function ($sub) use ($search): void {
+                            $sub->whereLike('name', "%{$search}%", caseSensitive: false)
+                                ->orWhereLike('unit_code', "%{$search}%", caseSensitive: false);
+                        });
+                    }
+                });
+
+                if ($search !== '' && $selectedBlock === '') {
+                    $outer->orWhereLike('receipt_number', "%{$search}%", caseSensitive: false)
+                        ->orWhereLike('reference_code', "%{$search}%", caseSensitive: false);
+                }
             });
         }
 
@@ -46,21 +63,21 @@ class PaymentController extends Controller
         $filteredCount = (clone $query)->count();
         $payments = $query->paginate(15)->withQueryString();
 
-        $availableYears = IplPayment::query()
-            ->pluck('billing_month')
-            ->map(fn (string $ym): string => substr($ym, 0, 4))
-            ->unique()
-            ->sortDesc()
-            ->values();
+        $blocks = Resident::query()->distinct()->orderBy('block')->pluck('block');
+        $availableMonths = IplPayment::query()
+            ->distinct()
+            ->orderByDesc('billing_month')
+            ->pluck('billing_month');
 
         return view('payments.index', [
             'payments' => $payments,
             'filteredTotal' => $filteredTotal,
             'filteredCount' => $filteredCount,
-            'availableYears' => $availableYears,
-            'billingStatus' => $this->billingService->getPersonalBillingStatus(),
+            'blocks' => $blocks,
+            'availableMonths' => $availableMonths,
             'filters' => [
-                'year' => $selectedYear,
+                'month' => $selectedMonth,
+                'block' => $selectedBlock,
                 'method' => $selectedMethod,
                 'q' => $search,
             ],
@@ -71,8 +88,10 @@ class PaymentController extends Controller
     public function store(StorePaymentRequest $request): RedirectResponse
     {
         $validated = $request->validated();
+        $resident = Resident::query()->findOrFail($validated['resident_id']);
 
         $created = $this->billingService->recordPayment(
+            resident: $resident,
             startMonth: $validated['billing_month'],
             monthsCount: (int) $validated['months_count'],
             amountPerMonth: (int) $validated['amount'],
@@ -84,32 +103,35 @@ class PaymentController extends Controller
 
         $totalPaid = $this->billingService->formatRupiah((int) $created->sum('amount'));
         $monthsCount = $created->count();
-        $firstLabel = $this->billingService->formatMonthShort($created->first()->billing_month);
 
         return redirect()
             ->back()
-            ->with('success', "Pembayaran IPL Anda untuk {$monthsCount} bulan (mulai {$firstLabel}) sebesar {$totalPaid} berhasil dicatat.");
+            ->with('success', "Pembayaran IPL {$resident->unit_code} ({$resident->name}) untuk {$monthsCount} bulan sebesar {$totalPaid} berhasil dicatat.");
     }
 
     public function update(UpdatePaymentRequest $request, IplPayment $payment): RedirectResponse
     {
+        $payment->load('resident');
         $payment->update($request->validated());
-        $monthLabel = $this->billingService->formatMonthLong($payment->billing_month);
+        $unitCode = $payment->resident?->unit_code ?? '-';
+        $monthLabel = $this->billingService->formatMonthShort($payment->billing_month);
 
         return redirect()
             ->back()
-            ->with('success', "Catatan pembayaran IPL periode {$monthLabel} berhasil diperbarui.");
+            ->with('success', "Catatan pembayaran {$unitCode} periode {$monthLabel} berhasil diperbarui.");
     }
 
     public function destroy(IplPayment $payment): RedirectResponse
     {
-        $monthLabel = $this->billingService->formatMonthLong($payment->billing_month);
+        $payment->load('resident');
+        $unitCode = $payment->resident?->unit_code ?? '-';
+        $monthLabel = $this->billingService->formatMonthShort($payment->billing_month);
 
         $payment->delete();
         $this->billingService->handleDeletedPayment($payment);
 
         return redirect()
             ->back()
-            ->with('success', "Catatan pembayaran IPL periode {$monthLabel} telah dihapus.");
+            ->with('success', "Catatan pembayaran {$unitCode} periode {$monthLabel} telah dihapus.");
     }
 }

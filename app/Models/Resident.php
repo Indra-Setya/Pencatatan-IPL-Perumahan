@@ -2,26 +2,28 @@
 
 namespace App\Models;
 
-use Database\Factories\IplProfileFactory;
+use Database\Factories\ResidentFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
-class IplProfile extends Model
+class Resident extends Model
 {
-    /** @use HasFactory<IplProfileFactory> */
+    /** @use HasFactory<ResidentFactory> */
     use HasFactory;
 
     /**
      * @var list<string>
      */
     protected $fillable = [
-        'property_name',
-        'unit_label',
+        'unit_code',
+        'block',
+        'name',
+        'phone',
         'monthly_fee',
-        'due_day',
         'start_billing_month',
         'last_paid_month',
-        'management_name',
+        'is_active',
         'notes',
     ];
 
@@ -32,7 +34,15 @@ class IplProfile extends Model
     {
         return [
             'monthly_fee' => 'integer',
-            'due_day' => 'integer',
+            'is_active' => 'boolean',
         ];
+    }
+
+    /**
+     * @return HasMany<IplPayment, $this>
+     */
+    public function payments(): HasMany
+    {
+        return $this->hasMany(IplPayment::class);
     }
 }

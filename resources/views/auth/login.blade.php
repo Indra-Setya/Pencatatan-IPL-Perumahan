@@ -30,7 +30,7 @@
                     </div>
                     <div>
                         <span class="block font-['Fraunces',serif] text-xl font-bold tracking-tight">LokaIPL</span>
-                        <span class="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#C7F0D6]">Akses Pribadi Terproteksi</span>
+                        <span class="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#D1FAE5]">Admin Kas &amp; Iuran IPL</span>
                     </div>
                 </div>
                 <h1 class="mt-5 font-['Fraunces',serif] text-2xl font-bold leading-snug text-white">

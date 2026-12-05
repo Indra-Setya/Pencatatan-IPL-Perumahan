@@ -18,6 +18,7 @@ import {
     AlertCircle,
     AlertOctagon,
     AlertTriangle,
+    ArrowDownLeft,
     ArrowRight,
     ArrowUpRight,
     Banknote,
@@ -38,6 +39,7 @@ import {
     Lock,
     LogIn,
     LogOut,
+    MessageSquareText,
     MinusCircle,
     PartyPopper,
     Pencil,
@@ -51,6 +53,8 @@ import {
     Sparkles,
     Tag,
     Trash2,
+    UserPlus,
+    Users,
     Wallet,
     X,
     Zap,
@@ -61,6 +65,7 @@ const appIcons = {
     AlertCircle,
     AlertOctagon,
     AlertTriangle,
+    ArrowDownLeft,
     ArrowRight,
     ArrowUpRight,
     Banknote,
@@ -81,6 +86,7 @@ const appIcons = {
     Lock,
     LogIn,
     LogOut,
+    MessageSquareText,
     MinusCircle,
     PartyPopper,
     Pencil,
@@ -94,6 +100,8 @@ const appIcons = {
     Sparkles,
     Tag,
     Trash2,
+    UserPlus,
+    Users,
     Wallet,
     X,
     Zap,
@@ -198,6 +206,24 @@ function addMonthsToYm(ym, offset) {
     return `${y}-${m}`;
 }
 
+function showToast(message) {
+    let toast = document.getElementById('app-toast');
+    if (!toast) {
+        toast = document.createElement('div');
+        toast.id = 'app-toast';
+        toast.setAttribute('role', 'status');
+        toast.setAttribute('aria-live', 'polite');
+        toast.className = 'fixed bottom-20 lg:bottom-6 right-5 z-50 rounded-xl bg-[#047857] px-4 py-3 text-sm font-semibold text-white shadow-xl transition-opacity duration-200';
+        document.body.appendChild(toast);
+    }
+    toast.textContent = message;
+    toast.style.opacity = '1';
+    window.clearTimeout(toast._timer);
+    toast._timer = window.setTimeout(() => {
+        toast.style.opacity = '0';
+    }, 3000);
+}
+
 function initDialogs() {
     const supportsClosedBy = 'closedBy' in HTMLDialogElement.prototype;
 
@@ -240,6 +266,8 @@ function initDialogs() {
             populateEditPaymentModal(trigger);
         } else if (targetId === 'modal-edit-expense') {
             populateEditExpenseModal(trigger);
+        } else if (targetId === 'modal-edit-resident') {
+            populateEditResidentModal(trigger);
         } else if (targetId === 'modal-confirm-delete') {
             populateConfirmDeleteModal(trigger);
         }
@@ -259,6 +287,134 @@ function populateConfirmDeleteModal(trigger) {
     if (desc) {
         desc.textContent = `Apakah Anda yakin ingin menghapus ${itemName}? Tindakan ini tidak dapat dibatalkan.`;
     }
+}
+
+function populatePaymentModalFromTrigger(trigger) {
+    const select = document.getElementById('pay-resident-id');
+    const monthInput = document.getElementById('pay-billing-month');
+    const amountInput = document.getElementById('pay-amount');
+    const monthsRadios = document.querySelectorAll('input[name="months_count"]');
+
+    if (!select) {
+        return;
+    }
+
+    const residentId = trigger.getAttribute('data-resident-id');
+    const startMonth = trigger.getAttribute('data-start-month');
+    const fee = trigger.getAttribute('data-fee');
+    const suggestedMonths = trigger.getAttribute('data-months-count');
+
+    if (residentId) {
+        select.value = residentId;
+    }
+    if (startMonth && monthInput) {
+        monthInput.value = startMonth;
+    }
+    if (fee && amountInput) {
+        amountInput.value = formatDigitsWithDots(fee);
+    }
+    if (suggestedMonths) {
+        const clamped = Math.min(Math.max(Number(suggestedMonths), 1), 12);
+        let matched = false;
+        monthsRadios.forEach((radio) => {
+            if (Number(radio.value) === clamped) {
+                radio.checked = true;
+                matched = true;
+            }
+        });
+        if (!matched && monthsRadios.length > 0) {
+            monthsRadios[0].checked = true;
+        }
+    }
+
+    updatePaymentPreview();
+}
+
+function updatePaymentPreview() {
+    const select = document.getElementById('pay-resident-id');
+    const monthInput = document.getElementById('pay-billing-month');
+    const amountInput = document.getElementById('pay-amount');
+    const summaryBox = document.getElementById('pay-live-summary');
+    const residentHint = document.getElementById('pay-resident-hint');
+    const submitBtn = document.getElementById('pay-submit-btn');
+
+    if (!select || !monthInput || !amountInput) {
+        return;
+    }
+
+    const selectedOpt = select.options[select.selectedIndex];
+    const checkedMonths = document.querySelector('input[name="months_count"]:checked');
+    const monthsCount = checkedMonths ? Number(checkedMonths.value) : 1;
+    const rawAmount = Number(String(amountInput.value).replace(/[^\d]/g, '')) || 0;
+    const total = rawAmount * monthsCount;
+
+    if (selectedOpt && selectedOpt.value && residentHint) {
+        const lastPaid = selectedOpt.getAttribute('data-last-paid') || 'Belum pernah';
+        const unpaidCount = Number(selectedOpt.getAttribute('data-unpaid-count') || 0);
+        const unpaidLabels = selectedOpt.getAttribute('data-unpaid-labels') || '';
+
+        if (unpaidCount > 0) {
+            residentHint.innerHTML = `<span class="text-[#EA580C] font-semibold">Tunggakan ${unpaidCount} bln</span> (${unpaidLabels}) · Terakhir bayar: <strong>${lastPaid}</strong>`;
+        } else {
+            residentHint.innerHTML = `<span class="text-[#059669] font-semibold">Lunas bulan ini</span> · Terakhir bayar: <strong>${lastPaid}</strong> (bayar di muka)`;
+        }
+    }
+
+    if (summaryBox && monthInput.value) {
+        const monthsList = [];
+        for (let i = 0; i < monthsCount; i++) {
+            monthsList.push(formatYmLabel(addMonthsToYm(monthInput.value, i)));
+        }
+        summaryBox.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-semibold uppercase tracking-wider text-[#52606D]">Periode Dibayar (${monthsCount} Bln)</span>
+                <span class="font-numeric text-lg font-bold text-[#047857]">${formatRupiah(total)}</span>
+            </div>
+            <p class="mt-1 text-xs text-[#52606D]">${monthsList.length > 6 ? `${monthsList[0]} s/d ${monthsList[monthsList.length - 1]} (${monthsCount} bulan)` : monthsList.join(' · ')}</p>
+        `;
+    }
+
+    if (submitBtn) {
+        submitBtn.textContent = total > 0 ? `Simpan Pembayaran · ${formatRupiah(total)}` : 'Simpan Pembayaran';
+    }
+}
+
+function initPaymentFormReactivity() {
+    const select = document.getElementById('pay-resident-id');
+    const monthInput = document.getElementById('pay-billing-month');
+    const amountInput = document.getElementById('pay-amount');
+
+    if (!select) {
+        return;
+    }
+
+    select.addEventListener('change', () => {
+        const opt = select.options[select.selectedIndex];
+        if (opt && opt.value) {
+            const fee = opt.getAttribute('data-fee');
+            const nextMonth = opt.getAttribute('data-next-month');
+            if (fee && amountInput) {
+                amountInput.value = formatDigitsWithDots(fee);
+            }
+            if (nextMonth && monthInput) {
+                monthInput.value = nextMonth;
+            }
+        }
+        updatePaymentPreview();
+    });
+
+    if (monthInput) {
+        monthInput.addEventListener('change', updatePaymentPreview);
+    }
+    if (amountInput) {
+        amountInput.addEventListener('input', updatePaymentPreview);
+    }
+
+    document.querySelectorAll('input[name="months_count"]').forEach((radio) => {
+        radio.addEventListener('change', updatePaymentPreview);
+    });
+
+    updatePaymentPreview();
 }
 
 function populateEditPaymentModal(trigger) {
@@ -289,89 +445,6 @@ function populateEditPaymentModal(trigger) {
     });
 }
 
-function populatePaymentModalFromTrigger(trigger) {
-    const monthInput = document.getElementById('pay-billing-month');
-    const amountInput = document.getElementById('pay-amount');
-    const monthsRadios = document.querySelectorAll('input[name="months_count"]');
-
-    const startMonth = trigger.getAttribute('data-start-month');
-    const fee = trigger.getAttribute('data-fee');
-    const suggestedMonths = trigger.getAttribute('data-months-count');
-
-    if (startMonth && monthInput) {
-        monthInput.value = startMonth;
-    }
-    if (fee && amountInput) {
-        amountInput.value = formatDigitsWithDots(fee);
-    }
-    if (suggestedMonths) {
-        const clamped = Math.min(Math.max(Number(suggestedMonths), 1), 12);
-        let matched = false;
-        monthsRadios.forEach((radio) => {
-            if (Number(radio.value) === clamped) {
-                radio.checked = true;
-                matched = true;
-            }
-        });
-        if (!matched && monthsRadios.length > 0) {
-            monthsRadios[0].checked = true;
-        }
-    }
-
-    updatePaymentPreview();
-}
-
-function updatePaymentPreview() {
-    const monthInput = document.getElementById('pay-billing-month');
-    const amountInput = document.getElementById('pay-amount');
-    const summaryBox = document.getElementById('pay-live-summary');
-    const submitBtn = document.getElementById('pay-submit-btn');
-
-    if (!monthInput || !amountInput) {
-        return;
-    }
-
-    const checkedMonths = document.querySelector('input[name="months_count"]:checked');
-    const monthsCount = checkedMonths ? Number(checkedMonths.value) : 1;
-    const rawAmount = Number(String(amountInput.value).replace(/[^\d]/g, '')) || 0;
-    const total = rawAmount * monthsCount;
-
-    if (summaryBox && monthInput.value) {
-        const monthsList = [];
-        for (let i = 0; i < monthsCount; i++) {
-            monthsList.push(formatYmLabel(addMonthsToYm(monthInput.value, i)));
-        }
-        summaryBox.innerHTML = `
-            <div class="flex items-center justify-between gap-2">
-                <span class="text-xs font-semibold uppercase tracking-wider text-[#52606D]">Total Bayar IPL (${monthsCount} Bln)</span>
-                <span class="font-numeric text-lg font-bold text-[#047857]">${formatRupiah(total)}</span>
-            </div>
-            <p class="mt-1 text-xs text-[#52606D]">Periode: ${monthsList.length > 6 ? `${monthsList[0]} s/d ${monthsList[monthsList.length - 1]} (${monthsCount} bulan)` : monthsList.join(' · ')}</p>
-        `;
-    }
-
-    if (submitBtn) {
-        submitBtn.textContent = total > 0 ? `Simpan Pembayaran · ${formatRupiah(total)}` : 'Simpan Pembayaran';
-    }
-}
-
-function initPaymentFormReactivity() {
-    const monthInput = document.getElementById('pay-billing-month');
-    const amountInput = document.getElementById('pay-amount');
-
-    if (!monthInput || !amountInput) {
-        return;
-    }
-
-    monthInput.addEventListener('change', updatePaymentPreview);
-    amountInput.addEventListener('input', updatePaymentPreview);
-    document.querySelectorAll('input[name="months_count"]').forEach((radio) => {
-        radio.addEventListener('change', updatePaymentPreview);
-    });
-
-    updatePaymentPreview();
-}
-
 function populateEditExpenseModal(trigger) {
     const form = document.getElementById('form-edit-expense');
     if (!form) {
@@ -397,6 +470,50 @@ function populateEditExpenseModal(trigger) {
     const method = trigger.getAttribute('data-method');
     form.querySelectorAll('input[name="payment_method"]').forEach((radio) => {
         radio.checked = radio.value === method;
+    });
+}
+
+function populateEditResidentModal(trigger) {
+    const form = document.getElementById('form-edit-resident');
+    if (!form) {
+        return;
+    }
+    form.action = trigger.getAttribute('data-action') || '';
+    const setVal = (id, attr, formatRp = false) => {
+        const el = document.getElementById(id);
+        if (el) {
+            const raw = trigger.getAttribute(attr) || '';
+            el.value = formatRp ? formatDigitsWithDots(raw) : raw;
+        }
+    };
+    setVal('edit-res-unit', 'data-unit');
+    setVal('edit-res-block', 'data-block');
+    setVal('edit-res-name', 'data-name');
+    setVal('edit-res-phone', 'data-phone');
+    setVal('edit-res-fee', 'data-fee', true);
+    setVal('edit-res-start', 'data-start');
+    setVal('edit-res-last-paid', 'data-last-paid');
+    setVal('edit-res-notes', 'data-notes');
+
+    const activeCheckbox = document.getElementById('edit-res-active');
+    if (activeCheckbox) {
+        activeCheckbox.checked = trigger.getAttribute('data-active') === '1';
+    }
+}
+
+function initCopyReminders() {
+    document.addEventListener('click', async (e) => {
+        const btn = e.target.closest('[data-copy-wa]');
+        if (!btn) {
+            return;
+        }
+        const text = btn.getAttribute('data-copy-wa') || '';
+        try {
+            await navigator.clipboard.writeText(text);
+            showToast('Pesan pengingat WA berhasil disalin!');
+        } catch {
+            showToast('Gagal menyalin pesan otomatis.');
+        }
     });
 }
 
@@ -439,8 +556,8 @@ function observeWhenVisible(elements, onEnter) {
             });
         },
         {
-            threshold: 0.22,
-            rootMargin: '0px 0px -20px 0px',
+            threshold: 0.2,
+            rootMargin: '0px 0px -18px 0px',
         },
     );
 
@@ -458,8 +575,6 @@ function initScrollReveals() {
         return;
     }
 
-    // Mark all reveal targets pending; items already in viewport cascade immediately with crisp stagger,
-    // while off-screen items (e.g. mobile scroll) spring into view right as they enter!
     targets.forEach((el) => {
         el.setAttribute('data-reveal-state', 'pending');
     });
@@ -521,7 +636,6 @@ function initRupiahCounters() {
 
         const tick = (now) => {
             const progress = Math.min((now - start) / duration, 1);
-            // Smooth easeOutExpo curve
             const eased = progress === 1 ? 1 : 1 - Math.pow(2, -10 * progress);
             const currentVal = Math.round(target * eased);
             el.textContent = formatRupiah(currentVal);
@@ -564,11 +678,11 @@ function initCharts() {
 
         const type = canvas.dataset.chart;
 
-        if (type === 'monthly-spending') {
+        if (type === 'cashflow') {
             const payload = JSON.parse(canvas.dataset.payload || '{}');
-            const ipl = payload.ipl || [];
+            const income = payload.income || [];
             const expense = payload.expense || [];
-            const maxVal = Math.max(...ipl, ...expense, 100000);
+            const maxVal = Math.max(...income, ...expense, 100000);
 
             new Chart(canvas, {
                 type: 'bar',
@@ -576,8 +690,8 @@ function initCharts() {
                     labels: payload.labels || [],
                     datasets: [
                         {
-                            label: 'Pembayaran IPL',
-                            data: ipl,
+                            label: 'Pemasukan IPL',
+                            data: income,
                             backgroundColor: '#10B981',
                             hoverBackgroundColor: '#059669',
                             borderRadius: isMobile ? 6 : 8,
@@ -586,7 +700,7 @@ function initCharts() {
                             categoryPercentage: isMobile ? 0.78 : 0.7,
                         },
                         {
-                            label: 'Pengeluaran Rumah Lain',
+                            label: 'Pengeluaran Kas',
                             data: expense,
                             backgroundColor: '#FB923C',
                             hoverBackgroundColor: '#EA580C',
@@ -601,9 +715,7 @@ function initCharts() {
                     responsive: true,
                     maintainAspectRatio: false,
                     animation: chartAnimation,
-                    layout: {
-                        padding: { top: isMobile ? 22 : 28, right: 6, left: 2, bottom: 0 },
-                    },
+                    layout: { padding: { top: isMobile ? 22 : 28, right: 6, left: 2, bottom: 0 } },
                     plugins: {
                         legend: {
                             position: 'top',
@@ -630,11 +742,7 @@ function initCharts() {
                             offset: isMobile ? 2 : 3,
                             clamp: true,
                             color: (ctx) => (ctx.datasetIndex === 0 ? '#047857' : '#C2410C'),
-                            font: {
-                                family: "'JetBrains Mono', monospace",
-                                size: isMobile ? 8.5 : 10,
-                                weight: '700',
-                            },
+                            font: { family: "'JetBrains Mono', monospace", size: isMobile ? 8.5 : 10, weight: '700' },
                             formatter: (val) => (val > 0 ? formatCompactRupiah(val) : ''),
                         },
                     },
@@ -659,7 +767,7 @@ function initCharts() {
                     },
                 },
             });
-        } else if (type === 'spending-donut') {
+        } else if (type === 'expense-donut') {
             const items = JSON.parse(canvas.dataset.payload || '[]');
             if (items.length === 0) {
                 return;
@@ -685,12 +793,7 @@ function initCharts() {
                     maintainAspectRatio: false,
                     animation: prefersReducedMotion
                         ? false
-                        : {
-                              animateRotate: true,
-                              animateScale: true,
-                              duration: 1050,
-                              easing: 'easeOutBack',
-                          },
+                        : { animateRotate: true, animateScale: true, duration: 1050, easing: 'easeOutBack' },
                     cutout: '58%',
                     plugins: {
                         legend: { display: false },
@@ -707,25 +810,18 @@ function initCharts() {
                         },
                         datalabels: {
                             color: '#FFFFFF',
-                            font: {
-                                family: "'JetBrains Mono', monospace",
-                                size: 10,
-                                weight: '700',
-                            },
+                            font: { family: "'JetBrains Mono', monospace", size: 10, weight: '700' },
                             formatter: (val) => {
                                 const pct = total > 0 ? (val / total) * 100 : 0;
-                                if (pct < 9) {
-                                    return '';
-                                }
-                                return formatCompactRupiah(val);
+                                return pct < 9 ? '' : formatCompactRupiah(val);
                             },
                         },
                     },
                 },
             });
-        } else if (type === 'spending-trend') {
+        } else if (type === 'balance-trend') {
             const payload = JSON.parse(canvas.dataset.payload || '{}');
-            const values = payload.total || [];
+            const values = payload.cumulative_balance || [];
             const maxVal = Math.max(...values, 100000);
 
             new Chart(canvas, {
@@ -734,7 +830,7 @@ function initCharts() {
                     labels: payload.labels || [],
                     datasets: [
                         {
-                            label: 'Total Biaya Hunian',
+                            label: 'Saldo Kas Kumulatif',
                             data: values,
                             borderColor: '#059669',
                             backgroundColor: 'rgba(16, 185, 129, 0.16)',
@@ -752,12 +848,7 @@ function initCharts() {
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
-                    animation: prefersReducedMotion
-                        ? false
-                        : {
-                              duration: 950,
-                              easing: 'easeOutQuart',
-                          },
+                    animation: prefersReducedMotion ? false : { duration: 950, easing: 'easeOutQuart' },
                     animations: prefersReducedMotion
                         ? false
                         : {
@@ -776,7 +867,7 @@ function initCharts() {
                             padding: 12,
                             cornerRadius: 10,
                             callbacks: {
-                                label: (ctx) => ` Total Bulan Ini: ${formatRupiah(ctx.parsed.y)}`,
+                                label: (ctx) => ` Saldo Kas: ${formatRupiah(ctx.parsed.y)}`,
                             },
                         },
                         datalabels: {
@@ -789,11 +880,7 @@ function initCharts() {
                             borderRadius: 6,
                             padding: { top: 3, bottom: 3, left: 6, right: 6 },
                             color: '#047857',
-                            font: {
-                                family: "'JetBrains Mono', monospace",
-                                size: isMobile ? 9 : 10,
-                                weight: '700',
-                            },
+                            font: { family: "'JetBrains Mono', monospace", size: isMobile ? 9 : 10, weight: '700' },
                             formatter: (val) => formatCompactRupiah(val),
                         },
                     },
@@ -817,7 +904,80 @@ function initCharts() {
                     },
                 },
             });
-        } else if (type === 'spending-horizontal') {
+        } else if (type === 'block-collection') {
+            const blocks = JSON.parse(canvas.dataset.payload || '[]');
+            const collected = blocks.map((b) => b.collected);
+            const arrears = blocks.map((b) => b.arrears);
+            const maxVal = Math.max(...collected, ...arrears, 100000);
+
+            new Chart(canvas, {
+                type: 'bar',
+                data: {
+                    labels: blocks.map((b) => `${b.block} (${b.compliance_pct}%)`),
+                    datasets: [
+                        {
+                            label: 'Terkumpul Bulan Ini',
+                            data: collected,
+                            backgroundColor: '#10B981',
+                            hoverBackgroundColor: '#059669',
+                            borderRadius: 8,
+                            borderSkipped: false,
+                        },
+                        {
+                            label: 'Total Tunggakan',
+                            data: arrears,
+                            backgroundColor: '#FB923C',
+                            hoverBackgroundColor: '#EA580C',
+                            borderRadius: 8,
+                            borderSkipped: false,
+                        },
+                    ],
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: chartAnimation,
+                    layout: { padding: { top: isMobile ? 22 : 28, right: 8, left: 4, bottom: 0 } },
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            align: isMobile ? 'start' : 'end',
+                            labels: { usePointStyle: true, pointStyle: 'circle', boxWidth: 8, font: { size: isMobile ? 11 : 12, weight: '600' } },
+                        },
+                        tooltip: {
+                            backgroundColor: '#047857',
+                            padding: 12,
+                            cornerRadius: 10,
+                            callbacks: {
+                                label: (ctx) => ` ${ctx.dataset.label}: ${formatRupiah(ctx.parsed.y)}`,
+                            },
+                        },
+                        datalabels: {
+                            anchor: 'end',
+                            align: 'top',
+                            offset: 3,
+                            color: (ctx) => (ctx.datasetIndex === 0 ? '#047857' : '#C2410C'),
+                            font: { family: "'JetBrains Mono', monospace", size: isMobile ? 8.5 : 10, weight: '700' },
+                            formatter: (val) => (val > 0 ? formatCompactRupiah(val) : 'Rp 0'),
+                        },
+                    },
+                    scales: {
+                        x: { grid: { display: false }, border: { display: false }, ticks: { font: { size: isMobile ? 10 : 12, weight: '600' } } },
+                        y: {
+                            beginAtZero: true,
+                            suggestedMax: maxVal * 1.22,
+                            grid: { color: '#E8F0EC' },
+                            border: { display: false },
+                            ticks: {
+                                maxTicksLimit: isMobile ? 5 : 7,
+                                font: { family: "'JetBrains Mono', monospace", size: isMobile ? 9.5 : 11 },
+                                callback: (val) => formatCompactRupiah(val),
+                            },
+                        },
+                    },
+                },
+            });
+        } else if (type === 'expense-horizontal') {
             const items = JSON.parse(canvas.dataset.payload || '[]');
             const values = items.map((i) => i.total);
             const maxVal = Math.max(...values, 100000);
@@ -894,7 +1054,8 @@ const TAB_ORDER = {
     '/pembayaran': 1,
     '/pengeluaran': 2,
     '/tunggakan': 3,
-    '/laporan': 4,
+    '/warga': 4,
+    '/laporan': 5,
 };
 
 function getTabIndexFromUrl(urlStr) {
@@ -921,8 +1082,6 @@ function initTabViewTransitions() {
         return;
     }
 
-    // Track clicks on nav tabs so browsers without Navigation API still know direction
-    // and trigger instant top progress shimmer feedback
     document.addEventListener('click', (e) => {
         const link = e.target.closest('a[href]');
         if (!link || link.target === '_blank' || e.metaKey || e.ctrlKey || e.shiftKey) {
@@ -981,7 +1140,6 @@ function initTabViewTransitions() {
             }
         });
     } else {
-        // Graceful fallback entry animation for browsers without cross-document View Transitions (e.g. Firefox)
         const main = document.querySelector('.page-content');
         if (main) {
             let dir = null;
@@ -1005,6 +1163,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initRupiahInputs();
     initDialogs();
     initPaymentFormReactivity();
+    initCopyReminders();
     initPinToggle();
     initScrollReveals();
     initRupiahCounters();

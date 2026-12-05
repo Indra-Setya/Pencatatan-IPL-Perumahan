@@ -25,6 +25,7 @@ class StorePaymentRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'resident_id' => ['required', 'integer', 'exists:residents,id'],
             'billing_month' => ['required', 'regex:/^\d{4}-(0[1-9]|1[0-2])$/'],
             'months_count' => ['required', 'integer', 'min:1', 'max:60'],
             'amount' => ['required', 'integer', 'min:1000', 'max:100000000'],
@@ -41,10 +42,11 @@ class StorePaymentRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'resident_id.required' => 'Pilih warga / unit rumah terlebih dahulu.',
             'billing_month.required' => 'Periode bulan mulai wajib diisi.',
             'billing_month.regex' => 'Format bulan harus YYYY-MM.',
             'months_count.min' => 'Minimal pembayaran adalah 1 bulan.',
-            'amount.required' => 'Nominal IPL per bulan wajib diisi.',
+            'amount.required' => 'Nominal iuran per bulan wajib diisi.',
             'amount.min' => 'Nominal minimal Rp 1.000.',
             'paid_at.required' => 'Tanggal pembayaran wajib diisi.',
             'payment_method.required' => 'Pilih metode pembayaran.',

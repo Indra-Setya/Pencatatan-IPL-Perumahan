@@ -1,0 +1,46 @@
+<?php
+
+namespace App\Http\Requests;
+
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+class UpdateResidentRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    protected function prepareForValidation(): void
+    {
+        if ($this->has('monthly_fee')) {
+            $clean = preg_replace('/[^\d]/', '', (string) $this->input('monthly_fee'));
+            $this->merge(['monthly_fee' => $clean !== '' ? (int) $clean : null]);
+        }
+
+        if ($this->input('last_paid_month') === '') {
+            $this->merge(['last_paid_month' => null]);
+        }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function rules(): array
+    {
+        $residentId = $this->route('resident')?->id;
+
+        return [
+            'unit_code' => ['required', 'string', 'max:32', Rule::unique('residents', 'unit_code')->ignore($residentId)],
+            'block' => ['required', 'string', 'max:64'],
+            'name' => ['required', 'string', 'max:120'],
+            'phone' => ['nullable', 'string', 'max:32'],
+            'monthly_fee' => ['required', 'integer', 'min:10000', 'max:10000000'],
+            'start_billing_month' => ['required', 'regex:/^\d{4}-(0[1-9]|1[0-2])$/'],
+            'last_paid_month' => ['nullable', 'regex:/^\d{4}-(0[1-9]|1[0-2])$/'],
+            'is_active' => ['sometimes', 'boolean'],
+            'notes' => ['nullable', 'string', 'max:500'],
+        ];
+    }
+}

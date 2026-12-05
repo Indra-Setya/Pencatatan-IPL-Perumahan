@@ -37,7 +37,7 @@ class ReportController extends Controller
         $year = (int) $request->query('year', now()->year);
         $range = (string) $request->query('range', 'year');
         $report = $this->billingService->getReportData($year, $range);
-        $filename = "laporan-ipl-pribadi-{$year}-{$range}.csv";
+        $filename = "laporan-kas-ipl-{$year}-{$range}.csv";
 
         return response()->streamDownload(function () use ($report): void {
             $handle = fopen('php://output', 'w');
@@ -46,15 +46,15 @@ class ReportController extends Controller
                 return;
             }
 
-            fputcsv($handle, ['Bulan', 'Pembayaran IPL (Rp)', 'Pengeluaran Rumah Lain (Rp)', 'Total Biaya Bulanan (Rp)', 'Akumulasi Periode (Rp)']);
+            fputcsv($handle, ['Bulan', 'Pemasukan IPL (Rp)', 'Pengeluaran Kas (Rp)', 'Surplus / Defisit (Rp)', 'Saldo Kas Akhir (Rp)']);
 
             foreach ($report['monthly_series']['rows'] as $row) {
                 fputcsv($handle, [
                     $row['label'],
-                    $row['ipl'],
+                    $row['income'],
                     $row['expense'],
-                    $row['total'],
-                    $row['cumulative'],
+                    $row['surplus'],
+                    $row['balance'],
                 ]);
             }
 

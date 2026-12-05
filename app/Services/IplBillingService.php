@@ -5,7 +5,7 @@ namespace App\Services;
 use App\Models\Expense;
 use App\Models\ExpenseCategory;
 use App\Models\IplPayment;
-use App\Models\IplProfile;
+use App\Models\Resident;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -88,22 +88,6 @@ class IplBillingService
     }
 
     /**
-     * Return the single personal IPL profile, initializing a default one paid up to last month if absent.
-     */
-    public function getProfile(): IplProfile
-    {
-        return IplProfile::query()->firstOrCreate([], [
-            'property_name' => 'Rumah Pribadi',
-            'unit_label' => 'Unit Utama',
-            'monthly_fee' => 250000,
-            'due_day' => 10,
-            'start_billing_month' => now()->subMonths(5)->format('Y-m'),
-            'last_paid_month' => $this->previousMonth(),
-            'management_name' => 'Pengelola Lingkungan / RT',
-        ]);
-    }
-
-    /**
      * @return list<string>
      */
     public function monthSequence(string $startYm, string $endYm): array
@@ -125,14 +109,17 @@ class IplBillingService
     }
 
     /**
-     * Compute personal IPL status, unpaid/overdue months, and next payable month.
+     * Compute billing status, unpaid months, multi-year compact badges, and next payable month for a resident.
+     * Past years (< current year) collapse to year-only badges ("2023", "2024", "2025"),
+     * while the current year displays monthly badges ("Jan 26", "Feb 26", ...).
      *
      * @return array{
-     *     profile: IplProfile,
+     *     resident: Resident,
      *     unpaid_months: list<string>,
-     *     unpaid_items: list<array{month: string, label: string, short_label: string, amount: int, is_overdue: bool, due_date: string}>,
+     *     unpaid_month_labels: list<string>,
+     *     compact_arrears_badges: list<string>,
      *     unpaid_count: int,
-     *     overdue_count: int,
+     *     overdue_past_count: int,
      *     total_arrears: int,
      *     status: string,
      *     status_label: string,
@@ -143,26 +130,49 @@ class IplBillingService
      *     is_current_month_paid: bool
      * }
      */
-    public function getPersonalBillingStatus(?string $asOfMonth = null): array
+    public function getResidentBillingSummary(Resident $resident, ?string $asOfMonth = null): array
     {
-        $profile = $this->getProfile();
         $asOf = $asOfMonth ?? $this->currentMonth();
-        $today = now();
+        $paidMonths = $resident->relationLoaded('payments')
+            ? $resident->payments->pluck('billing_month')->all()
+            : $resident->payments()->pluck('billing_month')->all();
 
-        $paidMonths = IplPayment::query()->pluck('billing_month')->all();
         $paidLookup = array_fill_keys($paidMonths, true);
 
-        $maxRecorded = count($paidMonths) > 0 ? max($paidMonths) : null;
-        $effectiveLastPaid = $profile->last_paid_month;
+        $maxRecordedMonth = count($paidMonths) > 0 ? max($paidMonths) : null;
+        $effectiveLastPaid = $resident->last_paid_month;
 
-        if ($maxRecorded !== null && ($effectiveLastPaid === null || $maxRecorded > $effectiveLastPaid)) {
-            $effectiveLastPaid = $maxRecorded;
+        if ($maxRecordedMonth !== null && ($effectiveLastPaid === null || $maxRecordedMonth > $effectiveLastPaid)) {
+            $effectiveLastPaid = $maxRecordedMonth;
         }
 
-        $checkFrom = $profile->start_billing_month;
+        if (! $resident->is_active) {
+            $nextMonth = $effectiveLastPaid !== null
+                ? Carbon::createFromFormat('Y-m', $effectiveLastPaid)->startOfMonth()->addMonth()->format('Y-m')
+                : $asOf;
 
-        if ($profile->last_paid_month !== null) {
-            $afterBaseline = Carbon::createFromFormat('Y-m', $profile->last_paid_month)
+            return [
+                'resident' => $resident,
+                'unpaid_months' => [],
+                'unpaid_month_labels' => [],
+                'compact_arrears_badges' => [],
+                'unpaid_count' => 0,
+                'overdue_past_count' => 0,
+                'total_arrears' => 0,
+                'status' => 'nonaktif',
+                'status_label' => 'Nonaktif',
+                'effective_last_paid_month' => $effectiveLastPaid,
+                'effective_last_paid_label' => $effectiveLastPaid !== null ? $this->formatMonthShort($effectiveLastPaid) : 'Belum pernah',
+                'next_payable_month' => $nextMonth,
+                'next_payable_label' => $this->formatMonthShort($nextMonth),
+                'is_current_month_paid' => false,
+            ];
+        }
+
+        $checkFrom = $resident->start_billing_month;
+
+        if ($resident->last_paid_month !== null) {
+            $afterBaseline = Carbon::createFromFormat('Y-m', $resident->last_paid_month)
                 ->startOfMonth()
                 ->addMonth()
                 ->format('Y-m');
@@ -173,49 +183,27 @@ class IplBillingService
         }
 
         $unpaidMonths = [];
-        $unpaidItems = [];
-        $overdueCount = 0;
 
         foreach ($this->monthSequence($checkFrom, $asOf) as $month) {
             if (! isset($paidLookup[$month])) {
                 $unpaidMonths[] = $month;
-                $monthStart = Carbon::createFromFormat('Y-m', $month)->startOfMonth();
-                $dueDate = $monthStart->copy()->day(min($profile->due_day, $monthStart->daysInMonth));
-                $isOverdue = $month < $asOf || $today->greaterThan($dueDate);
-
-                if ($isOverdue) {
-                    $overdueCount++;
-                }
-
-                $unpaidItems[] = [
-                    'month' => $month,
-                    'label' => $this->formatMonthLong($month),
-                    'short_label' => $this->formatMonthCompact($month),
-                    'amount' => $profile->monthly_fee,
-                    'is_overdue' => $isOverdue,
-                    'due_date' => $dueDate->format('d/m/Y'),
-                ];
             }
         }
 
-        $groupedUnpaidItems = $this->groupUnpaidItemsByPastYear($unpaidItems, (int) substr($asOf, 0, 4), $profile->monthly_fee);
-        $compactArrearsBadges = array_map(fn (array $g): string => $g['short_label'], $groupedUnpaidItems);
-
         $unpaidCount = count($unpaidMonths);
-        $isCurrentMonthPaid = ($profile->last_paid_month !== null && $profile->last_paid_month >= $asOf)
+        $overduePastCount = count(array_filter($unpaidMonths, fn (string $m): bool => $m < $asOf));
+        $isCurrentMonthPaid = ($resident->last_paid_month !== null && $resident->last_paid_month >= $asOf)
             || isset($paidLookup[$asOf]);
 
         if ($unpaidCount === 0) {
             $status = 'lunas';
-            $statusLabel = 'Lunas s/d Bulan Ini';
-        } elseif ($overdueCount === 0) {
-            $status = 'tagihan_berjalan';
-            $statusLabel = 'Tagihan Bulan Ini Belum Dibayar';
+            $statusLabel = 'Lunas';
+        } elseif ($overduePastCount === 0 && $unpaidCount === 1) {
+            $status = 'belum_bayar';
+            $statusLabel = 'Belum Bayar Bulan Ini';
         } else {
             $status = 'menunggak';
-            $statusLabel = $unpaidCount === 1
-                ? 'Menunggak 1 Bulan (Lewat Jatuh Tempo)'
-                : "Menunggak {$unpaidCount} Bulan";
+            $statusLabel = "Menunggak {$unpaidCount} Bulan";
         }
 
         if ($unpaidCount > 0) {
@@ -229,19 +217,20 @@ class IplBillingService
             $nextPayable = $asOf;
         }
 
+        $compactBadges = $this->buildCompactArrearsBadges($unpaidMonths, (int) substr($asOf, 0, 4));
+
         return [
-            'profile' => $profile,
+            'resident' => $resident,
             'unpaid_months' => $unpaidMonths,
-            'unpaid_items' => $unpaidItems,
-            'grouped_unpaid_items' => $groupedUnpaidItems,
-            'compact_arrears_badges' => $compactArrearsBadges,
+            'unpaid_month_labels' => array_map(fn (string $m): string => $this->formatMonthCompact($m), $unpaidMonths),
+            'compact_arrears_badges' => $compactBadges,
             'unpaid_count' => $unpaidCount,
-            'overdue_count' => $overdueCount,
-            'total_arrears' => $unpaidCount * $profile->monthly_fee,
+            'overdue_past_count' => $overduePastCount,
+            'total_arrears' => $unpaidCount * $resident->monthly_fee,
             'status' => $status,
             'status_label' => $statusLabel,
             'effective_last_paid_month' => $effectiveLastPaid,
-            'effective_last_paid_label' => $effectiveLastPaid !== null ? $this->formatMonthShort($effectiveLastPaid) : 'Belum diatur',
+            'effective_last_paid_label' => $effectiveLastPaid !== null ? $this->formatMonthShort($effectiveLastPaid) : 'Belum pernah',
             'next_payable_month' => $nextPayable,
             'next_payable_label' => $this->formatMonthShort($nextPayable),
             'is_current_month_paid' => $isCurrentMonthPaid,
@@ -249,147 +238,54 @@ class IplBillingService
     }
 
     /**
-     * Collapse unpaid months from previous years into year-only entries (e.g. "2023", "2024", "2025"),
-     * while keeping current-year unpaid entries at monthly granularity (e.g. "Jan 26", "Feb 26").
+     * Collapse unpaid months from past years (< currentYear) into year-only strings ("2023", "2024", "2025"),
+     * keeping current-year unpaid entries at monthly granularity ("Jan 26", "Feb 26", ...).
      *
-     * @param  list<array{month: string, label: string, short_label: string, amount: int, is_overdue: bool, due_date: string}>  $unpaidItems
-     * @return list<array{
-     *     type: string,
-     *     label: string,
-     *     short_label: string,
-     *     detail: string,
-     *     start_month: string,
-     *     months_count: int,
-     *     amount: int,
-     *     is_overdue: bool,
-     *     due_date: ?string
-     * }>
+     * @param  list<string>  $unpaidMonths
+     * @return list<string>
      */
-    private function groupUnpaidItemsByPastYear(array $unpaidItems, int $currentYear, int $monthlyFee): array
+    private function buildCompactArrearsBadges(array $unpaidMonths, int $currentYear): array
     {
-        $byYear = [];
+        $badges = [];
+        $seenPastYears = [];
 
-        foreach ($unpaidItems as $item) {
-            $yr = (int) substr($item['month'], 0, 4);
-            $byYear[$yr][] = $item;
-        }
+        foreach ($unpaidMonths as $ym) {
+            $yr = (int) substr($ym, 0, 4);
 
-        ksort($byYear);
-        $grouped = [];
-
-        foreach ($byYear as $yr => $items) {
             if ($yr < $currentYear) {
-                $count = count($items);
-                $first = $items[0];
-                $last = $items[$count - 1];
-                $detail = $count === 12
-                    ? '1 tahun penuh (12 bulan belum dibayar)'
-                    : ($count === 1
-                        ? "1 bulan ({$first['label']})"
-                        : "{$count} bulan ({$first['short_label']} – {$last['short_label']})");
-
-                $grouped[] = [
-                    'type' => 'year',
-                    'label' => "Tahun {$yr}",
-                    'short_label' => (string) $yr,
-                    'detail' => $detail,
-                    'start_month' => $first['month'],
-                    'months_count' => $count,
-                    'amount' => $count * $monthlyFee,
-                    'is_overdue' => true,
-                    'due_date' => null,
-                ];
-            } else {
-                foreach ($items as $item) {
-                    $grouped[] = [
-                        'type' => 'month',
-                        'label' => "IPL {$item['label']}",
-                        'short_label' => $item['short_label'],
-                        'detail' => "Jatuh tempo {$item['due_date']}",
-                        'start_month' => $item['month'],
-                        'months_count' => 1,
-                        'amount' => $item['amount'],
-                        'is_overdue' => $item['is_overdue'],
-                        'due_date' => $item['due_date'],
-                    ];
+                if (! isset($seenPastYears[$yr])) {
+                    $seenPastYears[$yr] = true;
+                    $badges[] = (string) $yr;
                 }
-            }
-        }
-
-        return $grouped;
-    }
-
-    /**
-     * Build a 12-month IPL status calendar for a given year.
-     *
-     * @return list<array<string, mixed>>
-     */
-    public function getAnnualIplCalendar(int $year): array
-    {
-        $profile = $this->getProfile();
-        $currentMonth = $this->currentMonth();
-        $today = now();
-
-        $paymentsByMonth = IplPayment::query()
-            ->where('billing_month', 'like', "{$year}-%")
-            ->get()
-            ->keyBy('billing_month');
-
-        $months = [];
-
-        for ($m = 1; $m <= 12; $m++) {
-            $ym = sprintf('%04d-%02d', $year, $m);
-            $monthStart = Carbon::create($year, $m, 1)->startOfMonth();
-            $dueDate = $monthStart->copy()->day(min($profile->due_day, $monthStart->daysInMonth));
-            $payment = $paymentsByMonth->get($ym);
-
-            if ($payment !== null) {
-                $state = 'paid';
-                $stateLabel = 'Lunas';
-                $amount = $payment->amount;
-            } elseif ($profile->last_paid_month !== null && $ym <= $profile->last_paid_month && $ym >= $profile->start_billing_month) {
-                $state = 'settled_baseline';
-                $stateLabel = 'Lunas (Awal)';
-                $amount = $profile->monthly_fee;
-            } elseif ($ym < $profile->start_billing_month) {
-                $state = 'before_start';
-                $stateLabel = 'Belum Mulai';
-                $amount = 0;
-            } elseif ($ym > $currentMonth) {
-                $state = 'upcoming';
-                $stateLabel = 'Akan Datang';
-                $amount = $profile->monthly_fee;
-            } elseif ($ym < $currentMonth || $today->greaterThan($dueDate)) {
-                $state = 'overdue';
-                $stateLabel = 'Menunggak';
-                $amount = $profile->monthly_fee;
             } else {
-                $state = 'due';
-                $stateLabel = 'Belum Bayar';
-                $amount = $profile->monthly_fee;
+                $badges[] = $this->formatMonthCompact($ym);
             }
-
-            $months[] = [
-                'month' => $ym,
-                'month_short' => self::MONTH_SHORT_ID[$m],
-                'month_long' => self::MONTH_LONG_ID[$m],
-                'state' => $state,
-                'state_label' => $stateLabel,
-                'amount' => $amount,
-                'payment' => $payment,
-                'due_date' => $dueDate->format('d M Y'),
-            ];
         }
 
-        return $months;
+        return $badges;
     }
 
     /**
-     * Record 1 or more consecutive monthly personal IPL payments.
+     * @return Collection<int, array<string, mixed>>
+     */
+    public function getAllResidentsSummaries(?string $asOfMonth = null, bool $onlyActive = true): Collection
+    {
+        $query = Resident::query()->with('payments')->orderBy('block')->orderBy('unit_code');
+
+        if ($onlyActive) {
+            $query->where('is_active', true);
+        }
+
+        return $query->get()->map(fn (Resident $resident): array => $this->getResidentBillingSummary($resident, $asOfMonth));
+    }
+
+    /**
+     * Record 1 or more consecutive monthly IPL payments for a resident.
      *
      * @return Collection<int, IplPayment>
      */
     public function recordPayment(
+        Resident $resident,
         string $startMonth,
         int $monthsCount,
         int $amountPerMonth,
@@ -406,7 +302,7 @@ class IplBillingService
             $cursor->addMonth();
         }
 
-        $existingMonths = IplPayment::query()
+        $existingMonths = $resident->payments()
             ->whereIn('billing_month', $targetMonths)
             ->pluck('billing_month')
             ->all();
@@ -415,17 +311,16 @@ class IplBillingService
             $labels = implode(', ', array_map(fn (string $m): string => $this->formatMonthShort($m), $existingMonths));
 
             throw ValidationException::withMessages([
-                'billing_month' => "Pembayaran IPL periode {$labels} sudah tercatat lunas.",
+                'billing_month' => "Periode {$labels} sudah tercatat lunas untuk unit {$resident->unit_code}.",
             ]);
         }
 
-        $profile = $this->getProfile();
-
-        return DB::transaction(function () use ($profile, $targetMonths, $amountPerMonth, $paidAt, $paymentMethod, $referenceCode, $notes): Collection {
+        return DB::transaction(function () use ($resident, $targetMonths, $amountPerMonth, $paidAt, $paymentMethod, $referenceCode, $notes): Collection {
             $created = collect();
 
             foreach ($targetMonths as $month) {
                 $payment = IplPayment::query()->create([
+                    'resident_id' => $resident->id,
                     'receipt_number' => $this->generateReceiptNumber($month),
                     'billing_month' => $month,
                     'amount' => $amountPerMonth,
@@ -439,21 +334,21 @@ class IplBillingService
                 $created->push($payment);
             }
 
-            $this->advanceLastPaidMonthContiguously($profile);
+            $this->advanceLastPaidMonthContiguously($resident);
 
             return $created;
         });
     }
 
-    public function advanceLastPaidMonthContiguously(IplProfile $profile): void
+    public function advanceLastPaidMonthContiguously(Resident $resident): void
     {
-        $paidMonths = IplPayment::query()->pluck('billing_month')->all();
+        $paidMonths = $resident->payments()->pluck('billing_month')->all();
         $paidLookup = array_fill_keys($paidMonths, true);
 
-        $current = $profile->last_paid_month;
+        $current = $resident->last_paid_month;
 
         if ($current === null) {
-            $cursor = Carbon::createFromFormat('Y-m', $profile->start_billing_month)->startOfMonth();
+            $cursor = Carbon::createFromFormat('Y-m', $resident->start_billing_month)->startOfMonth();
             while (isset($paidLookup[$cursor->format('Y-m')])) {
                 $current = $cursor->format('Y-m');
                 $cursor->addMonth();
@@ -466,23 +361,27 @@ class IplBillingService
             }
         }
 
-        if ($current !== $profile->last_paid_month) {
-            $profile->update(['last_paid_month' => $current]);
+        if ($current !== $resident->last_paid_month) {
+            $resident->update(['last_paid_month' => $current]);
         }
     }
 
     public function handleDeletedPayment(IplPayment $payment): void
     {
-        $profile = $this->getProfile();
+        $resident = $payment->resident;
 
-        if ($profile->last_paid_month === $payment->billing_month) {
+        if ($resident === null) {
+            return;
+        }
+
+        if ($resident->last_paid_month === $payment->billing_month) {
             $previous = Carbon::createFromFormat('Y-m', $payment->billing_month)
                 ->startOfMonth()
                 ->subMonth()
                 ->format('Y-m');
 
-            $profile->update([
-                'last_paid_month' => $previous >= $profile->start_billing_month ? $previous : null,
+            $resident->update([
+                'last_paid_month' => $previous >= $resident->start_billing_month ? $previous : null,
             ]);
         }
     }
@@ -503,7 +402,7 @@ class IplBillingService
             $nextSeq = ((int) end($parts)) + 1;
         }
 
-        return $prefix.str_pad((string) $nextSeq, 3, '0', STR_PAD_LEFT);
+        return $prefix.str_pad((string) $nextSeq, 4, '0', STR_PAD_LEFT);
     }
 
     public function generateExpenseReference(string $spentAt): string
@@ -522,7 +421,7 @@ class IplBillingService
             $nextSeq = ((int) end($parts)) + 1;
         }
 
-        return $prefix.str_pad((string) $nextSeq, 3, '0', STR_PAD_LEFT);
+        return $prefix.str_pad((string) $nextSeq, 4, '0', STR_PAD_LEFT);
     }
 
     /**
@@ -537,13 +436,15 @@ class IplBillingService
         $prevStart = Carbon::createFromFormat('Y-m', $previousMonth)->startOfMonth();
         $prevEnd = $prevStart->copy()->endOfMonth();
 
-        $billingStatus = $this->getPersonalBillingStatus($currentMonth);
+        $totalIncomeAll = (int) IplPayment::query()->sum('amount');
+        $totalExpenseAll = (int) Expense::query()->sum('amount');
+        $netCashBalance = $totalIncomeAll - $totalExpenseAll;
 
-        $iplThisMonth = (int) IplPayment::query()
+        $incomeThisMonth = (int) IplPayment::query()
             ->whereBetween('paid_at', [$currentStart->toDateString(), $currentEnd->toDateString()])
             ->sum('amount');
 
-        $iplPrevMonth = (int) IplPayment::query()
+        $incomePrevMonth = (int) IplPayment::query()
             ->whereBetween('paid_at', [$prevStart->toDateString(), $prevEnd->toDateString()])
             ->sum('amount');
 
@@ -559,32 +460,38 @@ class IplBillingService
             ->whereBetween('spent_at', [$prevStart->toDateString(), $prevEnd->toDateString()])
             ->sum('amount');
 
-        $totalOutThisMonth = $iplThisMonth + $expenseThisMonth;
-        $totalOutPrevMonth = $iplPrevMonth + $expensePrevMonth;
+        $summaries = $this->getAllResidentsSummaries($currentMonth, true);
+        $activeResidentsCount = $summaries->count();
+        $paidCurrentMonthCount = $summaries->filter(fn (array $s): bool => $s['is_current_month_paid'])->count();
+        $complianceRate = $activeResidentsCount > 0
+            ? (int) round(($paidCurrentMonthCount / $activeResidentsCount) * 100)
+            : 0;
 
-        $totalIplAll = (int) IplPayment::query()->sum('amount');
-        $totalExpenseAll = (int) Expense::query()->sum('amount');
-        $totalOutAll = $totalIplAll + $totalExpenseAll;
+        $arrearsSummaries = $summaries
+            ->filter(fn (array $s): bool => $s['unpaid_count'] > 0)
+            ->sortByDesc('total_arrears')
+            ->values();
+
+        $totalArrearsAmount = (int) $arrearsSummaries->sum('total_arrears');
+        $arrearsUnitsCount = $arrearsSummaries->count();
+        $monthlyTarget = (int) $summaries->sum(fn (array $s): int => $s['resident']->monthly_fee);
 
         $sixMonthsStart = $currentStart->copy()->subMonths(5)->format('Y-m');
         $chartMonths = $this->monthSequence($sixMonthsStart, $currentMonth);
-        $monthlySeries = $this->buildMonthlySpendingSeries($chartMonths);
-        $avgMonthlySpending = count($monthlySeries['total']) > 0
-            ? (int) round(array_sum($monthlySeries['total']) / count($monthlySeries['total']))
-            : 0;
+        $monthlySeries = $this->buildMonthlyCashflowSeries($chartMonths);
 
-        $spendingByCategory = $this->getSpendingBreakdownWithIpl($sixMonthsStart, $currentMonth);
-        $recentCalendar = array_slice($this->getAnnualIplCalendar((int) now()->year), max(0, now()->month - 6), 6);
+        $expenseByCategory = $this->getExpenseByCategoryBreakdown($sixMonthsStart, $currentMonth);
 
         $recentPayments = IplPayment::query()
+            ->with('resident')
             ->orderByDesc('paid_at')
             ->orderByDesc('id')
             ->limit(6)
             ->get()
             ->map(fn (IplPayment $p): array => [
-                'type' => 'ipl',
-                'title' => 'Bayar IPL · '.$this->formatMonthLong($p->billing_month),
-                'subtitle' => $p->payment_method.($p->reference_code ? ' · '.$p->reference_code : ''),
+                'type' => 'income',
+                'title' => "IPL {$p->resident->unit_code} · {$p->resident->name}",
+                'subtitle' => 'Periode '.$this->formatMonthShort($p->billing_month).' · '.$p->payment_method,
                 'amount' => $p->amount,
                 'date' => $p->paid_at,
                 'reference' => $p->receipt_number,
@@ -616,21 +523,23 @@ class IplBillingService
             'current_month_label' => $this->formatMonthLong($currentMonth),
             'previous_month' => $previousMonth,
             'previous_month_label' => $this->formatMonthLong($previousMonth),
-            'billing_status' => $billingStatus,
-            'ipl_this_month' => $iplThisMonth,
-            'ipl_prev_month' => $iplPrevMonth,
+            'total_income_all' => $totalIncomeAll,
+            'total_expense_all' => $totalExpenseAll,
+            'net_cash_balance' => $netCashBalance,
+            'income_this_month' => $incomeThisMonth,
+            'income_prev_month' => $incomePrevMonth,
             'expense_this_month' => $expenseThisMonth,
             'expense_this_month_count' => $expenseThisMonthCount,
             'expense_prev_month' => $expensePrevMonth,
-            'total_out_this_month' => $totalOutThisMonth,
-            'total_out_prev_month' => $totalOutPrevMonth,
-            'total_ipl_all' => $totalIplAll,
-            'total_expense_all' => $totalExpenseAll,
-            'total_out_all' => $totalOutAll,
-            'avg_monthly_spending' => $avgMonthlySpending,
+            'active_residents_count' => $activeResidentsCount,
+            'paid_current_month_count' => $paidCurrentMonthCount,
+            'compliance_rate' => $complianceRate,
+            'monthly_target' => $monthlyTarget,
+            'total_arrears_amount' => $totalArrearsAmount,
+            'arrears_units_count' => $arrearsUnitsCount,
+            'top_arrears' => $arrearsSummaries->take(5),
             'monthly_series' => $monthlySeries,
-            'spending_by_category' => $spendingByCategory,
-            'recent_calendar' => $recentCalendar,
+            'expense_by_category' => $expenseByCategory,
             'recent_activities' => $recentActivities,
         ];
     }
@@ -640,23 +549,23 @@ class IplBillingService
      * @return array{
      *     months: list<string>,
      *     labels: list<string>,
-     *     ipl: list<int>,
+     *     income: list<int>,
      *     expense: list<int>,
-     *     total: list<int>,
-     *     cumulative: list<int>,
+     *     surplus: list<int>,
+     *     cumulative_balance: list<int>,
      *     rows: list<array<string, mixed>>
      * }
      */
-    public function buildMonthlySpendingSeries(array $months): array
+    public function buildMonthlyCashflowSeries(array $months): array
     {
         if (count($months) === 0) {
             return [
                 'months' => [],
                 'labels' => [],
-                'ipl' => [],
+                'income' => [],
                 'expense' => [],
-                'total' => [],
-                'cumulative' => [],
+                'surplus' => [],
+                'cumulative_balance' => [],
                 'rows' => [],
             ];
         }
@@ -664,7 +573,17 @@ class IplBillingService
         $firstStart = Carbon::createFromFormat('Y-m', $months[0])->startOfMonth();
         $lastEnd = Carbon::createFromFormat('Y-m', end($months))->endOfMonth();
 
-        $iplByMonth = IplPayment::query()
+        $priorIncome = (int) IplPayment::query()
+            ->where('paid_at', '<', $firstStart->toDateString())
+            ->sum('amount');
+
+        $priorExpense = (int) Expense::query()
+            ->where('spent_at', '<', $firstStart->toDateString())
+            ->sum('amount');
+
+        $runningBalance = $priorIncome - $priorExpense;
+
+        $paymentsByMonth = IplPayment::query()
             ->whereBetween('paid_at', [$firstStart->toDateString(), $lastEnd->toDateString()])
             ->get(['paid_at', 'amount'])
             ->groupBy(fn (IplPayment $p): string => $p->paid_at->format('Y-m'))
@@ -677,64 +596,54 @@ class IplBillingService
             ->map(fn (Collection $group): int => (int) $group->sum('amount'));
 
         $labels = [];
-        $ipl = [];
+        $income = [];
         $expense = [];
-        $total = [];
+        $surplus = [];
         $cumulative = [];
         $rows = [];
-        $runningTotal = 0;
 
         foreach ($months as $ym) {
-            $iplVal = (int) ($iplByMonth[$ym] ?? 0);
-            $expVal = (int) ($expensesByMonth[$ym] ?? 0);
-            $sumVal = $iplVal + $expVal;
-            $runningTotal += $sumVal;
+            $inc = (int) ($paymentsByMonth[$ym] ?? 0);
+            $exp = (int) ($expensesByMonth[$ym] ?? 0);
+            $net = $inc - $exp;
+            $runningBalance += $net;
 
-            $shortLabel = $this->formatMonthCompact($ym);
-            $labels[] = $shortLabel;
-            $ipl[] = $iplVal;
-            $expense[] = $expVal;
-            $total[] = $sumVal;
-            $cumulative[] = $runningTotal;
+            $label = $this->formatMonthCompact($ym);
+            $labels[] = $label;
+            $income[] = $inc;
+            $expense[] = $exp;
+            $surplus[] = $net;
+            $cumulative[] = $runningBalance;
 
             $rows[] = [
                 'month' => $ym,
                 'label' => $this->formatMonthLong($ym),
-                'short_label' => $shortLabel,
-                'ipl' => $iplVal,
-                'expense' => $expVal,
-                'total' => $sumVal,
-                'cumulative' => $runningTotal,
+                'short_label' => $label,
+                'income' => $inc,
+                'expense' => $exp,
+                'surplus' => $net,
+                'balance' => $runningBalance,
             ];
         }
 
         return [
             'months' => $months,
             'labels' => $labels,
-            'ipl' => $ipl,
+            'income' => $income,
             'expense' => $expense,
-            'total' => $total,
-            'cumulative' => $cumulative,
+            'surplus' => $surplus,
+            'cumulative_balance' => $cumulative,
             'rows' => $rows,
         ];
     }
 
     /**
-     * Breakdown of total personal housing spending (IPL + other household expense categories).
-     *
-     * @return list<array{name: string, color: string, total: int, count: int, percentage: float}>
+     * @return list<array{id: int, name: string, color: string, total: int, count: int, percentage: float}>
      */
-    public function getSpendingBreakdownWithIpl(string $startYm, string $endYm): array
+    public function getExpenseByCategoryBreakdown(string $startYm, string $endYm): array
     {
         $start = Carbon::createFromFormat('Y-m', $startYm)->startOfMonth()->toDateString();
         $end = Carbon::createFromFormat('Y-m', $endYm)->endOfMonth()->toDateString();
-
-        $iplTotal = (int) IplPayment::query()
-            ->whereBetween('paid_at', [$start, $end])
-            ->sum('amount');
-        $iplCount = IplPayment::query()
-            ->whereBetween('paid_at', [$start, $end])
-            ->count();
 
         $totals = Expense::query()
             ->selectRaw('expense_category_id, SUM(amount) as total_amount, COUNT(*) as items_count')
@@ -743,44 +652,29 @@ class IplBillingService
             ->get()
             ->keyBy('expense_category_id');
 
-        $items = [];
+        $grandTotal = (int) $totals->sum('total_amount');
 
-        if ($iplTotal > 0) {
-            $items[] = [
-                'name' => 'Pembayaran IPL',
-                'color' => '#10B981',
-                'total' => $iplTotal,
-                'count' => $iplCount,
-                'percentage' => 0.0,
-            ];
-        }
+        return ExpenseCategory::query()
+            ->orderBy('name')
+            ->get()
+            ->map(function (ExpenseCategory $cat) use ($totals, $grandTotal): array {
+                $row = $totals->get($cat->id);
+                $total = $row !== null ? (int) $row->total_amount : 0;
+                $count = $row !== null ? (int) $row->items_count : 0;
 
-        foreach (ExpenseCategory::query()->orderBy('name')->get() as $cat) {
-            $row = $totals->get($cat->id);
-            $total = $row !== null ? (int) $row->total_amount : 0;
-            $count = $row !== null ? (int) $row->items_count : 0;
-
-            if ($total > 0) {
-                $items[] = [
+                return [
+                    'id' => $cat->id,
                     'name' => $cat->name,
                     'color' => $cat->color,
                     'total' => $total,
                     'count' => $count,
-                    'percentage' => 0.0,
+                    'percentage' => $grandTotal > 0 ? round(($total / $grandTotal) * 100, 1) : 0.0,
                 ];
-            }
-        }
-
-        $grandTotal = array_sum(array_column($items, 'total'));
-
-        foreach ($items as &$item) {
-            $item['percentage'] = $grandTotal > 0 ? round(($item['total'] / $grandTotal) * 100, 1) : 0.0;
-        }
-        unset($item);
-
-        usort($items, fn (array $a, array $b): int => $b['total'] <=> $a['total']);
-
-        return $items;
+            })
+            ->filter(fn (array $item): bool => $item['total'] > 0)
+            ->sortByDesc('total')
+            ->values()
+            ->all();
     }
 
     /**
@@ -788,6 +682,8 @@ class IplBillingService
      */
     public function getReportData(int $year, string $range = '6m'): array
     {
+        $currentMonth = $this->currentMonth();
+
         if ($range === 'year') {
             $startYm = sprintf('%04d-01', $year);
             $endYm = sprintf('%04d-12', $year);
@@ -800,29 +696,49 @@ class IplBillingService
         }
 
         $months = $this->monthSequence($startYm, $endYm);
-        $monthlySeries = $this->buildMonthlySpendingSeries($months);
-        $spendingByCategory = $this->getSpendingBreakdownWithIpl($startYm, $endYm);
-        $billingStatus = $this->getPersonalBillingStatus();
-        $annualCalendar = $this->getAnnualIplCalendar($year);
+        $monthlySeries = $this->buildMonthlyCashflowSeries($months);
+        $expenseByCategory = $this->getExpenseByCategoryBreakdown($startYm, $endYm);
 
-        $totalIpl = array_sum($monthlySeries['ipl']);
-        $totalExpense = array_sum($monthlySeries['expense']);
-        $grandTotal = $totalIpl + $totalExpense;
-        $monthsCount = max(1, count($months));
+        $summaries = $this->getAllResidentsSummaries($currentMonth, true);
+        $blockStats = $summaries
+            ->groupBy(fn (array $s): string => $s['resident']->block)
+            ->map(function (Collection $items, string $block): array {
+                $target = (int) $items->sum(fn (array $s): int => $s['resident']->monthly_fee);
+                $collected = (int) $items
+                    ->filter(fn (array $s): bool => $s['is_current_month_paid'])
+                    ->sum(fn (array $s): int => $s['resident']->monthly_fee);
+                $arrears = (int) $items->sum('total_arrears');
+                $totalUnits = $items->count();
+                $paidUnits = $items->filter(fn (array $s): bool => $s['is_current_month_paid'])->count();
+
+                return [
+                    'block' => $block,
+                    'units' => $totalUnits,
+                    'paid_units' => $paidUnits,
+                    'compliance_pct' => $totalUnits > 0 ? (int) round(($paidUnits / $totalUnits) * 100) : 0,
+                    'target' => $target,
+                    'collected' => $collected,
+                    'arrears' => $arrears,
+                ];
+            })
+            ->sortBy('block')
+            ->values()
+            ->all();
 
         return [
             'year' => $year,
             'range' => $range,
             'period_label' => $this->formatMonthShort($startYm).' – '.$this->formatMonthShort($endYm),
-            'total_ipl' => $totalIpl,
-            'total_expense' => $totalExpense,
-            'grand_total' => $grandTotal,
-            'avg_monthly' => (int) round($grandTotal / $monthsCount),
-            'total_arrears' => $billingStatus['total_arrears'],
-            'unpaid_count' => $billingStatus['unpaid_count'],
+            'total_income' => array_sum($monthlySeries['income']),
+            'total_expense' => array_sum($monthlySeries['expense']),
+            'total_surplus' => array_sum($monthlySeries['surplus']),
+            'ending_balance' => count($monthlySeries['cumulative_balance']) > 0
+                ? end($monthlySeries['cumulative_balance'])
+                : 0,
+            'total_arrears' => (int) $summaries->sum('total_arrears'),
             'monthly_series' => $monthlySeries,
-            'spending_by_category' => $spendingByCategory,
-            'annual_calendar' => $annualCalendar,
+            'expense_by_category' => $expenseByCategory,
+            'block_stats' => $blockStats,
         ];
     }
 }

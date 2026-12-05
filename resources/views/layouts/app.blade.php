@@ -8,7 +8,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="LokaIPL">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'LokaIPL · Catatan IPL & Pengeluaran Rumah')</title>
+    <title>@yield('title', 'LokaIPL · Pencatatan & Kas Iuran Lingkungan')</title>
 
     <link rel="manifest" href="/manifest.webmanifest">
     <link rel="icon" type="image/svg+xml" href="/icons/icon.svg">
@@ -22,27 +22,27 @@
 </head>
 <body class="text-[#0F172A] antialiased selection:bg-[#10B981]/20 selection:text-[#047857]">
     <div id="tab-progress-bar" aria-hidden="true"></div>
-    {{-- Top Navigation Shell (Bright Editorial Personal Home Ledger Header) --}}
+
+    {{-- Top Navigation Shell (Bright Editorial Cluster Treasury Header) --}}
     <header class="app-header no-print sticky top-0 z-30 border-b border-[#DCE9E2]/90 bg-[#F7FAF9]/92 backdrop-blur-md">
-        <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
-            <a href="{{ route('dashboard') }}" class="flex items-center gap-3 group focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#10B981] rounded-xl">
+        <div class="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
+            <a href="{{ route('dashboard') }}" class="flex items-center gap-2.5 sm:gap-3 group focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#10B981] rounded-xl">
                 <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#059669] to-[#10B981] text-white shadow-sm shadow-[#10B981]/30 transition-transform duration-150 group-hover:scale-[1.03]">
-                    <i data-lucide="home" class="h-5 w-5" aria-hidden="true"></i>
+                    <i data-lucide="landmark" class="h-5 w-5" aria-hidden="true"></i>
                 </div>
                 <div class="leading-tight">
                     <span class="block font-['Fraunces',serif] text-lg font-bold tracking-tight text-[#047857]">LokaIPL</span>
-                    <span class="block text-[11px] font-semibold uppercase tracking-[0.11em] text-[#52606D]">
-                        {{ $quickStatus['profile']->property_name }}{{ $quickStatus['profile']->unit_label ? ' · '.$quickStatus['profile']->unit_label : '' }}
-                    </span>
+                    <span class="block text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.11em] text-[#52606D]">Admin Kas &amp; Iuran IPL</span>
                 </div>
             </a>
 
             @php
                 $navItems = [
                     ['route' => 'dashboard', 'label' => 'Ringkasan', 'mobile_label' => 'Beranda', 'icon' => 'layout-grid', 'badge' => null],
-                    ['route' => 'payments.index', 'label' => 'Bayar IPL', 'mobile_label' => 'IPL', 'icon' => 'wallet', 'badge' => null],
+                    ['route' => 'payments.index', 'label' => 'Pembayaran', 'mobile_label' => 'Bayar', 'icon' => 'wallet', 'badge' => null],
                     ['route' => 'expenses.index', 'label' => 'Pengeluaran', 'mobile_label' => 'Keluar', 'icon' => 'receipt-text', 'badge' => null],
-                    ['route' => 'arrears.index', 'label' => 'Tunggakan', 'mobile_label' => 'Tunggakan', 'icon' => 'calendar-check-2', 'badge' => $quickArrearsBadgeCount ?? 0],
+                    ['route' => 'arrears.index', 'label' => 'Tunggakan', 'mobile_label' => 'Tunggakan', 'icon' => 'alert-circle', 'badge' => $quickArrearsBadgeCount ?? 0],
+                    ['route' => 'residents.index', 'label' => 'Warga', 'mobile_label' => 'Warga', 'icon' => 'users', 'badge' => null],
                     ['route' => 'reports.index', 'label' => 'Laporan', 'mobile_label' => 'Grafik', 'icon' => 'bar-chart-3', 'badge' => null],
                 ];
             @endphp
@@ -53,7 +53,7 @@
                     <a
                         href="{{ route($item['route']) }}"
                         @if ($active) aria-current="page" @endif
-                        class="desktop-nav-link inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-semibold transition-all {{ $active ? 'bg-[#059669] text-white shadow-xs shadow-[#059669]/30' : 'text-[#475569] hover:bg-[#ECFDF5] hover:text-[#047857]' }}"
+                        class="desktop-nav-link inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-semibold {{ $active ? 'bg-[#059669] text-white shadow-xs shadow-[#059669]/30' : 'text-[#475569] hover:bg-[#ECFDF5] hover:text-[#047857]' }}"
                     >
                         <i data-lucide="{{ $item['icon'] }}" class="h-3.5 w-3.5" aria-hidden="true"></i>
                         <span>{{ $item['label'] }}</span>
@@ -70,7 +70,7 @@
                 <button
                     type="button"
                     data-open-dialog="modal-expense"
-                    class="inline-flex items-center gap-1.5 rounded-xl border border-[#FED7AA] bg-[#FFF7ED] px-2.5 sm:px-3.5 py-2 text-xs sm:text-sm font-semibold text-[#C2410C] shadow-2xs transition hover:border-[#FB923C] hover:bg-[#FFEDD5] cursor-pointer"
+                    class="inline-flex items-center gap-1.5 rounded-xl border border-[#FED7AA] bg-[#FFF7ED] px-2.5 sm:px-3.5 py-2 text-xs sm:text-sm font-semibold text-[#C2410C] shadow-2xs hover:border-[#FB923C] hover:bg-[#FFEDD5] cursor-pointer"
                     aria-label="Catat Pengeluaran"
                 >
                     <i data-lucide="minus-circle" class="h-4 w-4" aria-hidden="true"></i>
@@ -79,13 +79,10 @@
                 <button
                     type="button"
                     data-open-dialog="modal-payment"
-                    data-start-month="{{ $quickStatus['next_payable_month'] }}"
-                    data-fee="{{ $quickStatus['profile']->monthly_fee }}"
-                    data-months-count="{{ max(1, min(12, $quickStatus['unpaid_count'])) }}"
-                    class="inline-flex items-center gap-1.5 rounded-xl bg-[#059669] px-3 sm:px-3.5 py-2 text-xs sm:text-sm font-semibold text-white shadow-sm shadow-[#059669]/25 transition hover:bg-[#047857] cursor-pointer"
+                    class="inline-flex items-center gap-1.5 rounded-xl bg-[#059669] px-3 sm:px-3.5 py-2 text-xs sm:text-sm font-semibold text-white shadow-sm shadow-[#059669]/25 hover:bg-[#047857] cursor-pointer"
                 >
                     <i data-lucide="plus-circle" class="h-4 w-4 text-[#D1FAE5]" aria-hidden="true"></i>
-                    <span>Bayar IPL</span>
+                    <span>Catat Bayar</span>
                 </button>
                 @if (config('ipl.access_pin'))
                     <form action="{{ route('logout') }}" method="POST" class="inline">
@@ -94,7 +91,7 @@
                             type="submit"
                             title="Kunci & Keluar"
                             aria-label="Kunci dan keluar dari aplikasi"
-                            class="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#DCE9E2] bg-white text-[#52606D] shadow-2xs transition hover:border-[#10B981] hover:text-[#047857] cursor-pointer"
+                            class="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#DCE9E2] bg-white text-[#52606D] shadow-2xs hover:border-[#10B981] hover:text-[#047857] cursor-pointer"
                         >
                             <i data-lucide="log-out" class="h-4 w-4" aria-hidden="true"></i>
                         </button>
@@ -106,23 +103,23 @@
 
     <main class="page-content mx-auto max-w-7xl px-3.5 pt-5 pb-24 sm:px-6 sm:pt-7 lg:px-8 lg:pt-8 lg:pb-10">
         @if (session('success'))
-            <div role="status" aria-live="polite" class="no-print mb-6 flex items-start gap-3 rounded-2xl border border-[#B8E2CE] bg-[#EDF8F2] px-4 py-3.5 text-sm text-[#124532]">
-                <i data-lucide="check-circle-2" class="mt-0.5 h-5 w-5 shrink-0 text-[#1B7255]" aria-hidden="true"></i>
+            <div role="status" aria-live="polite" class="no-print mb-5 flex items-start gap-3 rounded-2xl border border-[#A7F3D0] bg-[#ECFDF5] px-4 py-3.5 text-sm text-[#047857]">
+                <i data-lucide="check-circle-2" class="mt-0.5 h-5 w-5 shrink-0 text-[#059669]" aria-hidden="true"></i>
                 <p class="font-medium">{{ session('success') }}</p>
             </div>
         @endif
 
         @if (session('error'))
-            <div role="alert" class="no-print mb-6 flex items-start gap-3 rounded-2xl border border-[#F3C5BA] bg-[#FDF1EE] px-4 py-3.5 text-sm text-[#9C2F1A]">
-                <i data-lucide="alert-triangle" class="mt-0.5 h-5 w-5 shrink-0 text-[#C4462D]" aria-hidden="true"></i>
+            <div role="alert" class="no-print mb-5 flex items-start gap-3 rounded-2xl border border-[#FECACA] bg-[#FEF2F2] px-4 py-3.5 text-sm text-[#B91C1C]">
+                <i data-lucide="alert-triangle" class="mt-0.5 h-5 w-5 shrink-0 text-[#DC2626]" aria-hidden="true"></i>
                 <p class="font-medium">{{ session('error') }}</p>
             </div>
         @endif
 
         @if ($errors->any())
-            <div role="alert" class="no-print mb-6 rounded-2xl border border-[#F3C5BA] bg-[#FDF1EE] px-4 py-3.5 text-sm text-[#9C2F1A]">
+            <div role="alert" class="no-print mb-5 rounded-2xl border border-[#FECACA] bg-[#FEF2F2] px-4 py-3.5 text-sm text-[#B91C1C]">
                 <div class="flex items-center gap-2 font-bold">
-                    <i data-lucide="alert-octagon" class="h-4 w-4 text-[#C4462D]" aria-hidden="true"></i>
+                    <i data-lucide="alert-octagon" class="h-4 w-4 text-[#DC2626]" aria-hidden="true"></i>
                     <span>Mohon periksa kembali isian formulir:</span>
                 </div>
                 <ul class="mt-1.5 list-disc pl-5 space-y-0.5">
@@ -138,14 +135,14 @@
 
     <footer class="no-print hidden lg:block mt-10 border-t border-[#DCE9E2]/80 py-6 text-center text-xs text-[#64748B]">
         <div class="mx-auto max-w-7xl px-6 flex items-center justify-between gap-2">
-            <span><strong>LokaIPL</strong> · Buku Catatan Pribadi IPL &amp; Pengeluaran Hunian</span>
+            <span><strong>LokaIPL</strong> · Sistem Administrasi &amp; Kas Iuran Pengelolaan Lingkungan</span>
             <span class="font-numeric">Periode aktif: {{ $quickBilling->formatMonthLong($quickBilling->currentMonth()) }}</span>
         </div>
     </footer>
 
     {{-- Mobile App-Style Fixed Bottom Navigation Dock (< lg) --}}
     <nav aria-label="Navigasi bawah seluler" class="no-print mobile-dock lg:hidden">
-        <div class="mx-auto grid max-w-lg grid-cols-5 gap-1">
+        <div class="mx-auto grid max-w-xl grid-cols-6 gap-0.5">
             @foreach ($navItems as $item)
                 @php $active = request()->routeIs($item['route']); @endphp
                 <a
@@ -167,43 +164,62 @@
         </div>
     </nav>
 
-    {{-- Global Modal 1: Quick Input Pembayaran IPL Pribadi (Bottom-sheet on mobile) --}}
+    {{-- Global Modal 1: Quick Input Pembayaran IPL Warga --}}
     <dialog id="modal-payment" closedby="any" aria-labelledby="modal-payment-title">
         <div class="sm:hidden mx-auto mt-2.5 h-1.5 w-11 rounded-full bg-[#CBD8D2]" aria-hidden="true"></div>
         <div class="flex items-center justify-between border-b border-[#E2ECE7] px-5 sm:px-6 py-4">
             <div>
-                <h1 id="modal-payment-title" class="text-lg font-bold text-[#133A2C]">Catat Pembayaran IPL Saya</h1>
-                <p class="text-xs text-[#5D655E]">
-                    {{ $quickStatus['profile']->property_name }}{{ $quickStatus['profile']->unit_label ? ' · '.$quickStatus['profile']->unit_label : '' }} · Terakhir bayar: <strong>{{ $quickStatus['effective_last_paid_label'] }}</strong>
-                </p>
+                <h1 id="modal-payment-title" class="text-lg font-bold text-[#047857]">Catat Pembayaran IPL Warga</h1>
+                <p class="text-xs text-[#52606D]">Input cepat 1 bulan atau sekaligus hingga 12 bulan (1 tahun).</p>
             </div>
-            <button type="button" data-close-dialog aria-label="Tutup dialog" class="flex h-9 w-9 items-center justify-center rounded-xl text-[#5D655E] hover:bg-[#F2EFE8] cursor-pointer">
+            <button type="button" data-close-dialog aria-label="Tutup dialog" class="flex h-9 w-9 items-center justify-center rounded-xl text-[#52606D] hover:bg-[#F1F5F9] cursor-pointer">
                 <i data-lucide="x" class="h-5 w-5" aria-hidden="true"></i>
             </button>
         </div>
 
-        <form action="{{ route('payments.store') }}" method="POST" class="overflow-y-auto px-6 py-5 space-y-4">
+        <form action="{{ route('payments.store') }}" method="POST" class="overflow-y-auto px-5 sm:px-6 py-5 space-y-4">
             @csrf
+
+            <div>
+                <label for="pay-resident-id" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#475569]">
+                    Warga / Unit Rumah <span class="text-[#DC2626]" aria-hidden="true">*</span>
+                </label>
+                <select id="pay-resident-id" name="resident_id" required class="field-select">
+                    <option value="">— Pilih Unit / Nama Warga —</option>
+                    @foreach ($quickResidentOptions as $opt)
+                        <option
+                            value="{{ $opt['resident']->id }}"
+                            data-fee="{{ $opt['resident']->monthly_fee }}"
+                            data-next-month="{{ $opt['next_payable_month'] }}"
+                            data-last-paid="{{ $opt['effective_last_paid_label'] }}"
+                            data-unpaid-count="{{ $opt['unpaid_count'] }}"
+                            data-unpaid-labels="{{ implode(', ', $opt['compact_arrears_badges']) }}"
+                        >
+                            {{ $opt['resident']->unit_code }} · {{ $opt['resident']->name }} ({{ $quickBilling->formatRupiah($opt['resident']->monthly_fee) }}/bln){{ $opt['unpaid_count'] > 0 ? " — Tunggakan {$opt['unpaid_count']} bln" : ' — Lunas' }}
+                        </option>
+                    @endforeach
+                </select>
+                <p id="pay-resident-hint" class="mt-1.5 text-xs text-[#52606D]">Pilih unit warga untuk melihat status pembayaran terakhir &amp; tunggakan.</p>
+            </div>
 
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                    <label for="pay-billing-month" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#4B544C]">
-                        Mulai Periode Bulan <span class="text-[#C4462D]" aria-hidden="true">*</span>
+                    <label for="pay-billing-month" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#475569]">
+                        Mulai Periode Bulan <span class="text-[#DC2626]" aria-hidden="true">*</span>
                     </label>
                     <input
                         type="month"
                         id="pay-billing-month"
                         name="billing_month"
-                        value="{{ $quickStatus['next_payable_month'] }}"
+                        value="{{ $quickBilling->currentMonth() }}"
                         required
-                        autofocus
                         class="field-input font-numeric"
                     >
                 </div>
 
                 <div>
                     <label for="pay-amount" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#475569]">
-                        Tarif IPL / Bulan <span class="text-[#DC2626]" aria-hidden="true">*</span>
+                        Tarif per Bulan <span class="text-[#DC2626]" aria-hidden="true">*</span>
                     </label>
                     <div class="input-group">
                         <span class="input-prefix" aria-hidden="true">Rp</span>
@@ -213,7 +229,7 @@
                             name="amount"
                             inputmode="numeric"
                             data-rupiah-input
-                            value="{{ number_format($quickStatus['profile']->monthly_fee, 0, ',', '.') }}"
+                            value="200.000"
                             required
                             class="field-input field-input--with-prefix font-numeric"
                         >
@@ -236,9 +252,9 @@
             <div id="pay-live-summary" class="rounded-xl border border-[#A7F3D0] bg-[#ECFDF5] px-4 py-3"></div>
 
             <fieldset>
-                <legend class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#4B544C]">Metode Pembayaran</legend>
+                <legend class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#475569]">Metode Pembayaran</legend>
                 <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                    @foreach (['Transfer Bank', 'Virtual Account', 'QRIS', 'E-Wallet', 'Tunai'] as $idx => $method)
+                    @foreach (['Transfer Bank', 'Virtual Account', 'QRIS', 'Tunai', 'E-Wallet'] as $idx => $method)
                         <div class="radio-pill">
                             <input type="radio" id="pay-method-{{ $idx }}" name="payment_method" value="{{ $method }}" @checked($idx === 0)>
                             <label for="pay-method-{{ $idx }}">{{ $method }}</label>
@@ -249,24 +265,24 @@
 
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                    <label for="pay-date" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#4B544C]">
-                        Tanggal Bayar <span class="text-[#C4462D]" aria-hidden="true">*</span>
+                    <label for="pay-date" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#475569]">
+                        Tanggal Bayar <span class="text-[#DC2626]" aria-hidden="true">*</span>
                     </label>
                     <input type="date" id="pay-date" name="paid_at" value="{{ now()->toDateString() }}" required class="field-input font-numeric">
                 </div>
                 <div>
-                    <label for="pay-ref" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#4B544C]">No. Bukti / Referensi</label>
+                    <label for="pay-ref" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#475569]">No. Bukti / Referensi</label>
                     <input type="text" id="pay-ref" name="reference_code" placeholder="Opsional (misal no. transfer)" class="field-input font-numeric">
                 </div>
             </div>
 
             <div>
-                <label for="pay-notes" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#4B544C]">Catatan (Opsional)</label>
-                <input type="text" id="pay-notes" name="notes" placeholder="Misal: Transfer BCA ke rekening pengelola" class="field-input">
+                <label for="pay-notes" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#475569]">Catatan (Opsional)</label>
+                <input type="text" id="pay-notes" name="notes" placeholder="Misal: Transfer BCA a.n..." class="field-input">
             </div>
 
-            <div class="flex items-center justify-end gap-2.5 border-t border-[#EAE5DA] pt-4">
-                <button type="button" data-close-dialog class="rounded-xl border border-[#DCD6C8] bg-white px-4 py-2.5 text-sm font-semibold text-[#4B544C] hover:bg-[#F5F2EB] cursor-pointer">
+            <div class="flex items-center justify-end gap-2.5 border-t border-[#E2ECE7] pt-4">
+                <button type="button" data-close-dialog class="rounded-xl border border-[#CBD8D2] bg-white px-4 py-2.5 text-sm font-semibold text-[#475569] hover:bg-[#F1F5F9] cursor-pointer">
                     Batal
                 </button>
                 <button type="submit" id="pay-submit-btn" class="rounded-xl bg-[#059669] px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#047857] cursor-pointer">
@@ -276,25 +292,25 @@
         </form>
     </dialog>
 
-    {{-- Global Modal 2: Quick Input Pengeluaran Rumah Lainnya (Bottom-sheet on mobile) --}}
+    {{-- Global Modal 2: Quick Input Pengeluaran Kas --}}
     <dialog id="modal-expense" closedby="any" aria-labelledby="modal-expense-title">
         <div class="sm:hidden mx-auto mt-2.5 h-1.5 w-11 rounded-full bg-[#CBD8D2]" aria-hidden="true"></div>
         <div class="flex items-center justify-between border-b border-[#E2ECE7] px-5 sm:px-6 py-4">
             <div>
-                <h1 id="modal-expense-title" class="text-lg font-bold text-[#9E321D]">Catat Pengeluaran Rumah</h1>
-                <p class="text-xs text-[#5D655E]">Catat token listrik, air PDAM, WiFi, perbaikan rumah, atau kebutuhan lain.</p>
+                <h1 id="modal-expense-title" class="text-lg font-bold text-[#C2410C]">Catat Pengeluaran Kas</h1>
+                <p class="text-xs text-[#52606D]">Rekam biaya keamanan, kebersihan, PJU, perawatan fasilitas, atau operasional.</p>
             </div>
-            <button type="button" data-close-dialog aria-label="Tutup dialog" class="flex h-9 w-9 items-center justify-center rounded-xl text-[#5D655E] hover:bg-[#F2EFE8] cursor-pointer">
+            <button type="button" data-close-dialog aria-label="Tutup dialog" class="flex h-9 w-9 items-center justify-center rounded-xl text-[#52606D] hover:bg-[#F1F5F9] cursor-pointer">
                 <i data-lucide="x" class="h-5 w-5" aria-hidden="true"></i>
             </button>
         </div>
 
-        <form action="{{ route('expenses.store') }}" method="POST" class="overflow-y-auto px-6 py-5 space-y-4">
+        <form action="{{ route('expenses.store') }}" method="POST" class="overflow-y-auto px-5 sm:px-6 py-5 space-y-4">
             @csrf
 
             <div>
-                <label for="exp-category" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#4B544C]">
-                    Kategori Pengeluaran <span class="text-[#C4462D]" aria-hidden="true">*</span>
+                <label for="exp-category" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#475569]">
+                    Kategori Pengeluaran <span class="text-[#DC2626]" aria-hidden="true">*</span>
                 </label>
                 <select id="exp-category" name="expense_category_id" required class="field-select">
                     <option value="">— Pilih Kategori —</option>
@@ -305,10 +321,10 @@
             </div>
 
             <div>
-                <label for="exp-title" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#4B544C]">
-                    Uraian / Keperluan <span class="text-[#C4462D]" aria-hidden="true">*</span>
+                <label for="exp-title" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#475569]">
+                    Uraian / Keperluan <span class="text-[#DC2626]" aria-hidden="true">*</span>
                 </label>
-                <input type="text" id="exp-title" name="title" required placeholder="Misal: Isi Token Listrik PLN / Bayar WiFi" class="field-input">
+                <input type="text" id="exp-title" name="title" required placeholder="Misal: Honor Satpam / Tagihan Listrik PJU" class="field-input">
             </div>
 
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -322,17 +338,17 @@
                     </div>
                 </div>
                 <div>
-                    <label for="exp-date" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#4B544C]">
-                        Tanggal Pengeluaran <span class="text-[#C4462D]" aria-hidden="true">*</span>
+                    <label for="exp-date" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#475569]">
+                        Tanggal Pengeluaran <span class="text-[#DC2626]" aria-hidden="true">*</span>
                     </label>
                     <input type="date" id="exp-date" name="spent_at" value="{{ now()->toDateString() }}" required class="field-input font-numeric">
                 </div>
             </div>
 
             <fieldset>
-                <legend class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#4B544C]">Metode Pembayaran</legend>
+                <legend class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#475569]">Sumber Dana / Metode</legend>
                 <div class="grid grid-cols-3 gap-2">
-                    @foreach (['Transfer Bank', 'QRIS', 'Kas Tunai'] as $idx => $method)
+                    @foreach (['Kas Tunai', 'Transfer Bank', 'QRIS'] as $idx => $method)
                         <div class="radio-pill">
                             <input type="radio" id="exp-method-{{ $idx }}" name="payment_method" value="{{ $method }}" @checked($idx === 0)>
                             <label for="exp-method-{{ $idx }}">{{ $method }}</label>
@@ -343,17 +359,17 @@
 
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                    <label for="exp-vendor" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#4B544C]">Toko / Penyedia</label>
-                    <input type="text" id="exp-vendor" name="vendor" placeholder="Misal: PLN Mobile, PDAM, Biznet" class="field-input">
+                    <label for="exp-vendor" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#475569]">Penerima / Toko</label>
+                    <input type="text" id="exp-vendor" name="vendor" placeholder="Misal: Koordinator Keamanan / PLN" class="field-input">
                 </div>
                 <div>
-                    <label for="exp-notes" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#4B544C]">Catatan</label>
-                    <input type="text" id="exp-notes" name="notes" placeholder="Opsional" class="field-input">
+                    <label for="exp-notes" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#475569]">Catatan</label>
+                    <input type="text" id="exp-notes" name="notes" placeholder="No. nota / keterangan" class="field-input">
                 </div>
             </div>
 
-            <div class="flex items-center justify-end gap-2.5 border-t border-[#EAE5DA] pt-4">
-                <button type="button" data-close-dialog class="rounded-xl border border-[#DCD6C8] bg-white px-4 py-2.5 text-sm font-semibold text-[#4B544C] hover:bg-[#F5F2EB] cursor-pointer">
+            <div class="flex items-center justify-end gap-2.5 border-t border-[#E2ECE7] pt-4">
+                <button type="button" data-close-dialog class="rounded-xl border border-[#CBD8D2] bg-white px-4 py-2.5 text-sm font-semibold text-[#475569] hover:bg-[#F1F5F9] cursor-pointer">
                     Batal
                 </button>
                 <button type="submit" class="rounded-xl bg-[#EA580C] px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#C2410C] cursor-pointer">

@@ -1,16 +1,16 @@
 @extends('layouts.app')
 
-@section('title', 'Pengeluaran Rumah · LokaIPL')
+@section('title', 'Pengeluaran Kas · LokaIPL')
 
 @section('content')
     <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-            <p class="text-xs font-bold uppercase tracking-[0.14em] text-[#C4462D]">Biaya Hunian Lainnya</p>
+            <p class="text-xs font-bold uppercase tracking-[0.14em] text-[#EA580C]">Biaya Operasional Kas</p>
             <h1 class="page-title mt-1 font-bold text-[#0F172A]">
-                Catatan Pengeluaran Rumah
+                Catatan Pengeluaran Kas
             </h1>
-            <p class="mt-1 text-sm text-[#5D655E]">
-                Catat pengeluaran di luar IPL seperti listrik PLN, air PDAM, internet WiFi, perbaikan rumah, dan kebutuhan rutin lainnya.
+            <p class="mt-1 text-sm text-[#52606D]">
+                Dokumentasikan seluruh pengeluaran keamanan, kebersihan, PJU, perawatan fasilitas, dan operasional lingkungan.
             </p>
         </div>
 
@@ -65,7 +65,7 @@
                     <label for="exp-filter-q" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#52606D]">Cari Uraian / Toko</label>
                     <div class="input-group">
                         <i data-lucide="search" class="input-icon" aria-hidden="true"></i>
-                        <input type="search" id="exp-filter-q" name="q" value="{{ $filters['q'] }}" placeholder="Misal: Token PLN, Air PDAM, WiFi, Servis AC..." class="field-input field-input--with-icon">
+                        <input type="search" id="exp-filter-q" name="q" value="{{ $filters['q'] }}" placeholder="Misal: Satpam, Sampah, Listrik PJU, Taman..." class="field-input field-input--with-icon">
                     </div>
                 </div>
                 <div class="lg:col-span-2">
@@ -103,7 +103,7 @@
     {{-- Expenses Table --}}
     <section data-reveal class="ledger-card overflow-hidden">
         <div class="border-b border-[#EFECE4] px-5 py-4 flex items-center justify-between">
-            <h2 id="expenses-table-title" class="text-sm font-bold text-[#171B17]">Daftar Pengeluaran Rumah</h2>
+            <h2 id="expenses-table-title" class="text-sm font-bold text-[#0F172A]">Daftar Pengeluaran Kas</h2>
             <span class="text-xs text-[#5D655E]">Menampilkan {{ $expenses->count() }} dari {{ $expenses->total() }} data</span>
         </div>
 

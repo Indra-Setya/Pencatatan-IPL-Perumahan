@@ -5,6 +5,7 @@ namespace App\Models;
 use Database\Factories\IplPaymentFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class IplPayment extends Model
 {
@@ -15,6 +16,7 @@ class IplPayment extends Model
      * @var list<string>
      */
     protected $fillable = [
+        'resident_id',
         'receipt_number',
         'billing_month',
         'amount',
@@ -35,5 +37,13 @@ class IplPayment extends Model
             'paid_at' => 'date',
             'is_initial_sync' => 'boolean',
         ];
+    }
+
+    /**
+     * @return BelongsTo<Resident, $this>
+     */
+    public function resident(): BelongsTo
+    {
+        return $this->belongsTo(Resident::class);
     }
 }

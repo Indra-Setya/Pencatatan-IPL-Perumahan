@@ -4,7 +4,7 @@ namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 
-class UpdateProfileRequest extends FormRequest
+class StoreResidentRequest extends FormRequest
 {
     public function authorize(): bool
     {
@@ -29,13 +29,14 @@ class UpdateProfileRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'property_name' => ['required', 'string', 'max:120'],
-            'unit_label' => ['nullable', 'string', 'max:64'],
-            'monthly_fee' => ['required', 'integer', 'min:1000', 'max:100000000'],
-            'due_day' => ['required', 'integer', 'min:1', 'max:28'],
+            'unit_code' => ['required', 'string', 'max:32', 'unique:residents,unit_code'],
+            'block' => ['required', 'string', 'max:64'],
+            'name' => ['required', 'string', 'max:120'],
+            'phone' => ['nullable', 'string', 'max:32'],
+            'monthly_fee' => ['required', 'integer', 'min:10000', 'max:10000000'],
             'start_billing_month' => ['required', 'regex:/^\d{4}-(0[1-9]|1[0-2])$/'],
             'last_paid_month' => ['nullable', 'regex:/^\d{4}-(0[1-9]|1[0-2])$/'],
-            'management_name' => ['nullable', 'string', 'max:120'],
+            'is_active' => ['sometimes', 'boolean'],
             'notes' => ['nullable', 'string', 'max:500'],
         ];
     }
@@ -46,10 +47,12 @@ class UpdateProfileRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'property_name.required' => 'Nama rumah / properti wajib diisi.',
+            'unit_code.required' => 'Kode unit / nomor rumah wajib diisi.',
+            'unit_code.unique' => 'Kode unit ini sudah terdaftar.',
+            'block.required' => 'Blok / RT wajib diisi.',
+            'name.required' => 'Nama warga / KK wajib diisi.',
             'monthly_fee.required' => 'Tarif IPL bulanan wajib diisi.',
-            'due_day.min' => 'Tanggal jatuh tempo minimal tanggal 1.',
-            'due_day.max' => 'Tanggal jatuh tempo maksimal tanggal 28.',
+            'start_billing_month.required' => 'Bulan mulai iuran wajib diisi.',
         ];
     }
 }

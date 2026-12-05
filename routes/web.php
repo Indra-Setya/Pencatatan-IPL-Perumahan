@@ -6,8 +6,8 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExpenseCategoryController;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\PaymentController;
-use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\ResidentController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
@@ -38,9 +38,13 @@ Route::middleware('ipl.access')->group(function (): void {
 
     Route::get('/tunggakan', [ArrearsController::class, 'index'])->name('arrears.index');
 
-    Route::prefix('pengaturan')->name('profile.')->group(function (): void {
-        Route::put('/', [ProfileController::class, 'update'])->name('update');
-        Route::patch('/last-paid', [ProfileController::class, 'setLastPaid'])->name('last-paid');
+    Route::prefix('warga')->name('residents.')->group(function (): void {
+        Route::get('/', [ResidentController::class, 'index'])->name('index');
+        Route::post('/', [ResidentController::class, 'store'])->name('store');
+        Route::put('/{resident}', [ResidentController::class, 'update'])->name('update');
+        Route::patch('/{resident}/last-paid', [ResidentController::class, 'updateLastPaid'])->name('last-paid');
+        Route::post('/bulk-last-paid', [ResidentController::class, 'bulkSetLastPaid'])->name('bulk-last-paid');
+        Route::delete('/{resident}', [ResidentController::class, 'destroy'])->name('destroy');
     });
 
     Route::prefix('laporan')->name('reports.')->group(function (): void {

@@ -31,12 +31,13 @@ class AppServiceProvider extends ServiceProvider
         View::composer('layouts.app', function (BladeView $view): void {
             /** @var IplBillingService $billing */
             $billing = app(IplBillingService::class);
-            $personalStatus = $billing->getPersonalBillingStatus();
+            $residentSummaries = $billing->getAllResidentsSummaries(onlyActive: true);
+            $arrearsCount = $residentSummaries->filter(fn (array $s): bool => $s['unpaid_count'] > 0)->count();
 
             $view->with([
-                'quickStatus' => $personalStatus,
+                'quickResidentOptions' => $residentSummaries,
                 'quickExpenseCategories' => ExpenseCategory::query()->orderBy('name')->get(),
-                'quickArrearsBadgeCount' => $personalStatus['unpaid_count'],
+                'quickArrearsBadgeCount' => $arrearsCount,
                 'quickBilling' => $billing,
             ]);
         });

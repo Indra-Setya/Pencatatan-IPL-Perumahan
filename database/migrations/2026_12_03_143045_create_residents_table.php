@@ -11,15 +11,16 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('ipl_profiles', function (Blueprint $table): void {
+        Schema::create('residents', function (Blueprint $table): void {
             $table->id();
-            $table->string('property_name', 120)->default('Rumah Pribadi');
-            $table->string('unit_label', 64)->nullable();
-            $table->unsignedBigInteger('monthly_fee')->default(250000);
-            $table->unsignedTinyInteger('due_day')->default(10);
+            $table->string('unit_code', 32)->unique();
+            $table->string('block', 64)->index();
+            $table->string('name', 120);
+            $table->string('phone', 32)->nullable();
+            $table->unsignedBigInteger('monthly_fee');
             $table->string('start_billing_month', 7);
             $table->string('last_paid_month', 7)->nullable();
-            $table->string('management_name', 120)->nullable();
+            $table->boolean('is_active')->default(true)->index();
             $table->text('notes')->nullable();
             $table->timestamps();
         });
@@ -30,6 +31,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('ipl_profiles');
+        Schema::dropIfExists('residents');
     }
 };

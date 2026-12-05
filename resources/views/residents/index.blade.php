@@ -1,0 +1,347 @@
+@extends('layouts.app')
+
+@section('title', 'Data Warga & Setup Pembayaran Terakhir · LokaIPL')
+
+@section('content')
+    <div class="mb-5 sm:mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+            <p class="text-[11px] sm:text-xs font-bold uppercase tracking-[0.14em] text-[#059669]">Master Unit &amp; Migrasi Awal</p>
+            <h1 class="page-title mt-1 font-bold text-[#0F172A]">
+                Data Warga &amp; Setup Pembayaran Terakhir
+            </h1>
+            <p class="mt-1 text-xs sm:text-sm text-[#52606D]">
+                Kelola daftar unit/KK dan tentukan <strong>bulan terakhir pembayaran</strong> (misal s/d {{ $previousMonthLabel }}) agar tunggakan bulan berikutnya otomatis terpantau.
+            </p>
+        </div>
+
+        <button
+            type="button"
+            data-open-dialog="modal-create-resident"
+            class="inline-flex items-center justify-center gap-2 self-start sm:self-auto rounded-xl bg-[#059669] px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-[#059669]/25 hover:bg-[#047857] cursor-pointer"
+        >
+            <i data-lucide="user-plus" class="h-4 w-4 text-[#D1FAE5]" aria-hidden="true"></i>
+            <span>Tambah Unit Warga</span>
+        </button>
+    </div>
+
+    {{-- Migration / Baseline Setup Card --}}
+    <section data-reveal aria-labelledby="setup-baseline-title" class="mb-6 rounded-2xl border border-[#A7F3D0] bg-gradient-to-r from-[#ECFDF5] via-[#F4FDF9] to-white p-5 sm:p-6 shadow-2xs">
+        <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <div class="max-w-2xl">
+                <div class="inline-flex items-center gap-1.5 rounded-full bg-[#059669] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-white">
+                    <i data-lucide="sparkles" class="h-3.5 w-3.5" aria-hidden="true"></i>
+                    Sinkronisasi Pembayaran Awal (s/d Bulan Lalu)
+                </div>
+                <h2 id="setup-baseline-title" class="mt-2.5 text-base sm:text-lg font-bold text-[#047857]">
+                    Siapkan Status Pembayaran Terakhir Tanpa Input Ulang Riwayat Lama
+                </h2>
+                <p class="mt-1 text-xs sm:text-sm text-[#334155]">
+                    Tentukan <strong>bulan terakhir yang sudah dibayar</strong> (default: bulan lalu <strong>{{ $previousMonthLabel }}</strong>). Sistem otomatis memantau tunggakan sejak bulan berikutnya — dan jika ada unit menunggak bertahun-tahun, tahun lama tampil ringkas per tahun (<span class="font-numeric font-bold text-[#047857]">2023, 2024, 2025</span>).
+                </p>
+            </div>
+
+            <form action="{{ route('residents.bulk-last-paid') }}" method="POST" class="flex flex-col sm:flex-row items-stretch sm:items-end gap-2.5 shrink-0">
+                @csrf
+                <input type="hidden" name="scope" value="all_active">
+                <div>
+                    <label for="bulk-target-month" class="mb-1 block text-xs font-bold uppercase tracking-wider text-[#047857]">Lunas s/d Bulan</label>
+                    <input type="month" id="bulk-target-month" name="target_month" value="{{ $previousMonth }}" required class="field-input font-numeric bg-white">
+                </div>
+                <button type="submit" class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#059669] px-4 py-2.5 min-h-[44px] text-sm font-semibold text-white shadow-sm hover:bg-[#047857] cursor-pointer">
+                    <i data-lucide="check-check" class="h-4 w-4 text-[#D1FAE5]" aria-hidden="true"></i>
+                    <span>Set Semua Aktif s/d Bulan Ini</span>
+                </button>
+            </form>
+        </div>
+    </section>
+
+    {{-- Filter Bar --}}
+    <div class="ledger-card p-4 mb-5">
+        <search>
+            <form action="{{ route('residents.index') }}" method="GET" class="grid grid-cols-1 gap-3 sm:grid-cols-12 items-end">
+                <div class="sm:col-span-6">
+                    <label for="res-q" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#52606D]">Cari Unit / Nama Warga</label>
+                    <div class="input-group">
+                        <i data-lucide="search" class="input-icon" aria-hidden="true"></i>
+                        <input type="search" id="res-q" name="q" value="{{ $filters['q'] }}" placeholder="Cari nama kepala keluarga atau nomor rumah..." class="field-input field-input--with-icon">
+                    </div>
+                </div>
+                <div class="sm:col-span-4">
+                    <label for="res-block" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#52606D]">Blok / RT</label>
+                    <select id="res-block" name="block" class="field-select">
+                        <option value="">Semua Blok</option>
+                        @foreach ($blocks as $block)
+                            <option value="{{ $block }}" @selected($filters['block'] === $block)>{{ $block }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="sm:col-span-2 flex gap-2">
+                    <button type="submit" class="flex-1 rounded-xl bg-[#059669] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#047857] cursor-pointer">
+                        Cari
+                    </button>
+                </div>
+            </form>
+        </search>
+    </div>
+
+    {{-- Residents Roster Table --}}
+    <section data-reveal class="ledger-card overflow-hidden">
+        <div class="border-b border-[#E2ECE7] px-5 py-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <h2 id="residents-table-title" class="text-sm font-bold text-[#0F172A]">Daftar Unit &amp; Kontrol Pembayaran Terakhir</h2>
+            <span class="text-xs text-[#52606D]">Total {{ $summaries->count() }} unit terdaftar</span>
+        </div>
+
+        <div tabindex="0" role="region" aria-labelledby="residents-table-title" class="table-wrapper">
+            <table class="ledger-table ledger-table--stack">
+                <thead>
+                    <tr>
+                        <th scope="col">Unit &amp; Nama Warga</th>
+                        <th scope="col">Tarif IPL / Bln</th>
+                        <th scope="col">Status Saat Ini</th>
+                        <th scope="col">Atur Pembayaran Terakhir (s/d Bulan)</th>
+                        <th scope="col" class="text-right">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($summaries as $item)
+                        @php $res = $item['resident']; @endphp
+                        <tr>
+                            <th scope="row">
+                                <div class="flex items-center gap-2.5">
+                                    <span class="inline-flex rounded-md px-2 py-0.5 font-numeric text-xs font-bold {{ $res->is_active ? 'bg-[#059669] text-white' : 'bg-[#E2E8F0] text-[#475569]' }}">
+                                        {{ $res->unit_code }}
+                                    </span>
+                                    <div class="text-left">
+                                        <p class="font-semibold text-[#0F172A]">{{ $res->name }}</p>
+                                        <p class="text-xs text-[#64748B]">{{ $res->block }}{{ $res->phone ? ' · '.$res->phone : '' }}</p>
+                                    </div>
+                                </div>
+                            </th>
+                            <td data-label="Tarif IPL" class="font-numeric text-sm font-bold text-[#0F172A]">
+                                {{ $billing->formatRupiah($res->monthly_fee) }}
+                            </td>
+                            <td data-label="Status Saat Ini">
+                                @if (! $res->is_active)
+                                    <span class="inline-flex rounded-full bg-[#E2E8F0] px-2.5 py-0.5 text-xs font-semibold text-[#475569]">Nonaktif</span>
+                                @elseif ($item['unpaid_count'] === 0)
+                                    <span class="inline-flex rounded-full bg-[#D1FAE5] px-2.5 py-0.5 text-xs font-bold text-[#047857]">Lunas</span>
+                                @elseif ($item['overdue_past_count'] === 0)
+                                    <span class="inline-flex rounded-full bg-[#FEF3C7] px-2.5 py-0.5 text-xs font-bold text-[#B45309]">Belum Bayar Bulan Ini</span>
+                                @else
+                                    <div class="flex flex-wrap justify-end sm:justify-start gap-1">
+                                        @foreach ($item['compact_arrears_badges'] as $badge)
+                                            <span class="rounded-md px-1.5 py-0.5 font-numeric text-[10px] font-bold {{ strlen($badge) === 4 ? 'bg-[#FEE2E2] text-[#B91C1C]' : 'bg-[#FFEDD5] text-[#C2410C]' }}">{{ $badge }}</span>
+                                        @endforeach
+                                    </div>
+                                @endif
+                            </td>
+                            <td data-label="Terakhir Bayar">
+                                <form action="{{ route('residents.last-paid', $res) }}" method="POST" class="flex items-center justify-end sm:justify-start gap-1.5">
+                                    @csrf
+                                    @method('PATCH')
+                                    <label for="last-paid-{{ $res->id }}" class="sr-only">Pembayaran terakhir untuk {{ $res->unit_code }}</label>
+                                    <input
+                                        type="month"
+                                        id="last-paid-{{ $res->id }}"
+                                        name="last_paid_month"
+                                        value="{{ $item['effective_last_paid_month'] ?? '' }}"
+                                        class="field-input !w-auto !min-h-[36px] !py-1 !px-2.5 font-numeric !text-xs"
+                                    >
+                                    <button type="submit" class="rounded-lg border border-[#A7F3D0] bg-[#ECFDF5] px-2.5 py-1.5 text-xs font-bold text-[#047857] hover:bg-[#D1FAE5] cursor-pointer">
+                                        Simpan
+                                    </button>
+                                </form>
+                            </td>
+                            <td data-label="Aksi" class="text-right whitespace-nowrap">
+                                <button
+                                    type="button"
+                                    data-open-dialog="modal-edit-resident"
+                                    data-action="{{ route('residents.update', $res) }}"
+                                    data-unit="{{ $res->unit_code }}"
+                                    data-block="{{ $res->block }}"
+                                    data-name="{{ $res->name }}"
+                                    data-phone="{{ $res->phone }}"
+                                    data-fee="{{ $res->monthly_fee }}"
+                                    data-start="{{ $res->start_billing_month }}"
+                                    data-last-paid="{{ $res->last_paid_month }}"
+                                    data-active="{{ $res->is_active ? '1' : '0' }}"
+                                    data-notes="{{ $res->notes }}"
+                                    class="inline-flex items-center gap-1 rounded-lg border border-[#CBD8D2] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#334155] hover:bg-[#F1F5F9] cursor-pointer"
+                                >
+                                    <i data-lucide="pencil" class="h-3.5 w-3.5" aria-hidden="true"></i>
+                                    <span>Edit</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    data-open-dialog="modal-confirm-delete"
+                                    data-delete-action="{{ route('residents.destroy', $res) }}"
+                                    data-delete-label="data warga unit {{ $res->unit_code }} ({{ $res->name }}) beserta seluruh riwayat pembayarannya"
+                                    class="ml-1 inline-flex items-center rounded-lg border border-[#FECACA] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#DC2626] hover:bg-[#FEF2F2] cursor-pointer"
+                                    aria-label="Hapus warga {{ $res->unit_code }}"
+                                >
+                                    <i data-lucide="trash-2" class="h-3.5 w-3.5" aria-hidden="true"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="5" class="py-12 text-center text-sm text-[#52606D]">
+                                Belum ada data warga terdaftar. Klik <strong>Tambah Unit Warga</strong> untuk mulai mengisi data.
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    {{-- Modal: Tambah Warga Baru --}}
+    <dialog id="modal-create-resident" closedby="any" aria-labelledby="modal-create-resident-title">
+        <div class="sm:hidden mx-auto mt-2.5 h-1.5 w-11 rounded-full bg-[#CBD8D2]" aria-hidden="true"></div>
+        <div class="flex items-center justify-between border-b border-[#E2ECE7] px-5 sm:px-6 py-4">
+            <div>
+                <h1 id="modal-create-resident-title" class="text-lg font-bold text-[#047857]">Tambah Unit Warga</h1>
+                <p class="text-xs text-[#52606D]">Default pembayaran terakhir disiapkan s/d bulan lalu ({{ $previousMonthLabel }}).</p>
+            </div>
+            <button type="button" data-close-dialog aria-label="Tutup dialog" class="flex h-9 w-9 items-center justify-center rounded-xl text-[#52606D] hover:bg-[#F1F5F9] cursor-pointer">
+                <i data-lucide="x" class="h-5 w-5" aria-hidden="true"></i>
+            </button>
+        </div>
+
+        <form action="{{ route('residents.store') }}" method="POST" class="overflow-y-auto px-5 sm:px-6 py-5 space-y-4">
+            @csrf
+
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                    <label for="new-res-unit" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#475569]">Kode Unit / No. Rumah <span class="text-[#DC2626]">*</span></label>
+                    <input type="text" id="new-res-unit" name="unit_code" required placeholder="Misal: A-07" class="field-input font-numeric">
+                </div>
+                <div>
+                    <label for="new-res-block" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#475569]">Blok / RT <span class="text-[#DC2626]">*</span></label>
+                    <input type="text" id="new-res-block" name="block" required placeholder="Misal: Blok A" class="field-input">
+                </div>
+            </div>
+
+            <div>
+                <label for="new-res-name" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#475569]">Nama Kepala Keluarga / Penghuni <span class="text-[#DC2626]">*</span></label>
+                <input type="text" id="new-res-name" name="name" required placeholder="Nama lengkap warga" class="field-input">
+            </div>
+
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                    <label for="new-res-phone" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#475569]">No. HP / WhatsApp</label>
+                    <input type="tel" id="new-res-phone" name="phone" placeholder="0812xxxxxxxx" class="field-input font-numeric">
+                </div>
+                <div>
+                    <label for="new-res-fee" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#475569]">Tarif IPL / Bulan <span class="text-[#DC2626]">*</span></label>
+                    <div class="input-group">
+                        <span class="input-prefix" aria-hidden="true">Rp</span>
+                        <input type="text" id="new-res-fee" name="monthly_fee" inputmode="numeric" data-rupiah-input value="200.000" required class="field-input field-input--with-prefix font-numeric">
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                    <label for="new-res-start" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#475569]">Mulai Wajib IPL <span class="text-[#DC2626]">*</span></label>
+                    <input type="month" id="new-res-start" name="start_billing_month" value="{{ now()->subMonths(5)->format('Y-m') }}" required class="field-input font-numeric">
+                </div>
+                <div>
+                    <label for="new-res-last-paid" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#475569]">Pembayaran Terakhir s/d</label>
+                    <input type="month" id="new-res-last-paid" name="last_paid_month" value="{{ $previousMonth }}" class="field-input font-numeric">
+                    <p class="mt-1 text-[11px] text-[#52606D]">Kosongkan jika belum pernah bayar.</p>
+                </div>
+            </div>
+
+            <div>
+                <label for="new-res-notes" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#475569]">Catatan</label>
+                <input type="text" id="new-res-notes" name="notes" placeholder="Opsional" class="field-input">
+            </div>
+
+            <div class="flex items-center justify-end gap-2.5 border-t border-[#E2ECE7] pt-4">
+                <button type="button" data-close-dialog class="rounded-xl border border-[#CBD8D2] bg-white px-4 py-2.5 text-sm font-semibold text-[#475569] hover:bg-[#F1F5F9] cursor-pointer">
+                    Batal
+                </button>
+                <button type="submit" class="rounded-xl bg-[#059669] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#047857] cursor-pointer">
+                    Simpan Unit Warga
+                </button>
+            </div>
+        </form>
+    </dialog>
+
+    {{-- Modal: Edit Warga --}}
+    <dialog id="modal-edit-resident" closedby="any" aria-labelledby="modal-edit-resident-title">
+        <div class="sm:hidden mx-auto mt-2.5 h-1.5 w-11 rounded-full bg-[#CBD8D2]" aria-hidden="true"></div>
+        <div class="flex items-center justify-between border-b border-[#E2ECE7] px-5 sm:px-6 py-4">
+            <h1 id="modal-edit-resident-title" class="text-lg font-bold text-[#047857]">Edit Data Warga</h1>
+            <button type="button" data-close-dialog aria-label="Tutup dialog" class="flex h-9 w-9 items-center justify-center rounded-xl text-[#52606D] hover:bg-[#F1F5F9] cursor-pointer">
+                <i data-lucide="x" class="h-5 w-5" aria-hidden="true"></i>
+            </button>
+        </div>
+
+        <form id="form-edit-resident" action="" method="POST" class="overflow-y-auto px-5 sm:px-6 py-5 space-y-4">
+            @csrf
+            @method('PUT')
+
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                    <label for="edit-res-unit" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#475569]">Kode Unit</label>
+                    <input type="text" id="edit-res-unit" name="unit_code" required class="field-input font-numeric">
+                </div>
+                <div>
+                    <label for="edit-res-block" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#475569]">Blok / RT</label>
+                    <input type="text" id="edit-res-block" name="block" required class="field-input">
+                </div>
+            </div>
+
+            <div>
+                <label for="edit-res-name" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#475569]">Nama Warga</label>
+                <input type="text" id="edit-res-name" name="name" required class="field-input">
+            </div>
+
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                    <label for="edit-res-phone" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#475569]">No. HP / WA</label>
+                    <input type="tel" id="edit-res-phone" name="phone" class="field-input font-numeric">
+                </div>
+                <div>
+                    <label for="edit-res-fee" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#475569]">Tarif IPL / Bln</label>
+                    <div class="input-group">
+                        <span class="input-prefix" aria-hidden="true">Rp</span>
+                        <input type="text" id="edit-res-fee" name="monthly_fee" inputmode="numeric" data-rupiah-input required class="field-input field-input--with-prefix font-numeric">
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                    <label for="edit-res-start" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#475569]">Mulai Wajib IPL</label>
+                    <input type="month" id="edit-res-start" name="start_billing_month" required class="field-input font-numeric">
+                </div>
+                <div>
+                    <label for="edit-res-last-paid" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#475569]">Terakhir Bayar s/d</label>
+                    <input type="month" id="edit-res-last-paid" name="last_paid_month" class="field-input font-numeric">
+                </div>
+            </div>
+
+            <div>
+                <label for="edit-res-notes" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#475569]">Catatan</label>
+                <input type="text" id="edit-res-notes" name="notes" class="field-input">
+            </div>
+
+            <div class="flex items-center gap-2.5 pt-1">
+                <input type="checkbox" id="edit-res-active" name="is_active" value="1" class="h-4 w-4 rounded accent-[#059669]">
+                <label for="edit-res-active" class="text-sm font-medium text-[#0F172A]">Unit aktif (wajib iuran bulanan)</label>
+            </div>
+
+            <div class="flex items-center justify-end gap-2.5 border-t border-[#E2ECE7] pt-4">
+                <button type="button" data-close-dialog class="rounded-xl border border-[#CBD8D2] bg-white px-4 py-2.5 text-sm font-semibold text-[#475569] hover:bg-[#F1F5F9] cursor-pointer">
+                    Batal
+                </button>
+                <button type="submit" class="rounded-xl bg-[#059669] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#047857] cursor-pointer">
+                    Simpan Perubahan
+                </button>
+            </div>
+        </form>
+    </dialog>
+@endsection

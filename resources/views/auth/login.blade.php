@@ -111,7 +111,7 @@
         </div>
 
         <p class="mt-5 text-center text-xs text-[#6B736C]">
-            LokaIPL · Pencatatan Pribadi Iuran Pengelolaan Lingkungan
+            LokaIPL · Sistem Administrasi &amp; Kas Iuran Pengelolaan Lingkungan
         </p>
     </main>
 </body>

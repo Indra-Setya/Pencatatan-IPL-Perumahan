@@ -4,64 +4,64 @@
 
 @section('content')
     {{-- Top Control Bar (Hidden on Print) --}}
-    <div class="no-print mb-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div class="flex flex-wrap items-center gap-2">
+    <div class="no-print mb-5 flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
+        <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
             <a
                 href="{{ route('reports.index') }}"
-                class="inline-flex items-center gap-1.5 rounded-xl border border-[#CBD8D2] bg-white px-3.5 py-2 text-xs sm:text-sm font-semibold text-[#334155] shadow-2xs hover:bg-[#F1F5F9]"
+                class="inline-flex min-h-[40px] items-center justify-center sm:justify-start gap-1.5 rounded-xl border border-[#CBD8D2] bg-white px-3.5 py-2 text-xs sm:text-sm font-semibold text-[#334155] shadow-2xs hover:bg-[#F1F5F9]"
             >
                 <i data-lucide="arrow-left" class="h-4 w-4" aria-hidden="true"></i>
                 <span>Kembali ke Grafik</span>
             </a>
 
-            <form action="{{ route('reports.official') }}" method="GET" class="flex items-center gap-2">
+            <form action="{{ route('reports.official') }}" method="GET" class="flex items-center gap-2 w-full sm:w-auto">
                 <label for="official-month" class="sr-only">Pilih Bulan Laporan</label>
-                <select id="official-month" name="month" class="field-select field-select--compact font-semibold">
+                <select id="official-month" name="month" class="field-select field-select--compact flex-1 sm:flex-none !w-full sm:!w-auto font-semibold">
                     @foreach ($official['month_options'] as $optYm => $optLabel)
                         <option value="{{ $optYm }}" @selected($official['month'] === $optYm)>{{ $optLabel }}</option>
                     @endforeach
                 </select>
-                <button type="submit" class="rounded-xl bg-[#059669] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#047857] cursor-pointer">
+                <button type="submit" class="shrink-0 min-h-[38px] rounded-xl bg-[#059669] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#047857] cursor-pointer">
                     Tampilkan
                 </button>
             </form>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2">
+        <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
             <button
                 type="button"
                 data-open-dialog="modal-cluster-settings"
-                class="inline-flex items-center gap-1.5 rounded-xl border border-[#CBD8D2] bg-white px-3.5 py-2 text-xs sm:text-sm font-semibold text-[#334155] hover:bg-[#F1F5F9] cursor-pointer"
+                class="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-[#CBD8D2] bg-white px-3 py-2 text-xs sm:text-sm font-semibold text-[#334155] hover:bg-[#F1F5F9] cursor-pointer"
             >
-                <i data-lucide="settings-2" class="h-4 w-4 text-[#059669]" aria-hidden="true"></i>
-                <span>Atur Saldo Awal &amp; Penandatangan</span>
+                <i data-lucide="settings-2" class="h-4 w-4 shrink-0 text-[#059669]" aria-hidden="true"></i>
+                <span>Saldo Awal</span>
             </button>
             <button
                 type="button"
                 data-print-page
-                class="inline-flex items-center gap-1.5 rounded-xl bg-[#059669] px-4 py-2 text-xs sm:text-sm font-semibold text-white shadow-sm hover:bg-[#047857] cursor-pointer"
+                class="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl bg-[#059669] px-3.5 py-2 text-xs sm:text-sm font-semibold text-white shadow-sm hover:bg-[#047857] cursor-pointer"
             >
-                <i data-lucide="printer" class="h-4 w-4 text-[#D1FAE5]" aria-hidden="true"></i>
-                <span>Cetak / Simpan PDF</span>
+                <i data-lucide="printer" class="h-4 w-4 shrink-0 text-[#D1FAE5]" aria-hidden="true"></i>
+                <span>Cetak / PDF</span>
             </button>
         </div>
     </div>
 
     {{-- Formal Printable Monthly Financial Report Sheet --}}
-    <article class="mx-auto max-w-4xl rounded-2xl border border-[#DCE9E2] bg-white p-5 sm:p-10 shadow-sm print:max-w-none print:rounded-none print:border-0 print:p-0 print:shadow-none">
+    <article class="mx-auto max-w-4xl rounded-2xl border border-[#DCE9E2] bg-white p-4 sm:p-10 shadow-sm print:max-w-none print:rounded-none print:border-0 print:p-0 print:shadow-none">
         {{-- Letterhead --}}
-        <header class="border-b-2 border-[#047857] pb-5 text-center">
-            <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-[#059669]">Laporan Pertanggungjawaban Kas Bulanan</p>
-            <h1 class="mt-1 font-['Fraunces',serif] text-2xl sm:text-3xl font-bold uppercase tracking-tight text-[#0F172A]">
+        <header class="border-b-2 border-[#047857] pb-4 sm:pb-5 text-center">
+            <p class="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.16em] text-[#059669]">Laporan Pertanggungjawaban Kas Bulanan</p>
+            <h1 class="mt-1 font-['Fraunces',serif] text-xl sm:text-3xl font-bold uppercase tracking-tight text-[#0F172A]">
                 {{ $official['setting']->cluster_name }}
             </h1>
-            <p class="mt-1 text-sm font-semibold text-[#334155]">
+            <p class="mt-1 text-xs sm:text-sm font-semibold text-[#334155]">
                 Laporan Keuangan Iuran Pengelolaan Lingkungan (IPL) · Periode <span class="text-[#047857]">{{ $official['month_label'] }}</span>
             </p>
         </header>
 
         {{-- Quick Summary Boxes (Screen & Print Friendly) --}}
-        <div class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div class="mt-5 sm:mt-6 grid grid-cols-1 min-[380px]:grid-cols-2 gap-2.5 sm:gap-3 sm:grid-cols-4">
             <div class="rounded-xl border border-[#E2ECE7] bg-[#F8FBF9] p-3">
                 <p class="text-[10px] font-bold uppercase tracking-wider text-[#64748B]">A. Saldo Bulan Lalu</p>
                 <p class="mt-1 font-numeric text-sm sm:text-base font-bold text-[#0F172A]">{{ $billing->formatRupiah($official['opening_total']) }}</p>
@@ -81,13 +81,13 @@
         </div>
 
         {{-- Main Accounting Statement Table --}}
-        <div class="mt-6 overflow-x-auto">
-            <table class="w-full border-collapse text-sm">
+        <div tabindex="0" role="region" aria-label="Tabel laporan keuangan bulanan" class="mt-6 overflow-x-auto">
+            <table class="official-report-table w-full border-collapse text-xs sm:text-sm">
                 <thead>
-                    <tr class="border-y-2 border-[#0F172A] bg-[#F1F6F3] text-left text-xs font-bold uppercase tracking-wider text-[#0F172A]">
-                        <th scope="col" class="w-16 px-3 py-2.5">Kode</th>
-                        <th scope="col" class="px-3 py-2.5">Uraian Kas</th>
-                        <th scope="col" class="w-44 px-3 py-2.5 text-right">Jumlah (Rp)</th>
+                    <tr class="border-y-2 border-[#0F172A] bg-[#F1F6F3] text-left text-[11px] sm:text-xs font-bold uppercase tracking-wider text-[#0F172A]">
+                        <th scope="col" class="w-11 sm:w-16 px-2 sm:px-3 py-2.5">Kode</th>
+                        <th scope="col" class="px-2 sm:px-3 py-2.5">Uraian Kas</th>
+                        <th scope="col" class="w-28 sm:w-44 px-2 sm:px-3 py-2.5 text-right whitespace-nowrap">Jumlah (Rp)</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-[#E2ECE7]">

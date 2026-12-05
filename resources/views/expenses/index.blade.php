@@ -14,29 +14,29 @@
             </p>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+        <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
             <button
                 type="button"
                 data-open-dialog="modal-categories"
-                class="inline-flex items-center justify-center gap-2 rounded-xl border border-[#CBD8D2] bg-white px-3.5 py-2.5 text-sm font-semibold text-[#334155] shadow-2xs hover:bg-[#F1F5F9] cursor-pointer"
+                class="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#CBD8D2] bg-white px-3 sm:px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-[#334155] shadow-2xs hover:bg-[#F1F5F9] cursor-pointer"
             >
                 <i data-lucide="tag" class="h-4 w-4 text-[#059669]" aria-hidden="true"></i>
-                <span>Kelola Kategori</span>
+                <span>Kategori</span>
             </button>
             <button
                 type="button"
                 data-open-dialog="modal-expense"
-                class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#EA580C] px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-[#EA580C]/25 hover:bg-[#C2410C] cursor-pointer"
+                class="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#EA580C] px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-sm shadow-[#EA580C]/25 hover:bg-[#C2410C] cursor-pointer"
             >
                 <i data-lucide="plus-circle" class="h-4 w-4 text-[#FFEDD5]" aria-hidden="true"></i>
-                <span>Input Pengeluaran Baru</span>
+                <span>Input Baru</span>
             </button>
         </div>
     </div>
 
     {{-- Category Quick Breakdown Cards --}}
-    <div class="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div data-reveal class="col-span-2 lg:col-span-1 ledger-card ledger-card--interactive p-4 border-[#FED7AA] bg-gradient-to-br from-white to-[#FFF7ED]">
+    <div class="mb-5 grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        <div data-reveal class="ledger-card ledger-card--interactive p-4 border-[#FED7AA] bg-gradient-to-br from-white to-[#FFF7ED]">
             <p class="text-[11px] font-bold uppercase tracking-wider text-[#C2410C]">Total Pengeluaran (Filter)</p>
             <p data-countup="{{ $filteredTotal }}" class="kpi-amount mt-1.5 font-bold text-[#EA580C]">{{ $billing->formatRupiah($filteredTotal) }}</p>
             <p class="mt-1 text-xs text-[#52606D]">{{ $filteredCount }} transaksi tercatat</p>
@@ -151,33 +151,35 @@
                             <td data-label="Nominal" class="text-right font-numeric font-bold text-[#C4462D]">
                                 {{ $billing->formatRupiah($expense->amount) }}
                             </td>
-                            <td data-label="Aksi" class="text-right whitespace-nowrap">
-                                <button
-                                    type="button"
-                                    data-open-dialog="modal-edit-expense"
-                                    data-action="{{ route('expenses.update', $expense) }}"
-                                    data-category="{{ $expense->expense_category_id }}"
-                                    data-title="{{ $expense->title }}"
-                                    data-amount="{{ $expense->amount }}"
-                                    data-date="{{ $expense->spent_at->toDateString() }}"
-                                    data-method="{{ $expense->payment_method }}"
-                                    data-vendor="{{ $expense->vendor }}"
-                                    data-notes="{{ $expense->notes }}"
-                                    class="inline-flex items-center gap-1 rounded-lg border border-[#DCD6C8] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#39403A] hover:bg-[#F5F2EB] cursor-pointer"
-                                >
-                                    <i data-lucide="pencil" class="h-3.5 w-3.5" aria-hidden="true"></i>
-                                    <span>Ubah</span>
-                                </button>
-                                <button
-                                    type="button"
-                                    data-open-dialog="modal-confirm-delete"
-                                    data-delete-action="{{ route('expenses.destroy', $expense) }}"
-                                    data-delete-label="pengeluaran &quot;{{ $expense->title }}&quot; ({{ $billing->formatRupiah($expense->amount) }})"
-                                    class="ml-1 inline-flex items-center gap-1 rounded-lg border border-[#FECACA] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#DC2626] hover:bg-[#FEF2F2] cursor-pointer"
-                                    aria-label="Hapus pengeluaran {{ $expense->title }}"
-                                >
-                                    <i data-lucide="trash-2" class="h-3.5 w-3.5" aria-hidden="true"></i>
-                                </button>
+                            <td data-label="Aksi" class="mobile-cell-stack text-right">
+                                <div class="flex flex-wrap lg:flex-nowrap items-center justify-end gap-1.5">
+                                    <button
+                                        type="button"
+                                        data-open-dialog="modal-edit-expense"
+                                        data-action="{{ route('expenses.update', $expense) }}"
+                                        data-category="{{ $expense->expense_category_id }}"
+                                        data-title="{{ $expense->title }}"
+                                        data-amount="{{ $expense->amount }}"
+                                        data-date="{{ $expense->spent_at->toDateString() }}"
+                                        data-method="{{ $expense->payment_method }}"
+                                        data-vendor="{{ $expense->vendor }}"
+                                        data-notes="{{ $expense->notes }}"
+                                        class="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-[#DCD6C8] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#39403A] hover:bg-[#F5F2EB] cursor-pointer"
+                                    >
+                                        <i data-lucide="pencil" class="h-3.5 w-3.5" aria-hidden="true"></i>
+                                        <span>Ubah</span>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        data-open-dialog="modal-confirm-delete"
+                                        data-delete-action="{{ route('expenses.destroy', $expense) }}"
+                                        data-delete-label="pengeluaran &quot;{{ $expense->title }}&quot; ({{ $billing->formatRupiah($expense->amount) }})"
+                                        class="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg border border-[#FECACA] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#DC2626] hover:bg-[#FEF2F2] cursor-pointer"
+                                        aria-label="Hapus pengeluaran {{ $expense->title }}"
+                                    >
+                                        <i data-lucide="trash-2" class="h-3.5 w-3.5" aria-hidden="true"></i>
+                                    </button>
+                                </div>
                             </td>
                         </tr>
                     @empty
@@ -263,11 +265,11 @@
                 </div>
             </div>
 
-            <div class="flex items-center justify-end gap-2.5 border-t border-[#EAE5DA] pt-4">
-                <button type="button" data-close-dialog class="rounded-xl border border-[#DCD6C8] bg-white px-4 py-2.5 text-sm font-semibold text-[#4B544C] hover:bg-[#F5F2EB] cursor-pointer">
+            <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 border-t border-[#EAE5DA] pt-4">
+                <button type="button" data-close-dialog class="w-full sm:w-auto rounded-xl border border-[#DCD6C8] bg-white px-4 py-2.5 min-h-[44px] text-sm font-semibold text-[#4B544C] hover:bg-[#F5F2EB] cursor-pointer">
                     Batal
                 </button>
-                <button type="submit" class="rounded-xl bg-[#059669] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#047857] cursor-pointer">
+                <button type="submit" class="w-full sm:w-auto rounded-xl bg-[#059669] px-5 py-2.5 min-h-[44px] text-sm font-semibold text-white hover:bg-[#047857] cursor-pointer">
                     Simpan Perubahan
                 </button>
             </div>
@@ -311,7 +313,7 @@
 
                 <fieldset>
                     <legend class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#047857]">Pilih Warna Grafik</legend>
-                    <div class="grid grid-cols-6 gap-2">
+                    <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">
                         @foreach (['#10B981', '#0EA5E9', '#F59E0B', '#F97316', '#8B5CF6', '#EC4899'] as $idx => $hex)
                             <div class="radio-pill">
                                 <input type="radio" id="new-cat-color-{{ $idx }}" name="color" value="{{ $hex }}" @checked($idx === 0)>

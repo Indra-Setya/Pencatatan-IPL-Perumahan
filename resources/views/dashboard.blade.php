@@ -22,7 +22,7 @@
 
     {{-- Top Bento Grid: Luminous Emerald Treasury Hero + 3 KPI Metrics --}}
     <section aria-label="Ringkasan metrik utama" class="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <div data-reveal class="treasury-hero p-5 sm:p-6 text-white lg:col-span-5 flex flex-col justify-between">
+        <div data-reveal class="treasury-hero p-5 sm:p-6 text-white lg:col-span-5 xl:col-span-4 flex flex-col justify-between">
             <div>
                 <div class="flex items-center justify-between gap-2">
                     <span class="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-white">
@@ -90,7 +90,7 @@
             </button>
         </div>
 
-        <div class="grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-3 lg:col-span-7">
+        <div class="grid grid-cols-1 gap-3 sm:gap-4 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 lg:col-span-7 xl:col-span-8">
             {{-- KPI 1: Pemasukan Bulan Ini --}}
             <article data-reveal class="ledger-card ledger-card--interactive p-4 sm:p-5 flex flex-col justify-between">
                 <div class="flex items-start justify-between gap-2">
@@ -103,12 +103,12 @@
                     <p data-countup="{{ $data['income_this_month'] }}" class="kpi-amount font-bold text-[#047857]">
                         {{ $billing->formatRupiah($data['income_this_month']) }}
                     </p>
-                    <p class="mt-1 text-[11px] sm:text-xs text-[#52606D]">
+                    <p class="mt-1 text-xs text-[#52606D]">
                         Target: <span class="font-numeric font-semibold text-[#0F172A]">{{ $billing->formatRupiah($data['monthly_target']) }}</span>
                     </p>
                 </div>
-                <div class="mt-3 sm:mt-4 pt-2.5 border-t border-[#EEF4F1] flex items-center justify-between gap-2 text-[11px] sm:text-xs">
-                    <span class="truncate text-[#52606D]">Lalu: <span class="font-numeric">{{ $billing->formatRupiah($data['income_prev_month']) }}</span></span>
+                <div class="mt-3 sm:mt-4 pt-2.5 border-t border-[#EEF4F1] flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span class="text-[#52606D]">Lalu: <span class="font-numeric">{{ $billing->formatRupiah($data['income_prev_month']) }}</span></span>
                     <a href="{{ route('payments.index') }}" class="link-pill link-pill--emerald shrink-0">
                         <span>Riwayat</span>
                         <i data-lucide="arrow-right" aria-hidden="true"></i>
@@ -128,12 +128,12 @@
                     <p data-countup="{{ $data['expense_this_month'] }}" class="kpi-amount font-bold text-[#C2410C]">
                         {{ $billing->formatRupiah($data['expense_this_month']) }}
                     </p>
-                    <p class="mt-1 text-[11px] sm:text-xs text-[#52606D]">
+                    <p class="mt-1 text-xs text-[#52606D]">
                         <strong class="text-[#0F172A]">{{ $data['expense_this_month_count'] }}</strong> transaksi bln ini
                     </p>
                 </div>
-                <div class="mt-3 sm:mt-4 pt-2.5 border-t border-[#EEF4F1] flex items-center justify-between gap-2 text-[11px] sm:text-xs">
-                    <span class="truncate text-[#52606D]">Lalu: <span class="font-numeric">{{ $billing->formatRupiah($data['expense_prev_month']) }}</span></span>
+                <div class="mt-3 sm:mt-4 pt-2.5 border-t border-[#EEF4F1] flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span class="text-[#52606D]">Lalu: <span class="font-numeric">{{ $billing->formatRupiah($data['expense_prev_month']) }}</span></span>
                     <a href="{{ route('expenses.index') }}" class="link-pill link-pill--orange shrink-0">
                         <span>Detail</span>
                         <i data-lucide="arrow-right" aria-hidden="true"></i>
@@ -142,7 +142,7 @@
             </article>
 
             {{-- KPI 3: Total Tunggakan Aktif --}}
-            <article data-reveal class="col-span-2 sm:col-span-1 ledger-card ledger-card--interactive p-4 sm:p-5 flex flex-col justify-between {{ $data['arrears_units_count'] > 0 ? 'border-[#FED7AA] bg-gradient-to-b from-white to-[#FFF7ED]' : 'border-[#A7F3D0] bg-gradient-to-b from-white to-[#ECFDF5]' }}">
+            <article data-reveal class="lg:col-span-2 xl:col-span-1 ledger-card ledger-card--interactive p-4 sm:p-5 flex flex-col justify-between {{ $data['arrears_units_count'] > 0 ? 'border-[#FED7AA] bg-gradient-to-b from-white to-[#FFF7ED]' : 'border-[#A7F3D0] bg-gradient-to-b from-white to-[#ECFDF5]' }}">
                 <div class="flex items-start justify-between gap-2">
                     <span class="text-[11px] sm:text-xs font-bold uppercase tracking-wider {{ $data['arrears_units_count'] > 0 ? 'text-[#C2410C]' : 'text-[#047857]' }}">Total Tunggakan</span>
                     <div class="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl {{ $data['arrears_units_count'] > 0 ? 'bg-[#FEF3C7] text-[#D97706]' : 'bg-[#D1FAE5] text-[#059669]' }}">
@@ -153,11 +153,11 @@
                     <p data-countup="{{ $data['total_arrears_amount'] }}" class="kpi-amount font-bold {{ $data['arrears_units_count'] > 0 ? 'text-[#EA580C]' : 'text-[#059669]' }}">
                         {{ $billing->formatRupiah($data['total_arrears_amount']) }}
                     </p>
-                    <p class="mt-1 text-[11px] sm:text-xs text-[#52606D]">
+                    <p class="mt-1 text-xs text-[#52606D]">
                         Dari <strong class="text-[#EA580C]">{{ $data['arrears_units_count'] }} unit</strong> belum lunas s/d bulan ini
                     </p>
                 </div>
-                <div class="mt-3 sm:mt-4 pt-2.5 border-t border-[#E2ECE7] flex items-center justify-between gap-2 text-[11px] sm:text-xs">
+                <div class="mt-3 sm:mt-4 pt-2.5 border-t border-[#E2ECE7] flex flex-wrap items-center justify-between gap-2 text-xs">
                     <span class="text-[#52606D]">Otomatis terhitung</span>
                     <a href="{{ route('arrears.index') }}" class="link-pill {{ $data['arrears_units_count'] > 0 ? 'link-pill--orange' : 'link-pill--emerald' }} shrink-0">
                         <span>Tunggakan</span>
@@ -170,7 +170,7 @@
 
     {{-- Charts Row (Viewport-triggered wave animations + visible Rp nominals!) --}}
     <section aria-label="Grafik arus kas dan pengeluaran" class="mt-5 sm:mt-6 grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-12">
-        <div data-reveal class="ledger-card p-4 sm:p-6 lg:col-span-8">
+        <div data-reveal class="ledger-card p-4 sm:p-6 lg:col-span-7 xl:col-span-8">
             <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between mb-3 sm:mb-4">
                 <div>
                     <h2 class="text-sm sm:text-base font-bold text-[#0F172A]">Grafik Arus Kas 6 Bulan Terakhir</h2>
@@ -196,7 +196,7 @@
             </div>
         </div>
 
-        <div data-reveal class="ledger-card p-5 sm:p-6 lg:col-span-4 flex flex-col">
+        <div data-reveal class="ledger-card p-5 sm:p-6 lg:col-span-5 xl:col-span-4 flex flex-col">
             <div class="mb-3">
                 <h2 class="text-sm sm:text-base font-bold text-[#0F172A]">Pengeluaran per Kategori</h2>
                 <p class="text-xs text-[#52606D]">Distribusi biaya 6 bulan terakhir beserta nominal uang.</p>
@@ -235,7 +235,7 @@
     {{-- Bottom Row: Recent Transactions + Priority Arrears Collection --}}
     <section class="mt-5 sm:mt-6 grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-12">
         {{-- Recent Activity Ledger --}}
-        <div data-reveal class="ledger-card p-5 sm:p-6 lg:col-span-7">
+        <div data-reveal class="ledger-card p-5 sm:p-6 lg:col-span-6 xl:col-span-7">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
                 <div>
                     <h2 class="text-sm sm:text-base font-bold text-[#0F172A]">Mutasi Kas Terbaru</h2>
@@ -279,7 +279,7 @@
         </div>
 
         {{-- Priority Arrears Widget (with Multi-Year Compact Badges: 2024, 2025, Jan 26...) --}}
-        <div data-reveal class="ledger-card p-5 sm:p-6 lg:col-span-5 flex flex-col">
+        <div data-reveal class="ledger-card p-5 sm:p-6 lg:col-span-6 xl:col-span-5 flex flex-col">
             <div class="flex items-center justify-between gap-2 mb-4">
                 <div>
                     <h2 class="text-sm sm:text-base font-bold text-[#0F172A]">Prioritas Penagihan</h2>
@@ -293,10 +293,10 @@
 
             <div class="space-y-3 flex-1">
                 @forelse ($data['top_arrears'] as $item)
-                    <div class="rounded-xl border border-[#E2ECE7] bg-[#F8FBF9] p-3.5 flex items-center justify-between gap-3">
+                    <div class="rounded-xl border border-[#E2ECE7] bg-[#F8FBF9] p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
                         <div class="min-w-0">
                             <div class="flex items-center gap-2">
-                                <span class="inline-flex rounded-md bg-[#059669] px-2 py-0.5 font-numeric text-[11px] font-bold text-white">
+                                <span class="inline-flex shrink-0 rounded-md bg-[#059669] px-2 py-0.5 font-numeric text-[11px] font-bold text-white">
                                     {{ $item['resident']->unit_code }}
                                 </span>
                                 <span class="truncate text-sm font-bold text-[#0F172A]">{{ $item['resident']->name }}</span>
@@ -309,7 +309,7 @@
                                 @endforeach
                             </div>
                         </div>
-                        <div class="text-right shrink-0">
+                        <div class="flex sm:flex-col items-center sm:items-end justify-between gap-2 pt-2 sm:pt-0 border-t sm:border-t-0 border-[#E2ECE7] shrink-0">
                             <p class="font-numeric text-sm font-bold text-[#EA580C]">{{ $billing->formatRupiah($item['total_arrears']) }}</p>
                             <button
                                 type="button"
@@ -318,9 +318,9 @@
                                 data-start-month="{{ $item['next_payable_month'] }}"
                                 data-fee="{{ $item['resident']->monthly_fee }}"
                                 data-months-count="{{ min(12, $item['unpaid_count']) }}"
-                                class="mt-1.5 inline-flex items-center gap-1 rounded-lg bg-[#059669] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#047857] cursor-pointer"
+                                class="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-[#059669] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#047857] cursor-pointer"
                             >
-                                <i data-lucide="zap" class="h-3 w-3 text-[#D1FAE5]" aria-hidden="true"></i>
+                                <i data-lucide="zap" class="h-3.5 w-3.5 text-[#D1FAE5]" aria-hidden="true"></i>
                                 <span>Bayar</span>
                             </button>
                         </div>

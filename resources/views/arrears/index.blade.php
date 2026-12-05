@@ -14,7 +14,7 @@
             </p>
         </div>
 
-        <a href="{{ route('residents.index') }}" class="link-pill link-pill--emerald self-start sm:self-auto !py-2.5 !px-4 !text-xs sm:!text-sm">
+        <a href="{{ route('residents.index') }}" class="link-pill link-pill--emerald w-full sm:w-auto justify-center !py-2.5 !px-4 !text-xs sm:!text-sm">
             <i data-lucide="calendar-check-2" aria-hidden="true"></i>
             <span>Atur Pembayaran Terakhir</span>
             <i data-lucide="arrow-right" aria-hidden="true"></i>
@@ -22,8 +22,8 @@
     </div>
 
     {{-- Arrears KPI Row --}}
-    <div class="mb-5 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <div data-reveal class="col-span-2 lg:col-span-1 ledger-card ledger-card--interactive p-4 border-[#FED7AA] bg-gradient-to-br from-white to-[#FFF7ED]">
+    <div class="mb-5 grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        <div data-reveal class="ledger-card ledger-card--interactive p-4 border-[#FED7AA] bg-gradient-to-br from-white to-[#FFF7ED]">
             <p class="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-[#C2410C]">Total Nominal Tunggakan</p>
             <p data-countup="{{ $stats['total_arrears'] }}" class="kpi-amount mt-1.5 font-bold text-[#EA580C]">{{ $billing->formatRupiah($stats['total_arrears']) }}</p>
             <p class="mt-1 text-xs text-[#52606D]">Akumulasi {{ $stats['total_unpaid_months'] }} bulan belum lunas</p>
@@ -38,7 +38,7 @@
             <p class="kpi-amount mt-1.5 font-bold text-[#059669]">{{ $stats['paid_up_units'] }} <span class="text-xs sm:text-sm font-sans font-medium text-[#52606D]">unit</span></p>
             <p class="mt-1 text-xs text-[#52606D]">Lunas s/d {{ $billing->formatMonthShort($billing->currentMonth()) }}</p>
         </div>
-        <div data-reveal class="col-span-2 lg:col-span-1 ledger-card ledger-card--interactive p-4 bg-[#ECFDF5] border-[#A7F3D0]">
+        <div data-reveal class="ledger-card ledger-card--interactive p-4 bg-[#ECFDF5] border-[#A7F3D0]">
             <p class="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-[#047857]">Status Otomatis</p>
             <p class="mt-1.5 text-sm font-bold text-[#047857]">Berjalan setiap ganti bulan</p>
             <p class="mt-1 text-xs text-[#334155]">Tahun lama diringkas per tahun agar tabel tetap ringkas.</p>
@@ -129,9 +129,9 @@
                                     {{ $item['effective_last_paid_label'] }}
                                 </span>
                             </td>
-                            <td data-label="Periode Belum Lunas">
+                            <td data-label="Periode Belum Lunas" class="mobile-cell-stack">
                                 @if (count($item['compact_arrears_badges']) > 0)
-                                    <div class="flex flex-wrap justify-end sm:justify-start gap-1">
+                                    <div class="flex flex-wrap justify-start gap-1">
                                         @foreach ($item['compact_arrears_badges'] as $badge)
                                             <span class="rounded-md px-2 py-0.5 font-numeric text-[11px] font-bold {{ strlen($badge) === 4 ? 'bg-[#FEE2E2] text-[#B91C1C] border border-[#FECACA]' : ($item['unpaid_count'] >= 2 ? 'bg-[#FFEDD5] text-[#C2410C]' : 'bg-[#FEF3C7] text-[#B45309]') }}">
                                                 {{ $badge }}
@@ -139,7 +139,7 @@
                                         @endforeach
                                     </div>
                                 @else
-                                    <span class="inline-flex items-center gap-1 rounded-full bg-[#D1FAE5] px-2.5 py-0.5 text-xs font-bold text-[#047857]">
+                                    <span class="inline-flex items-center gap-1 rounded-full bg-[#D1FAE5] px-2.5 py-0.5 text-xs font-bold text-[#047857] w-fit">
                                         <i data-lucide="check" class="h-3 w-3" aria-hidden="true"></i>
                                         Lunas
                                     </span>
@@ -153,42 +153,44 @@
                                     <p class="text-[11px] text-[#64748B]">{{ $item['unpaid_count'] }} bulan</p>
                                 @endif
                             </td>
-                            <td data-label="Tindakan Cepat" class="text-right whitespace-nowrap">
-                                @if ($item['unpaid_count'] > 0)
-                                    <button
-                                        type="button"
-                                        data-copy-wa="{{ $waText }}"
-                                        class="inline-flex items-center gap-1 rounded-lg border border-[#CBD8D2] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#334155] hover:bg-[#F1F5F9] cursor-pointer"
-                                        title="Salin pesan pengingat WhatsApp"
-                                    >
-                                        <i data-lucide="message-square-text" class="h-3.5 w-3.5 text-[#059669]" aria-hidden="true"></i>
-                                        <span>Salin WA</span>
-                                    </button>
-                                    <button
-                                        type="button"
-                                        data-open-dialog="modal-payment"
-                                        data-resident-id="{{ $item['resident']->id }}"
-                                        data-start-month="{{ $item['next_payable_month'] }}"
-                                        data-fee="{{ $item['resident']->monthly_fee }}"
-                                        data-months-count="{{ min(12, $item['unpaid_count']) }}"
-                                        class="ml-1 inline-flex items-center gap-1 rounded-lg bg-[#059669] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#047857] cursor-pointer"
-                                    >
-                                        <i data-lucide="zap" class="h-3.5 w-3.5 text-[#D1FAE5]" aria-hidden="true"></i>
-                                        <span>Catat Bayar</span>
-                                    </button>
-                                @else
-                                    <button
-                                        type="button"
-                                        data-open-dialog="modal-payment"
-                                        data-resident-id="{{ $item['resident']->id }}"
-                                        data-start-month="{{ $item['next_payable_month'] }}"
-                                        data-fee="{{ $item['resident']->monthly_fee }}"
-                                        data-months-count="1"
-                                        class="link-pill link-pill--emerald cursor-pointer"
-                                    >
-                                        <span>Bayar Di Muka</span>
-                                    </button>
-                                @endif
+                            <td data-label="Tindakan Cepat" class="mobile-cell-stack text-right">
+                                <div class="flex flex-wrap lg:flex-nowrap items-center justify-end gap-1.5">
+                                    @if ($item['unpaid_count'] > 0)
+                                        <button
+                                            type="button"
+                                            data-copy-wa="{{ $waText }}"
+                                            class="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-[#CBD8D2] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#334155] hover:bg-[#F1F5F9] cursor-pointer"
+                                            title="Salin pesan pengingat WhatsApp"
+                                        >
+                                            <i data-lucide="message-square-text" class="h-3.5 w-3.5 text-[#059669]" aria-hidden="true"></i>
+                                            <span>Salin WA</span>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            data-open-dialog="modal-payment"
+                                            data-resident-id="{{ $item['resident']->id }}"
+                                            data-start-month="{{ $item['next_payable_month'] }}"
+                                            data-fee="{{ $item['resident']->monthly_fee }}"
+                                            data-months-count="{{ min(12, $item['unpaid_count']) }}"
+                                            class="inline-flex min-h-[38px] items-center gap-1 rounded-lg bg-[#059669] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#047857] cursor-pointer"
+                                        >
+                                            <i data-lucide="zap" class="h-3.5 w-3.5 text-[#D1FAE5]" aria-hidden="true"></i>
+                                            <span>Catat Bayar</span>
+                                        </button>
+                                    @else
+                                        <button
+                                            type="button"
+                                            data-open-dialog="modal-payment"
+                                            data-resident-id="{{ $item['resident']->id }}"
+                                            data-start-month="{{ $item['next_payable_month'] }}"
+                                            data-fee="{{ $item['resident']->monthly_fee }}"
+                                            data-months-count="1"
+                                            class="link-pill link-pill--emerald cursor-pointer"
+                                        >
+                                            <span>Bayar Di Muka</span>
+                                        </button>
+                                    @endif
+                                </div>
                             </td>
                         </tr>
                     @empty

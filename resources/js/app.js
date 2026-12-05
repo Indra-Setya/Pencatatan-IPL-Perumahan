@@ -709,8 +709,8 @@ function initCharts() {
                             hoverBackgroundColor: '#059669',
                             borderRadius: isMobile ? 6 : 8,
                             borderSkipped: false,
-                            barPercentage: 0.8,
-                            categoryPercentage: isMobile ? 0.78 : 0.7,
+                            barPercentage: 0.74,
+                            categoryPercentage: isMobile ? 0.78 : 0.64,
                         },
                         {
                             label: 'Pengeluaran Kas',
@@ -719,8 +719,8 @@ function initCharts() {
                             hoverBackgroundColor: '#EA580C',
                             borderRadius: isMobile ? 6 : 8,
                             borderSkipped: false,
-                            barPercentage: 0.8,
-                            categoryPercentage: isMobile ? 0.78 : 0.7,
+                            barPercentage: 0.74,
+                            categoryPercentage: isMobile ? 0.78 : 0.64,
                         },
                     ],
                 },
@@ -790,7 +790,7 @@ function initCharts() {
             new Chart(canvas, {
                 type: 'doughnut',
                 data: {
-                    labels: items.map((i) => i.name),
+                    labels: items.map((i) => (isMobile && i.name.length > 15 ? `${i.name.slice(0, 14)}…` : i.name)),
                     datasets: [
                         {
                             data: items.map((i) => i.total),
@@ -807,7 +807,8 @@ function initCharts() {
                     animation: prefersReducedMotion
                         ? false
                         : { animateRotate: true, animateScale: true, duration: 1050, easing: 'easeOutBack' },
-                    cutout: '58%',
+                    cutout: '50%',
+                    layout: { padding: 8 },
                     plugins: {
                         legend: { display: false },
                         tooltip: {
@@ -823,10 +824,12 @@ function initCharts() {
                         },
                         datalabels: {
                             color: '#FFFFFF',
+                            anchor: 'center',
+                            align: 'center',
                             font: { family: "'JetBrains Mono', monospace", size: 10, weight: '700' },
                             formatter: (val) => {
                                 const pct = total > 0 ? (val / total) * 100 : 0;
-                                return pct < 9 ? '' : formatCompactRupiah(val);
+                                return pct < 11 ? '' : formatCompactRupiah(val);
                             },
                         },
                     },
@@ -872,7 +875,7 @@ function initCharts() {
                                   easing: 'easeOutQuart',
                               },
                           },
-                    layout: { padding: { top: 32, right: 24, left: 10, bottom: 0 } },
+                    layout: { padding: { top: 32, right: isMobile ? 16 : 28, left: isMobile ? 6 : 12, bottom: 0 } },
                     plugins: {
                         legend: { display: false },
                         tooltip: {
@@ -887,6 +890,7 @@ function initCharts() {
                             anchor: 'end',
                             align: 'top',
                             offset: 6,
+                            clamp: true,
                             backgroundColor: 'rgba(255,255,255,0.96)',
                             borderColor: '#CBE7DA',
                             borderWidth: 1,
@@ -998,7 +1002,7 @@ function initCharts() {
             new Chart(canvas, {
                 type: 'bar',
                 data: {
-                    labels: items.map((i) => i.name),
+                    labels: items.map((i) => (isMobile && i.name.length > 15 ? `${i.name.slice(0, 14)}…` : i.name)),
                     datasets: [
                         {
                             label: 'Total Pengeluaran',

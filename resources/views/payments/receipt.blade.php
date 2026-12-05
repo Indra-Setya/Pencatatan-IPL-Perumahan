@@ -24,32 +24,32 @@
 
     <div class="mx-auto max-w-2xl">
         {{-- Action Bar (Hidden on Print) --}}
-        <div class="no-print mb-5 flex flex-wrap items-center justify-between gap-2.5">
+        <div class="no-print mb-5 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
             <a
                 href="{{ route('payments.index') }}"
-                class="inline-flex items-center gap-1.5 rounded-xl border border-[#CBD8D2] bg-white px-3.5 py-2 text-xs sm:text-sm font-semibold text-[#334155] shadow-2xs hover:bg-[#F1F5F9]"
+                class="inline-flex min-h-[42px] items-center justify-center sm:justify-start gap-1.5 rounded-xl border border-[#CBD8D2] bg-white px-3.5 py-2 text-xs sm:text-sm font-semibold text-[#334155] shadow-2xs hover:bg-[#F1F5F9]"
             >
                 <i data-lucide="arrow-left" class="h-4 w-4" aria-hidden="true"></i>
                 <span>Kembali ke Pembayaran</span>
             </a>
 
-            <div class="flex flex-wrap items-center gap-2">
+            <div class="grid grid-cols-2 sm:flex items-center gap-2">
                 <button
                     type="button"
                     data-copy-wa="{{ $waReceiptText }}"
                     data-copy-toast="Teks kwitansi WA berhasil disalin!"
-                    class="inline-flex items-center gap-1.5 rounded-xl border border-[#A7F3D0] bg-[#ECFDF5] px-3.5 py-2 text-xs sm:text-sm font-semibold text-[#047857] hover:bg-[#D1FAE5] cursor-pointer"
+                    class="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-[#A7F3D0] bg-[#ECFDF5] px-3.5 py-2 text-xs sm:text-sm font-semibold text-[#047857] hover:bg-[#D1FAE5] cursor-pointer"
                 >
                     <i data-lucide="copy" class="h-4 w-4" aria-hidden="true"></i>
-                    <span>Salin Teks WA</span>
+                    <span>Salin WA</span>
                 </button>
                 <button
                     type="button"
                     data-print-page
-                    class="inline-flex items-center gap-1.5 rounded-xl bg-[#059669] px-4 py-2 text-xs sm:text-sm font-semibold text-white shadow-sm hover:bg-[#047857] cursor-pointer"
+                    class="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-[#059669] px-4 py-2 text-xs sm:text-sm font-semibold text-white shadow-sm hover:bg-[#047857] cursor-pointer"
                 >
                     <i data-lucide="printer" class="h-4 w-4 text-[#D1FAE5]" aria-hidden="true"></i>
-                    <span>Cetak / Simpan PDF</span>
+                    <span>Cetak / PDF</span>
                 </button>
             </div>
         </div>

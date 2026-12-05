@@ -25,14 +25,14 @@
 
     {{-- Top Navigation Shell (Bright Editorial Cluster Treasury Header) --}}
     <header class="app-header no-print sticky top-0 z-30 border-b border-[#DCE9E2]/90 bg-[#F7FAF9]/92 backdrop-blur-md">
-        <div class="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
-            <a href="{{ route('dashboard') }}" class="flex items-center gap-2.5 sm:gap-3 group focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#10B981] rounded-xl">
-                <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#059669] to-[#10B981] text-white shadow-sm shadow-[#10B981]/30 transition-transform duration-150 group-hover:scale-[1.03]">
-                    <i data-lucide="landmark" class="h-5 w-5" aria-hidden="true"></i>
+        <div class="mx-auto flex w-full max-w-[1760px] items-center justify-between gap-2 sm:gap-4 px-3 py-2.5 sm:px-6 sm:py-3 lg:px-8 2xl:px-10">
+            <a href="{{ route('dashboard') }}" class="flex min-w-0 sm:shrink-0 items-center gap-2 sm:gap-3 group focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#10B981] rounded-xl">
+                <div class="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#059669] to-[#10B981] text-white shadow-sm shadow-[#10B981]/30 transition-transform duration-150 group-hover:scale-[1.03]">
+                    <i data-lucide="landmark" class="h-4.5 w-4.5 sm:h-5 sm:w-5" aria-hidden="true"></i>
                 </div>
-                <div class="leading-tight">
-                    <span class="block font-['Fraunces',serif] text-lg font-bold tracking-tight text-[#047857]">LokaIPL</span>
-                    <span class="block text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.11em] text-[#52606D] max-w-[140px] sm:max-w-[200px] truncate">{{ $quickClusterSetting->cluster_name ?? 'Admin Kas & Iuran IPL' }}</span>
+                <div class="min-w-0 leading-tight">
+                    <span class="block whitespace-nowrap font-['Fraunces',serif] text-base sm:text-lg font-bold tracking-tight text-[#047857]">LokaIPL</span>
+                    <span class="block text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.09em] text-[#52606D] max-w-[115px] min-[400px]:max-w-[155px] sm:max-w-[200px] lg:max-w-[150px] xl:max-w-none truncate">{{ $quickClusterSetting->cluster_name ?? 'Admin Kas & Iuran IPL' }}</span>
                 </div>
             </a>
 
@@ -41,21 +41,21 @@
                     ['route' => 'dashboard', 'match' => 'dashboard', 'label' => 'Ringkasan', 'mobile_label' => 'Beranda', 'icon' => 'layout-grid', 'badge' => null],
                     ['route' => 'payments.index', 'match' => 'payments.*', 'label' => 'Pembayaran', 'mobile_label' => 'Bayar', 'icon' => 'wallet', 'badge' => null],
                     ['route' => 'expenses.index', 'match' => 'expenses.*', 'label' => 'Pengeluaran', 'mobile_label' => 'Keluar', 'icon' => 'receipt-text', 'badge' => null],
-                    ['route' => 'arrears.index', 'match' => 'arrears.*', 'label' => 'Tunggakan', 'mobile_label' => 'Tunggakan', 'icon' => 'alert-circle', 'badge' => $quickArrearsBadgeCount ?? 0],
+                    ['route' => 'arrears.index', 'match' => 'arrears.*', 'label' => 'Tunggakan', 'mobile_label' => 'Tagihan', 'icon' => 'alert-circle', 'badge' => $quickArrearsBadgeCount ?? 0],
                     ['route' => 'residents.index', 'match' => 'residents.*', 'label' => 'Warga', 'mobile_label' => 'Warga', 'icon' => 'users', 'badge' => null],
-                    ['route' => 'reports.index', 'match' => 'reports.*', 'label' => 'Laporan', 'mobile_label' => 'Grafik', 'icon' => 'bar-chart-3', 'badge' => null],
+                    ['route' => 'reports.index', 'match' => 'reports.*', 'label' => 'Laporan', 'mobile_label' => 'Laporan', 'icon' => 'bar-chart-3', 'badge' => null],
                 ];
             @endphp
 
-            <nav aria-label="Navigasi utama" class="hidden lg:flex items-center gap-1 rounded-full border border-[#DCE9E2] bg-white p-1 shadow-xs">
+            <nav aria-label="Navigasi utama" class="hidden lg:flex items-center gap-0.5 xl:gap-1 rounded-full border border-[#DCE9E2] bg-white p-1 shadow-xs">
                 @foreach ($navItems as $item)
                     @php $active = request()->routeIs($item['match']); @endphp
                     <a
                         href="{{ route($item['route']) }}"
                         @if ($active) aria-current="page" @endif
-                        class="desktop-nav-link inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-semibold {{ $active ? 'bg-[#059669] text-white shadow-xs shadow-[#059669]/30' : 'text-[#475569] hover:bg-[#ECFDF5] hover:text-[#047857]' }}"
+                        class="desktop-nav-link whitespace-nowrap inline-flex items-center gap-1.5 rounded-full px-2.5 xl:px-3 py-1.5 text-xs xl:text-[13px] font-semibold {{ $active ? 'bg-[#059669] text-white shadow-xs shadow-[#059669]/30' : 'text-[#475569] hover:bg-[#ECFDF5] hover:text-[#047857]' }}"
                     >
-                        <i data-lucide="{{ $item['icon'] }}" class="h-3.5 w-3.5" aria-hidden="true"></i>
+                        <i data-lucide="{{ $item['icon'] }}" class="h-3.5 w-3.5 shrink-0" aria-hidden="true"></i>
                         <span>{{ $item['label'] }}</span>
                         @if (($item['badge'] ?? 0) > 0)
                             <span class="ml-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 font-numeric text-[11px] font-bold {{ $active ? 'bg-[#F97316] text-white' : 'bg-[#FFEDD5] text-[#C2410C]' }}">
@@ -66,30 +66,32 @@
                 @endforeach
             </nav>
 
-            <div class="flex items-center gap-1.5 sm:gap-2">
+            <div class="flex shrink-0 items-center gap-1.5 sm:gap-2">
                 <button
                     type="button"
                     data-open-dialog="modal-expense"
-                    class="inline-flex items-center gap-1.5 rounded-xl border border-[#FED7AA] bg-[#FFF7ED] px-2.5 sm:px-3.5 py-2 text-xs sm:text-sm font-semibold text-[#C2410C] shadow-2xs hover:border-[#FB923C] hover:bg-[#FFEDD5] cursor-pointer"
+                    title="Catat Pengeluaran Kas"
+                    class="hidden sm:inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#FED7AA] bg-[#FFF7ED] px-2.5 xl:px-3.5 py-2 text-xs xl:text-sm font-semibold text-[#C2410C] shadow-2xs hover:border-[#FB923C] hover:bg-[#FFEDD5] cursor-pointer"
                     aria-label="Catat Pengeluaran"
                 >
-                    <i data-lucide="minus-circle" class="h-4 w-4" aria-hidden="true"></i>
-                    <span class="hidden sm:inline">Pengeluaran</span>
+                    <i data-lucide="minus-circle" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
+                    <span class="sm:inline lg:hidden xl:inline">Pengeluaran</span>
                 </button>
                 <button
                     type="button"
                     data-open-dialog="modal-payment"
-                    class="inline-flex items-center gap-1.5 rounded-xl bg-[#059669] px-3 sm:px-3.5 py-2 text-xs sm:text-sm font-semibold text-white shadow-sm shadow-[#059669]/25 hover:bg-[#047857] cursor-pointer"
+                    class="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#059669] px-2.5 sm:px-3.5 lg:px-3 xl:px-3.5 py-2 text-xs xl:text-sm font-semibold text-white shadow-sm shadow-[#059669]/25 hover:bg-[#047857] cursor-pointer whitespace-nowrap"
                 >
-                    <i data-lucide="plus-circle" class="h-4 w-4 text-[#D1FAE5]" aria-hidden="true"></i>
-                    <span>Catat Bayar</span>
+                    <i data-lucide="plus-circle" class="h-4 w-4 shrink-0 text-[#D1FAE5]" aria-hidden="true"></i>
+                    <span class="sm:hidden lg:inline xl:hidden">Bayar</span>
+                    <span class="hidden sm:inline lg:hidden xl:inline">Catat Bayar</span>
                 </button>
                 <button
                     type="button"
                     data-open-dialog="modal-cluster-settings"
                     title="Pengaturan Cluster & Saldo Awal Kas"
                     aria-label="Pengaturan Cluster dan Saldo Awal Kas"
-                    class="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#DCE9E2] bg-white text-[#52606D] shadow-2xs hover:border-[#10B981] hover:text-[#047857] cursor-pointer"
+                    class="inline-flex h-9.5 w-9.5 items-center justify-center rounded-xl border border-[#DCE9E2] bg-white text-[#52606D] shadow-2xs hover:border-[#10B981] hover:text-[#047857] cursor-pointer"
                 >
                     <i data-lucide="settings-2" class="h-4 w-4" aria-hidden="true"></i>
                 </button>
@@ -100,7 +102,7 @@
                             type="submit"
                             title="Kunci & Keluar"
                             aria-label="Kunci dan keluar dari aplikasi"
-                            class="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#DCE9E2] bg-white text-[#52606D] shadow-2xs hover:border-[#10B981] hover:text-[#047857] cursor-pointer"
+                            class="inline-flex h-9.5 w-9.5 items-center justify-center rounded-xl border border-[#DCE9E2] bg-white text-[#52606D] shadow-2xs hover:border-[#10B981] hover:text-[#047857] cursor-pointer"
                         >
                             <i data-lucide="log-out" class="h-4 w-4" aria-hidden="true"></i>
                         </button>
@@ -110,7 +112,7 @@
         </div>
     </header>
 
-    <main class="page-content mx-auto max-w-7xl px-3.5 pt-5 pb-24 sm:px-6 sm:pt-7 lg:px-8 lg:pt-8 lg:pb-10">
+    <main class="page-content mx-auto w-full max-w-[1760px] px-3.5 pt-4 pb-28 sm:px-6 sm:pt-7 lg:px-8 lg:pt-8 lg:pb-10 2xl:px-10">
         @if (session('success'))
             <div role="status" aria-live="polite" class="no-print mb-5 flex items-start gap-3 rounded-2xl border border-[#A7F3D0] bg-[#ECFDF5] px-4 py-3.5 text-sm text-[#047857]">
                 <i data-lucide="check-circle-2" class="mt-0.5 h-5 w-5 shrink-0 text-[#059669]" aria-hidden="true"></i>
@@ -143,7 +145,7 @@
     </main>
 
     <footer class="no-print hidden lg:block mt-10 border-t border-[#DCE9E2]/80 py-6 text-center text-xs text-[#64748B]">
-        <div class="mx-auto max-w-7xl px-6 flex items-center justify-between gap-2">
+        <div class="mx-auto flex w-full max-w-[1760px] items-center justify-between gap-2 px-6 lg:px-8 2xl:px-10">
             <span><strong>LokaIPL</strong> · Sistem Administrasi &amp; Kas Iuran Pengelolaan Lingkungan</span>
             <span class="font-numeric">Periode aktif: {{ $quickBilling->formatMonthLong($quickBilling->currentMonth()) }}</span>
         </div>
@@ -290,11 +292,11 @@
                 <input type="text" id="pay-notes" name="notes" placeholder="Misal: Transfer BCA a.n..." class="field-input">
             </div>
 
-            <div class="flex items-center justify-end gap-2.5 border-t border-[#E2ECE7] pt-4">
-                <button type="button" data-close-dialog class="rounded-xl border border-[#CBD8D2] bg-white px-4 py-2.5 text-sm font-semibold text-[#475569] hover:bg-[#F1F5F9] cursor-pointer">
+            <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 border-t border-[#E2ECE7] pt-4">
+                <button type="button" data-close-dialog class="w-full sm:w-auto rounded-xl border border-[#CBD8D2] bg-white px-4 py-2.5 min-h-[44px] text-sm font-semibold text-[#475569] hover:bg-[#F1F5F9] cursor-pointer">
                     Batal
                 </button>
-                <button type="submit" id="pay-submit-btn" class="rounded-xl bg-[#059669] px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#047857] cursor-pointer">
+                <button type="submit" id="pay-submit-btn" class="w-full sm:w-auto rounded-xl bg-[#059669] px-5 py-2.5 min-h-[44px] text-sm font-semibold text-white shadow-sm hover:bg-[#047857] cursor-pointer">
                     Simpan Pembayaran
                 </button>
             </div>
@@ -356,7 +358,7 @@
 
             <fieldset>
                 <legend class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#475569]">Sumber Dana / Metode</legend>
-                <div class="grid grid-cols-3 gap-2">
+                <div class="grid grid-cols-1 min-[380px]:grid-cols-3 gap-2">
                     @foreach (['Kas Tunai', 'Transfer Bank', 'QRIS'] as $idx => $method)
                         <div class="radio-pill">
                             <input type="radio" id="exp-method-{{ $idx }}" name="payment_method" value="{{ $method }}" @checked($idx === 0)>
@@ -377,11 +379,11 @@
                 </div>
             </div>
 
-            <div class="flex items-center justify-end gap-2.5 border-t border-[#E2ECE7] pt-4">
-                <button type="button" data-close-dialog class="rounded-xl border border-[#CBD8D2] bg-white px-4 py-2.5 text-sm font-semibold text-[#475569] hover:bg-[#F1F5F9] cursor-pointer">
+            <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 border-t border-[#E2ECE7] pt-4">
+                <button type="button" data-close-dialog class="w-full sm:w-auto rounded-xl border border-[#CBD8D2] bg-white px-4 py-2.5 min-h-[44px] text-sm font-semibold text-[#475569] hover:bg-[#F1F5F9] cursor-pointer">
                     Batal
                 </button>
-                <button type="submit" class="rounded-xl bg-[#EA580C] px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#C2410C] cursor-pointer">
+                <button type="submit" class="w-full sm:w-auto rounded-xl bg-[#EA580C] px-5 py-2.5 min-h-[44px] text-sm font-semibold text-white shadow-sm hover:bg-[#C2410C] cursor-pointer">
                     Simpan Pengeluaran
                 </button>
             </div>
@@ -404,20 +406,20 @@
                 </div>
             </div>
 
-            <form id="form-confirm-delete" action="" method="POST" class="mt-6 flex items-center justify-end gap-2.5">
+            <form id="form-confirm-delete" action="" method="POST" class="mt-6 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5">
                 @csrf
                 @method('DELETE')
                 <button
                     type="button"
                     data-close-dialog
                     autofocus
-                    class="rounded-xl border border-[#CBD8D2] bg-white px-4 py-2.5 text-sm font-semibold text-[#334155] hover:bg-[#F1F5F9] cursor-pointer"
+                    class="w-full sm:w-auto rounded-xl border border-[#CBD8D2] bg-white px-4 py-2.5 min-h-[44px] text-sm font-semibold text-[#334155] hover:bg-[#F1F5F9] cursor-pointer"
                 >
                     Batal
                 </button>
                 <button
                     type="submit"
-                    class="inline-flex items-center gap-1.5 rounded-xl bg-[#DC2626] px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#B91C1C] cursor-pointer"
+                    class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#DC2626] px-4 py-2.5 min-h-[44px] text-sm font-semibold text-white shadow-sm hover:bg-[#B91C1C] cursor-pointer"
                 >
                     <i data-lucide="trash-2" class="h-4 w-4" aria-hidden="true"></i>
                     <span>Ya, Hapus</span>
@@ -514,11 +516,11 @@
                 </div>
             </div>
 
-            <div class="flex items-center justify-end gap-2.5 border-t border-[#E2ECE7] pt-4">
-                <button type="button" data-close-dialog class="rounded-xl border border-[#CBD8D2] bg-white px-4 py-2.5 text-sm font-semibold text-[#475569] hover:bg-[#F1F5F9] cursor-pointer">
+            <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 border-t border-[#E2ECE7] pt-4">
+                <button type="button" data-close-dialog class="w-full sm:w-auto rounded-xl border border-[#CBD8D2] bg-white px-4 py-2.5 min-h-[44px] text-sm font-semibold text-[#475569] hover:bg-[#F1F5F9] cursor-pointer">
                     Batal
                 </button>
-                <button type="submit" class="rounded-xl bg-[#059669] px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#047857] cursor-pointer">
+                <button type="submit" class="w-full sm:w-auto rounded-xl bg-[#059669] px-5 py-2.5 min-h-[44px] text-sm font-semibold text-white shadow-sm hover:bg-[#047857] cursor-pointer">
                     Simpan Pengaturan
                 </button>
             </div>

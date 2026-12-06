@@ -207,6 +207,29 @@
                         <td class="px-3 py-2.5 text-right font-numeric text-[#C2410C]">{{ $billing->formatRupiah($official['expense_total']) }}</td>
                     </tr>
 
+                    @if ($official['internal_transfers']->count() > 0)
+                        <tr class="bg-[#F0F9FF]">
+                            <th scope="row" class="px-3 py-2 font-numeric font-bold text-[#0369A1]">C.3</th>
+                            <td colspan="2" class="px-3 py-2 font-bold uppercase tracking-wide text-[#0369A1]">
+                                Mutasi Internal Antar Kas Tunai &amp; Bank (Tidak Mengubah Total Kas)
+                            </td>
+                        </tr>
+                        @foreach ($official['internal_transfers'] as $trf)
+                            <tr>
+                                <td class="px-3 py-1.5 font-numeric text-xs text-[#64748B]">{{ $trf->transferred_at->format('d/m') }}</td>
+                                <td class="px-3 py-1.5 text-[#334155]">
+                                    {{ $trf->directionLabel() }}
+                                    @if ($trf->notes)
+                                        <span class="text-xs text-[#64748B]">— {{ $trf->notes }}</span>
+                                    @endif
+                                </td>
+                                <td class="px-3 py-1.5 text-right font-numeric font-semibold text-[#0369A1]">
+                                    ⇄ {{ $billing->formatRupiah($trf->amount) }}
+                                </td>
+                            </tr>
+                        @endforeach
+                    @endif
+
                     {{-- SECTION D: SALDO AKHIR BULAN INI --}}
                     <tr class="bg-[#F8FBF9]">
                         <th scope="row" class="px-3 py-2.5 font-numeric font-bold text-[#047857]">D</th>

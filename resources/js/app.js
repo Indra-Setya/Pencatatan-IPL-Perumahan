@@ -20,6 +20,7 @@ import {
     AlertTriangle,
     ArrowDownLeft,
     ArrowLeft,
+    ArrowLeftRight,
     ArrowRight,
     ArrowUpRight,
     Banknote,
@@ -82,6 +83,7 @@ const appIcons = {
     AlertTriangle,
     ArrowDownLeft,
     ArrowLeft,
+    ArrowLeftRight,
     ArrowRight,
     ArrowUpRight,
     Banknote,
@@ -790,6 +792,7 @@ function populateEditResidentModal(trigger) {
         }
     };
     setVal('edit-res-unit', 'data-unit');
+    setVal('edit-res-payment-code', 'data-payment-code');
     setVal('edit-res-block', 'data-block');
     setVal('edit-res-name', 'data-name');
     setVal('edit-res-phone', 'data-phone');
@@ -2050,16 +2053,20 @@ function initSearchableSelects() {
             .filter((opt) => opt.value !== '')
             .map((opt) => {
                 const unit = opt.getAttribute('data-unit') || '';
+                const paymentCode = opt.getAttribute('data-payment-code') || '';
                 const block = opt.getAttribute('data-block') || '';
                 const name = opt.getAttribute('data-name') || opt.textContent.trim();
                 const fee = Number(opt.getAttribute('data-fee') || 0);
                 const unpaidCount = Number(opt.getAttribute('data-unpaid-count') || 0);
-                const display = unit ? `${unit} · ${name}` : name;
-                const searchKey = `${unit} ${unit.replace(/-/g, ' ')} ${block} ${name}`.toLowerCase();
+                const codeTag = paymentCode ? ` [#${paymentCode}]` : '';
+                const display = unit ? `${unit}${codeTag} · ${name}` : name;
+                const unpaddedCode = paymentCode.replace(/^0+/, '');
+                const searchKey = `${unit} ${unit.replace(/-/g, ' ')} ${paymentCode} #${paymentCode} ${unpaddedCode} ${block} ${name}`.toLowerCase();
 
                 return {
                     value: opt.value,
                     unit,
+                    paymentCode,
                     block,
                     name,
                     fee,
@@ -2088,7 +2095,7 @@ function initSearchableSelects() {
                 aria-controls="${listboxId}"
                 aria-autocomplete="list"
                 autocomplete="off"
-                placeholder="Ketik no. rumah (misal B7-17) atau nama warga..."
+                placeholder="Ketik no. rumah (B1-11), kode bayar (010), atau nama warga..."
                 class="field-input combobox-input"
             >
             <div class="combobox-actions">
@@ -2147,10 +2154,15 @@ function initSearchableSelects() {
 
                 const esc = (s) => String(s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 
+                const codeBadge = item.paymentCode
+                    ? `<span class="inline-flex shrink-0 rounded-md border border-[#BAE6FD] bg-[#F0F9FF] px-1.5 py-0.5 font-numeric text-[10px] font-bold text-[#0369A1]">#${esc(item.paymentCode)}</span>`
+                    : '';
+
                 btn.innerHTML = `
                     <div class="min-w-0 flex-1">
                         <div class="flex items-center gap-1.5">
                             <span class="inline-flex shrink-0 rounded-md bg-[#059669] px-1.5 py-0.5 font-numeric text-[10px] font-bold text-white">${esc(item.unit)}</span>
+                            ${codeBadge}
                             <span class="truncate text-xs font-bold text-[#0F172A]">${esc(item.name)}</span>
                         </div>
                         <p class="mt-0.5 text-[11px] text-[#64748B]">${esc(item.block)} · <span class="font-numeric">${formatRupiah(item.fee)}/bln</span></p>

@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\ClusterSetting;
 use App\Models\Expense;
 use App\Models\ExpenseCategory;
+use App\Models\InternalTransfer;
 use App\Models\IplPayment;
 use App\Models\Resident;
 use Carbon\Carbon;
@@ -517,6 +518,24 @@ class IplBillingService
         return $prefix.str_pad((string) $nextSeq, 4, '0', STR_PAD_LEFT);
     }
 
+    public function generateInternalTransferReference(string $transferredAt): string
+    {
+        $ymClean = Carbon::parse($transferredAt)->format('Ym');
+        $prefix = "TRF-{$ymClean}-";
+        $latest = InternalTransfer::query()
+            ->where('reference_number', 'like', "{$prefix}%")
+            ->orderByDesc('reference_number')
+            ->value('reference_number');
+
+        $nextSeq = 1;
+
+        if (is_string($latest)) {
+            $nextSeq = ((int) substr($latest, strlen($prefix))) + 1;
+        }
+
+        return $prefix.str_pad((string) $nextSeq, 4, '0', STR_PAD_LEFT);
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -543,8 +562,12 @@ class IplBillingService
         $cashExpenseAll = (int) Expense::query()->whereIn('payment_method', self::CASH_METHODS)->sum('amount');
         $bankExpenseAll = $totalExpenseAll - $cashExpenseAll;
 
-        $currentCashBalance = $openingCash + $cashIncomeAll - $cashExpenseAll;
-        $currentBankBalance = $openingBank + $bankIncomeAll - $bankExpenseAll;
+        $bankToCashAll = (int) InternalTransfer::query()->where('direction', 'bank_to_cash')->sum('amount');
+        $cashToBankAll = (int) InternalTransfer::query()->where('direction', 'cash_to_bank')->sum('amount');
+        $netCashTransferAll = $bankToCashAll - $cashToBankAll;
+
+        $currentCashBalance = $openingCash + $cashIncomeAll - $cashExpenseAll + $netCashTransferAll;
+        $currentBankBalance = $openingBank + $bankIncomeAll - $bankExpenseAll - $netCashTransferAll;
 
         $incomeThisMonth = (int) IplPayment::query()
             ->whereBetween('paid_at', [$currentStart->toDateString(), $currentEnd->toDateString()])
@@ -890,8 +913,18 @@ class IplBillingService
             ->sum('amount');
         $priorExpenseBank = $priorExpenseAll - $priorExpenseCash;
 
-        $openingCash = (int) $setting->opening_cash_balance + $priorIncomeCash - $priorExpenseCash;
-        $openingBank = (int) $setting->opening_bank_balance + $priorIncomeBank - $priorExpenseBank;
+        $priorBankToCash = (int) InternalTransfer::query()
+            ->where('transferred_at', '<', $startDate)
+            ->where('direction', 'bank_to_cash')
+            ->sum('amount');
+        $priorCashToBank = (int) InternalTransfer::query()
+            ->where('transferred_at', '<', $startDate)
+            ->where('direction', 'cash_to_bank')
+            ->sum('amount');
+        $priorNetCashTransfer = $priorBankToCash - $priorCashToBank;
+
+        $openingCash = (int) $setting->opening_cash_balance + $priorIncomeCash - $priorExpenseCash + $priorNetCashTransfer;
+        $openingBank = (int) $setting->opening_bank_balance + $priorIncomeBank - $priorExpenseBank - $priorNetCashTransfer;
         $openingTotal = $openingCash + $openingBank;
 
         // B. Income within $ym
@@ -933,9 +966,20 @@ class IplBillingService
             ->sum('amount');
         $expenseBank = $expenseTotal - $expenseCash;
 
-        // D. Closing balance
-        $closingCash = $openingCash + $incomeCash - $expenseCash;
-        $closingBank = $openingBank + $incomeBank - $expenseBank;
+        // C2. Internal transfers within $ym (Bank <-> Kas Tunai; net total kas unchanged!)
+        $monthTransfers = InternalTransfer::query()
+            ->whereBetween('transferred_at', [$startDate, $endDate])
+            ->orderBy('transferred_at')
+            ->orderBy('id')
+            ->get();
+
+        $transferBankToCash = (int) $monthTransfers->where('direction', 'bank_to_cash')->sum('amount');
+        $transferCashToBank = (int) $monthTransfers->where('direction', 'cash_to_bank')->sum('amount');
+        $netCashTransfer = $transferBankToCash - $transferCashToBank;
+
+        // D. Closing balance (Total kas invariant: closingCash + closingBank === closingTotal)
+        $closingCash = $openingCash + $incomeCash - $expenseCash + $netCashTransfer;
+        $closingBank = $openingBank + $incomeBank - $expenseBank - $netCashTransfer;
         $closingTotal = $openingTotal + $incomeTotal - $expenseTotal;
 
         // Month selector options (12 most recent months + any historical months that have transactions)
@@ -959,6 +1003,14 @@ class IplBillingService
         foreach (Expense::query()->select('spent_at')->distinct()->get() as $e) {
             if ($e->spent_at !== null) {
                 $k = $e->spent_at->format('Y-m');
+                $monthKeys[$k] = true;
+                $activeMonthKeys[$k] = true;
+            }
+        }
+
+        foreach (InternalTransfer::query()->select('transferred_at')->distinct()->get() as $t) {
+            if ($t->transferred_at !== null) {
+                $k = $t->transferred_at->format('Y-m');
                 $monthKeys[$k] = true;
                 $activeMonthKeys[$k] = true;
             }
@@ -997,6 +1049,10 @@ class IplBillingService
             'expense_cash' => $expenseCash,
             'expense_bank' => $expenseBank,
             'expense_total' => $expenseTotal,
+            'internal_transfers' => $monthTransfers,
+            'transfer_bank_to_cash' => $transferBankToCash,
+            'transfer_cash_to_bank' => $transferCashToBank,
+            'net_cash_transfer' => $netCashTransfer,
             'closing_cash' => $closingCash,
             'closing_bank' => $closingBank,
             'closing_total' => $closingTotal,
@@ -1182,6 +1238,7 @@ class IplBillingService
                 'amount' => $p->amount,
                 'date' => $p->paid_at,
                 'reference' => $p->receipt_number,
+                'delete_url' => null,
             ]);
 
         $monthRecentExpenses = Expense::query()
@@ -1198,12 +1255,30 @@ class IplBillingService
                 'amount' => $e->amount,
                 'date' => $e->spent_at,
                 'reference' => $e->reference_number,
+                'delete_url' => null,
+            ]);
+
+        $monthRecentTransfers = InternalTransfer::query()
+            ->whereBetween('transferred_at', [$monthStart->toDateString(), $monthEnd->toDateString()])
+            ->orderByDesc('transferred_at')
+            ->orderByDesc('id')
+            ->limit(6)
+            ->get()
+            ->map(fn (InternalTransfer $t): array => [
+                'type' => 'transfer',
+                'title' => $t->directionLabel(),
+                'subtitle' => $t->notes ?: 'Pemindahan saldo antar Kas Tunai & Bank',
+                'amount' => $t->amount,
+                'date' => $t->transferred_at,
+                'reference' => $t->reference_number,
+                'delete_url' => route('internal-transfers.destroy', $t),
             ]);
 
         $recentActivities = $monthRecentPayments
             ->concat($monthRecentExpenses)
+            ->concat($monthRecentTransfers)
             ->sortByDesc(fn (array $item): string => $item['date']->format('Y-m-d').'-'.$item['reference'])
-            ->take(8)
+            ->take(10)
             ->values();
 
         $treasurySurplus = $this->getTreasurySurplusAnalytics($ym, $official, $monthlyTarget, $activeResidentsCount);

@@ -211,6 +211,7 @@
                             <option
                                 value="{{ $opt['resident']->id }}"
                                 data-unit="{{ $opt['resident']->unit_code }}"
+                                data-payment-code="{{ $opt['resident']->payment_code ?? '' }}"
                                 data-block="{{ $opt['resident']->block }}"
                                 data-name="{{ $opt['resident']->name }}"
                                 data-fee="{{ $opt['resident']->monthly_fee }}"
@@ -219,7 +220,7 @@
                                 data-unpaid-count="{{ $opt['unpaid_count'] }}"
                                 data-unpaid-labels="{{ implode(', ', $opt['compact_arrears_badges']) }}"
                             >
-                                {{ $opt['resident']->unit_code }} · {{ $opt['resident']->name }} ({{ $quickBilling->formatRupiah($opt['resident']->monthly_fee) }}/bln){{ $opt['unpaid_count'] > 0 ? " — Tunggakan {$opt['unpaid_count']} bln" : ' — Lunas' }}
+                                {{ $opt['resident']->unit_code }}{{ $opt['resident']->payment_code ? ' (#'.$opt['resident']->payment_code.')' : '' }} · {{ $opt['resident']->name }} ({{ $quickBilling->formatRupiah($opt['resident']->monthly_fee) }}/bln){{ $opt['unpaid_count'] > 0 ? " — Tunggakan {$opt['unpaid_count']} bln" : ' — Lunas' }}
                             </option>
                         @endforeach
                     </select>
@@ -696,6 +697,82 @@
                 </button>
                 <button type="submit" class="w-full sm:w-auto rounded-xl bg-[#059669] px-5 py-2.5 min-h-[44px] text-sm font-semibold text-white shadow-sm hover:bg-[#047857] cursor-pointer">
                     Simpan Pengaturan
+                </button>
+            </div>
+        </form>
+    </dialog>
+    {{-- Global Modal 5: Mutasi Internal (Tarik Tunai Bank -> Kas Tunai / Setor Tunai -> Bank) --}}
+    <dialog id="modal-internal-transfer" closedby="any" aria-labelledby="modal-internal-transfer-title">
+        <div class="sm:hidden mx-auto mt-2.5 h-1.5 w-11 rounded-full bg-[#CBD8D2]" aria-hidden="true"></div>
+        <div class="flex items-center justify-between border-b border-[#E2ECE7] px-5 sm:px-6 py-4">
+            <div>
+                <h1 id="modal-internal-transfer-title" class="text-lg font-bold text-[#0369A1]">Mutasi Internal (Bank ↔ Kas Tunai)</h1>
+                <p class="text-xs text-[#52606D]">Catat tarik tunai dari Bank ke Kas Tunai atau setor tunai ke Bank. Total kas gabungan tidak berubah.</p>
+            </div>
+            <button type="button" data-close-dialog aria-label="Tutup dialog" class="flex h-9 w-9 items-center justify-center rounded-xl text-[#52606D] hover:bg-[#F1F5F9] cursor-pointer">
+                <i data-lucide="x" class="h-5 w-5" aria-hidden="true"></i>
+            </button>
+        </div>
+
+        <form action="{{ route('internal-transfers.store') }}" method="POST" class="overflow-y-auto px-5 sm:px-6 py-5 space-y-4">
+            @csrf
+
+            <fieldset>
+                <legend class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#475569]">Arah Pemindahan Saldo <span class="text-[#DC2626]" aria-hidden="true">*</span></legend>
+                <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <div class="radio-pill">
+                        <input type="radio" id="trf-dir-b2c" name="direction" value="bank_to_cash" checked>
+                        <label for="trf-dir-b2c" class="!py-2.5">Tarik Tunai (Bank → Kas)</label>
+                    </div>
+                    <div class="radio-pill">
+                        <input type="radio" id="trf-dir-c2b" name="direction" value="cash_to_bank">
+                        <label for="trf-dir-c2b" class="!py-2.5">Setor Bank (Kas → Bank)</label>
+                    </div>
+                </div>
+            </fieldset>
+
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                    <label for="trf-amount" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#475569]">
+                        Nominal Dipindahkan <span class="text-[#DC2626]" aria-hidden="true">*</span>
+                    </label>
+                    <div class="input-group">
+                        <span class="input-prefix" aria-hidden="true">Rp</span>
+                        <input
+                            type="text"
+                            id="trf-amount"
+                            name="amount"
+                            inputmode="numeric"
+                            data-rupiah-input
+                            required
+                            placeholder="1.500.000"
+                            class="field-input field-input--with-prefix font-numeric"
+                        >
+                    </div>
+                </div>
+                <div>
+                    <label for="trf-date" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#475569]">
+                        Tanggal Mutasi <span class="text-[#DC2626]" aria-hidden="true">*</span>
+                    </label>
+                    <input type="date" id="trf-date" name="transferred_at" value="{{ now()->toDateString() }}" required class="field-input font-numeric">
+                </div>
+            </div>
+
+            <div>
+                <label for="trf-notes" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#475569]">Keterangan / Keperluan</label>
+                <input type="text" id="trf-notes" name="notes" placeholder="Misal: Tarik ATM BCA untuk kas tunai operasional / honor satpam" class="field-input">
+            </div>
+
+            <div class="rounded-xl border border-[#BAE6FD] bg-[#F0F9FF] px-3.5 py-2.5 text-xs text-[#0369A1]">
+                <strong>Info Akuntansi:</strong> Mutasi internal tidak dihitung sebagai pemasukan atau pengeluaran baru—hanya memindahkan posisi saldo antara <strong>Saldo Bank</strong> dan <strong>Saldo Kas (Tunai)</strong>.
+            </div>
+
+            <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 border-t border-[#E2ECE7] pt-4">
+                <button type="button" data-close-dialog class="w-full sm:w-auto rounded-xl border border-[#CBD8D2] bg-white px-4 py-2.5 min-h-[44px] text-sm font-semibold text-[#475569] hover:bg-[#F1F5F9] cursor-pointer">
+                    Batal
+                </button>
+                <button type="submit" class="w-full sm:w-auto rounded-xl bg-[#0284C7] px-5 py-2.5 min-h-[44px] text-sm font-semibold text-white shadow-sm hover:bg-[#0369A1] cursor-pointer">
+                    Simpan Mutasi Internal
                 </button>
             </div>
         </form>

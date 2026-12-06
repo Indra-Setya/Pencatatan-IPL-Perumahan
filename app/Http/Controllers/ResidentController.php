@@ -31,7 +31,13 @@ class ResidentController extends Controller
 
             if ($search !== '') {
                 $needle = mb_strtolower($search);
-                $haystack = mb_strtolower($summary['resident']->name.' '.$summary['resident']->unit_code.' '.$summary['resident']->block);
+                $haystack = mb_strtolower(
+                    $summary['resident']->name.' '
+                    .$summary['resident']->unit_code.' '
+                    .($summary['resident']->payment_code ?? '').' '
+                    .$summary['resident']->block.' '
+                    .($summary['resident']->phone ?? '')
+                );
 
                 if (! str_contains($haystack, $needle)) {
                     return false;
@@ -161,6 +167,7 @@ class ResidentController extends Controller
 
             fputcsv($handle, [
                 'kode_unit',
+                'kode_bayar',
                 'blok',
                 'nama_warga',
                 'no_hp',
@@ -172,6 +179,7 @@ class ResidentController extends Controller
 
             fputcsv($handle, [
                 'E-01',
+                '001',
                 'Blok E',
                 'Andi Gunawan',
                 '081234567890',
@@ -183,6 +191,7 @@ class ResidentController extends Controller
 
             fputcsv($handle, [
                 'E-02',
+                '002',
                 'Blok E',
                 'Sari Kusuma',
                 '081298765432',
@@ -252,6 +261,7 @@ class ResidentController extends Controller
             }
 
             $unitCode = strtoupper($row['kode_unit'] ?? $row['unit_code'] ?? $row['unit'] ?? $row['no_rumah'] ?? '');
+            $paymentCode = trim((string) ($row['kode_bayar'] ?? $row['payment_code'] ?? ''));
             $name = $row['nama_warga'] ?? $row['nama'] ?? $row['name'] ?? '';
             $block = $row['blok'] ?? $row['block'] ?? '';
 
@@ -288,6 +298,7 @@ class ResidentController extends Controller
 
             if ($existing !== null) {
                 $existing->update([
+                    'payment_code' => $paymentCode !== '' ? mb_substr($paymentCode, 0, 16) : $existing->payment_code,
                     'block' => $block,
                     'name' => $name,
                     'phone' => $phone !== '' ? $phone : null,
@@ -301,6 +312,7 @@ class ResidentController extends Controller
             } else {
                 Resident::query()->create([
                     'unit_code' => $unitCode,
+                    'payment_code' => $paymentCode !== '' ? mb_substr($paymentCode, 0, 16) : null,
                     'block' => $block,
                     'name' => $name,
                     'phone' => $phone !== '' ? $phone : null,
@@ -353,6 +365,7 @@ class ResidentController extends Controller
             fwrite($handle, "\xEF\xBB\xBF");
             fputcsv($handle, [
                 'kode_unit',
+                'kode_bayar',
                 'blok',
                 'nama_warga',
                 'no_hp',
@@ -365,6 +378,7 @@ class ResidentController extends Controller
             foreach ($residents as $res) {
                 fputcsv($handle, [
                     $res->unit_code,
+                    $res->payment_code ?? '',
                     $res->block,
                     $res->name,
                     $res->phone ?? '',

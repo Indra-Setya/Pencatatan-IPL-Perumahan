@@ -131,7 +131,14 @@
                                         {{ $res->unit_code }}
                                     </span>
                                     <div class="text-left">
-                                        <p class="font-semibold text-[#0F172A]">{{ $res->name }}</p>
+                                        <div class="flex flex-wrap items-center gap-1.5">
+                                            <p class="font-semibold text-[#0F172A]">{{ $res->name }}</p>
+                                            @if ($res->payment_code)
+                                                <span class="inline-flex rounded-md border border-[#BAE6FD] bg-[#F0F9FF] px-1.5 py-0.5 font-numeric text-[10px] font-bold text-[#0369A1]" title="Kode Bayar Transfer">
+                                                    #{{ $res->payment_code }}
+                                                </span>
+                                            @endif
+                                        </div>
                                         <p class="text-xs text-[#64748B]">{{ $res->block }}{{ $res->phone ? ' · '.$res->phone : '' }}</p>
                                     </div>
                                 </div>
@@ -178,6 +185,7 @@
                                         data-open-dialog="modal-edit-resident"
                                         data-action="{{ route('residents.update', $res) }}"
                                         data-unit="{{ $res->unit_code }}"
+                                        data-payment-code="{{ $res->payment_code }}"
                                         data-block="{{ $res->block }}"
                                         data-name="{{ $res->name }}"
                                         data-phone="{{ $res->phone }}"
@@ -295,14 +303,18 @@
         <form action="{{ route('residents.store') }}" method="POST" class="overflow-y-auto px-5 sm:px-6 py-5 space-y-4">
             @csrf
 
-            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <div>
                     <label for="new-res-unit" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#475569]">Kode Unit / No. Rumah <span class="text-[#DC2626]">*</span></label>
-                    <input type="text" id="new-res-unit" name="unit_code" required placeholder="Misal: A-07" class="field-input font-numeric">
+                    <input type="text" id="new-res-unit" name="unit_code" required placeholder="Misal: B1-11" class="field-input font-numeric">
+                </div>
+                <div>
+                    <label for="new-res-payment-code" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#475569]">Kode Bayar (Opsional)</label>
+                    <input type="text" id="new-res-payment-code" name="payment_code" maxlength="16" placeholder="Misal: 010" class="field-input font-numeric">
                 </div>
                 <div>
                     <label for="new-res-block" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#475569]">Blok / RT <span class="text-[#DC2626]">*</span></label>
-                    <input type="text" id="new-res-block" name="block" required placeholder="Misal: Blok A" class="field-input">
+                    <input type="text" id="new-res-block" name="block" required placeholder="Misal: Blok 1" class="field-input">
                 </div>
             </div>
 
@@ -367,10 +379,14 @@
             @csrf
             @method('PUT')
 
-            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <div>
                     <label for="edit-res-unit" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#475569]">Kode Unit</label>
                     <input type="text" id="edit-res-unit" name="unit_code" required class="field-input font-numeric">
+                </div>
+                <div>
+                    <label for="edit-res-payment-code" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#475569]">Kode Bayar</label>
+                    <input type="text" id="edit-res-payment-code" name="payment_code" maxlength="16" placeholder="010" class="field-input font-numeric">
                 </div>
                 <div>
                     <label for="edit-res-block" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#475569]">Blok / RT</label>

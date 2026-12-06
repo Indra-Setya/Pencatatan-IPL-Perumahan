@@ -17,6 +17,7 @@ class Resident extends Model
      */
     protected $fillable = [
         'unit_code',
+        'payment_code',
         'block',
         'name',
         'phone',

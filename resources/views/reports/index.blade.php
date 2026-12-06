@@ -42,7 +42,15 @@
                 </select>
             </form>
 
-            <div class="grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
+            <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
+                <button
+                    type="button"
+                    data-open-dialog="modal-internal-transfer"
+                    class="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-[#BAE6FD] bg-[#F0F9FF] px-3 py-2 text-xs font-bold text-[#0369A1] hover:bg-[#E0F2FE] cursor-pointer"
+                >
+                    <i data-lucide="arrow-left-right" class="h-3.5 w-3.5 shrink-0" aria-hidden="true"></i>
+                    <span>Mutasi Internal</span>
+                </button>
                 <a
                     href="{{ route('reports.official', ['month' => $data['month']]) }}"
                     class="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-[#A7F3D0] bg-[#ECFDF5] px-3 py-2 text-xs font-bold text-[#047857] hover:bg-[#D1FAE5]"
@@ -224,6 +232,11 @@
                         <span class="text-white/85">Saldo Bank</span>
                         <span class="font-numeric font-bold text-white">{{ $billing->formatRupiah($official['closing_bank']) }}</span>
                     </div>
+                    @if ($official['net_cash_transfer'] !== 0)
+                        <p class="pt-1 text-[10px] text-[#D1FAE5]">
+                            Termasuk mutasi internal: {{ $official['net_cash_transfer'] > 0 ? 'Bank → Kas' : 'Kas → Bank' }} {{ $billing->formatRupiah(abs($official['net_cash_transfer'])) }}
+                        </p>
+                    @endif
                 </div>
             </div>
         </div>
@@ -628,19 +641,33 @@
                 @forelse ($ops['recent_activities'] as $act)
                     <div class="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
                         <div class="flex items-center gap-3 min-w-0">
-                            <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl {{ $act['type'] === 'income' ? 'bg-[#D1FAE5] text-[#059669]' : 'bg-[#FFEDD5] text-[#EA580C]' }}">
-                                <i data-lucide="{{ $act['type'] === 'income' ? 'arrow-down-left' : 'arrow-up-right' }}" class="h-4 w-4" aria-hidden="true"></i>
+                            <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl {{ $act['type'] === 'income' ? 'bg-[#D1FAE5] text-[#059669]' : ($act['type'] === 'transfer' ? 'bg-[#E0F2FE] text-[#0284C7]' : 'bg-[#FFEDD5] text-[#EA580C]') }}">
+                                <i data-lucide="{{ $act['type'] === 'income' ? 'arrow-down-left' : ($act['type'] === 'transfer' ? 'arrow-left-right' : 'arrow-up-right') }}" class="h-4 w-4" aria-hidden="true"></i>
                             </div>
                             <div class="min-w-0">
                                 <p class="truncate text-sm font-semibold text-[#0F172A]">{{ $act['title'] }}</p>
                                 <p class="truncate text-xs text-[#52606D]">{{ $act['subtitle'] }} · {{ $act['date']->format('d/m/Y') }}</p>
                             </div>
                         </div>
-                        <div class="text-right shrink-0">
-                            <p class="font-numeric text-sm font-bold {{ $act['type'] === 'income' ? 'text-[#047857]' : 'text-[#EA580C]' }}">
-                                {{ $act['type'] === 'income' ? '+' : '-' }}{{ $billing->formatRupiah($act['amount']) }}
-                            </p>
-                            <p class="font-numeric text-[11px] text-[#64748B]">{{ $act['reference'] }}</p>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <div class="text-right">
+                                <p class="font-numeric text-sm font-bold {{ $act['type'] === 'income' ? 'text-[#047857]' : ($act['type'] === 'transfer' ? 'text-[#0369A1]' : 'text-[#EA580C]') }}">
+                                    {{ $act['type'] === 'income' ? '+' : ($act['type'] === 'transfer' ? '⇄ ' : '-') }}{{ $billing->formatRupiah($act['amount']) }}
+                                </p>
+                                <p class="font-numeric text-[11px] text-[#64748B]">{{ $act['reference'] }}</p>
+                            </div>
+                            @if (! empty($act['delete_url']))
+                                <button
+                                    type="button"
+                                    data-open-dialog="modal-confirm-delete"
+                                    data-delete-action="{{ $act['delete_url'] }}"
+                                    data-delete-label="mutasi internal {{ $act['title'] }} ({{ $act['reference'] }})"
+                                    aria-label="Hapus mutasi internal {{ $act['reference'] }}"
+                                    class="no-print inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#FECACA] bg-white text-[#DC2626] hover:bg-[#FEF2F2] cursor-pointer"
+                                >
+                                    <i data-lucide="trash-2" class="h-3.5 w-3.5" aria-hidden="true"></i>
+                                </button>
+                            @endif
                         </div>
                     </div>
                 @empty

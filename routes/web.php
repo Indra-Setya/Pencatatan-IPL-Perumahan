@@ -5,6 +5,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ClusterSettingController;
 use App\Http\Controllers\ExpenseCategoryController;
 use App\Http\Controllers\ExpenseController;
+use App\Http\Controllers\InternalTransferController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\PdfImportController;
 use App\Http\Controllers\PublicTransparencyController;
@@ -66,6 +67,9 @@ Route::middleware('ipl.access')->group(function (): void {
         Route::get('/matriks/export-csv', [ReportController::class, 'exportMatrixCsv'])->name('matrix-csv');
         Route::get('/export-csv', [ReportController::class, 'exportCsv'])->name('export-csv');
     });
+
+    Route::post('/mutasi-internal', [InternalTransferController::class, 'store'])->name('internal-transfers.store');
+    Route::delete('/mutasi-internal/{internalTransfer}', [InternalTransferController::class, 'destroy'])->name('internal-transfers.destroy');
 
     Route::put('/pengaturan-kas', [ClusterSettingController::class, 'update'])->name('cluster-settings.update');
 });

@@ -49,7 +49,8 @@ class PaymentController extends Controller
                     if ($search !== '') {
                         $residentQuery->where(function ($sub) use ($search): void {
                             $sub->whereLike('name', "%{$search}%", caseSensitive: false)
-                                ->orWhereLike('unit_code', "%{$search}%", caseSensitive: false);
+                                ->orWhereLike('unit_code', "%{$search}%", caseSensitive: false)
+                                ->orWhereLike('payment_code', "%{$search}%", caseSensitive: false);
                         });
                     }
                 });
@@ -189,7 +190,8 @@ class PaymentController extends Controller
                     if ($search !== '') {
                         $residentQuery->where(function ($sub) use ($search): void {
                             $sub->whereLike('name', "%{$search}%", caseSensitive: false)
-                                ->orWhereLike('unit_code', "%{$search}%", caseSensitive: false);
+                                ->orWhereLike('unit_code', "%{$search}%", caseSensitive: false)
+                                ->orWhereLike('payment_code', "%{$search}%", caseSensitive: false);
                         });
                     }
                 });

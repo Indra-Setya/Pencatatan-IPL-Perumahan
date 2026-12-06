@@ -33,6 +33,7 @@ class UpdateResidentRequest extends FormRequest
 
         return [
             'unit_code' => ['required', 'string', 'max:32', Rule::unique('residents', 'unit_code')->ignore($residentId)],
+            'payment_code' => ['nullable', 'string', 'max:16'],
             'block' => ['required', 'string', 'max:64'],
             'name' => ['required', 'string', 'max:120'],
             'phone' => ['nullable', 'string', 'max:32'],

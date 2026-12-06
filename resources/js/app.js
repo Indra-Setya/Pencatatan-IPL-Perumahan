@@ -579,8 +579,8 @@ function observeWhenVisible(elements, onEnter) {
             });
         },
         {
-            threshold: 0.2,
-            rootMargin: '0px 0px -18px 0px',
+            threshold: 0.01,
+            rootMargin: '0px 0px 60px 0px',
         },
     );
 
@@ -598,12 +598,35 @@ function initScrollReveals() {
         return;
     }
 
+    const revealElement = (el, idx) => {
+        const customDelay = Number(el.getAttribute('data-reveal-delay'));
+        const delayMs = Number.isFinite(customDelay) && el.hasAttribute('data-reveal-delay')
+            ? customDelay
+            : Math.min(idx * 45, 220);
+        el.style.setProperty('--reveal-delay', `${delayMs}ms`);
+        el.setAttribute('data-reveal-state', 'visible');
+    };
+
+    const viewportLimit = window.innerHeight + 80;
+    const belowFold = [];
+    let initialIdx = 0;
+
     targets.forEach((el) => {
-        el.setAttribute('data-reveal-state', 'pending');
+        const rect = el.getBoundingClientRect();
+        if (rect.top <= viewportLimit) {
+            revealElement(el, initialIdx++);
+        } else {
+            el.setAttribute('data-reveal-state', 'pending');
+            belowFold.push(el);
+        }
     });
 
+    if (belowFold.length === 0) {
+        return;
+    }
+
     if (!('IntersectionObserver' in window)) {
-        targets.forEach((el) => el.setAttribute('data-reveal-state', 'visible'));
+        belowFold.forEach((el, idx) => revealElement(el, idx));
         return;
     }
 
@@ -615,21 +638,16 @@ function initScrollReveals() {
 
             visibleNow.forEach((el, batchIdx) => {
                 observer.unobserve(el);
-                const customDelay = Number(el.getAttribute('data-reveal-delay'));
-                const delayMs = Number.isFinite(customDelay) && el.hasAttribute('data-reveal-delay')
-                    ? customDelay
-                    : batchIdx * 65;
-                el.style.setProperty('--reveal-delay', `${delayMs}ms`);
-                el.setAttribute('data-reveal-state', 'visible');
+                revealElement(el, batchIdx);
             });
         },
         {
-            threshold: 0.12,
-            rootMargin: '0px 0px -16px 0px',
+            threshold: 0,
+            rootMargin: '0px 0px 80px 0px',
         },
     );
 
-    targets.forEach((el) => observer.observe(el));
+    belowFold.forEach((el) => observer.observe(el));
 }
 
 function initRupiahCounters() {

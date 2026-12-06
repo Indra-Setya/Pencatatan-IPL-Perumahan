@@ -909,6 +909,7 @@ class IplBillingService
 
         // Month selector options (12 most recent months + any historical months that have transactions)
         $monthKeys = [];
+        $activeMonthKeys = [];
         $cursor = now()->startOfMonth();
 
         for ($i = 0; $i < 12; $i++) {
@@ -918,13 +919,17 @@ class IplBillingService
 
         foreach (IplPayment::query()->select('paid_at')->distinct()->get() as $p) {
             if ($p->paid_at !== null) {
-                $monthKeys[$p->paid_at->format('Y-m')] = true;
+                $k = $p->paid_at->format('Y-m');
+                $monthKeys[$k] = true;
+                $activeMonthKeys[$k] = true;
             }
         }
 
         foreach (Expense::query()->select('spent_at')->distinct()->get() as $e) {
             if ($e->spent_at !== null) {
-                $monthKeys[$e->spent_at->format('Y-m')] = true;
+                $k = $e->spent_at->format('Y-m');
+                $monthKeys[$k] = true;
+                $activeMonthKeys[$k] = true;
             }
         }
 
@@ -934,7 +939,8 @@ class IplBillingService
         $monthOptions = [];
 
         foreach (array_keys($monthKeys) as $optYm) {
-            $monthOptions[$optYm] = $this->formatMonthLong($optYm);
+            $label = $this->formatMonthLong($optYm);
+            $monthOptions[$optYm] = isset($activeMonthKeys[$optYm]) ? $label.' •' : $label;
         }
 
         return [

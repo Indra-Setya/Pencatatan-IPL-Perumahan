@@ -600,13 +600,15 @@ class IplSystemTest extends TestCase
         $this->get(route('reports.index', ['month' => '2025-11']))
             ->assertOk()
             ->assertSee('Laporan Keuangan November 2025')
-            ->assertSee('1. Saldo Bulan Lalu')
-            ->assertSee('2. Pemasukan Bulan Ini')
-            ->assertSee('3. Pengeluaran')
-            ->assertSee('4. Saldo Akhir')
-            ->assertSee('Tren Pembayaran Harian')
-            ->assertSee('Rincian Pengeluaran per Kategori')
-            ->assertSee('Tren Pembayaran per Bulan (6 Bulan Terakhir)')
-            ->assertSee('Honor Satpam Nov');
+            ->assertSee('Saldo Bulan Lalu')
+            ->assertSee('Pemasukan Bulan Ini')
+            ->assertSee('Pengeluaran')
+            ->assertSee('Saldo Akhir')
+            ->assertSee('Saldo Kas (Tunai)')
+            ->assertSee('Saldo Bank')
+            ->assertSee('Grafik Pemasukan &amp; Pengeluaran Bulanan', false)
+            ->assertSee('Porsi Pengeluaran (November 2025)')
+            ->assertSee('Tren Pembayaran Harian (November 2025)')
+            ->assertSee('Grafik Pembayaran Bulanan');
     }
 }

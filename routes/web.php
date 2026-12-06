@@ -7,6 +7,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExpenseCategoryController;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\PaymentController;
+use App\Http\Controllers\PdfImportController;
 use App\Http\Controllers\PublicTransparencyController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ResidentController;
@@ -23,6 +24,8 @@ Route::middleware('ipl.access')->group(function (): void {
     Route::prefix('pembayaran')->name('payments.')->group(function (): void {
         Route::get('/', [PaymentController::class, 'index'])->name('index');
         Route::post('/', [PaymentController::class, 'store'])->name('store');
+        Route::post('/impor-pdf/pratinjau', [PdfImportController::class, 'preview'])->name('import-pdf.preview');
+        Route::post('/impor-pdf/simpan', [PdfImportController::class, 'commit'])->name('import-pdf.commit');
         Route::get('/export-csv', [PaymentController::class, 'exportCsv'])->name('export-csv');
         Route::get('/{payment}/kwitansi', [PaymentController::class, 'receipt'])->name('receipt');
         Route::put('/{payment}', [PaymentController::class, 'update'])->name('update');

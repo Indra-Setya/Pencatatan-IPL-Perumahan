@@ -484,4 +484,71 @@ class IplSystemTest extends TestCase
         $setting->update(['public_transparency_enabled' => false]);
         $this->get(route('public.transparency', ['token' => $setting->public_token]))->assertNotFound();
     }
+
+    public function test_pdf_import_commit_creates_residents_splits_months_and_skips_duplicates(): void
+    {
+        $rows = [
+            [
+                'paid_at' => '2025-11-01',
+                'unit_code' => 'B7-17',
+                'block' => 'Blok 7',
+                'resident_name' => 'Keluarga Contoh A',
+                'start_month' => '2025-08',
+                'months_count' => 3,
+                'payment_method' => 'Transfer Bank',
+                'total_amount' => 600000,
+                'row_type' => 'ipl',
+                'notes' => 'Impor PDF',
+            ],
+            [
+                'paid_at' => '2025-11-02',
+                'unit_code' => 'B11-17',
+                'block' => 'Blok 11',
+                'resident_name' => 'Keluarga Contoh B',
+                'start_month' => '2025-10',
+                'months_count' => 2,
+                'payment_method' => 'Tunai',
+                'total_amount' => 574000,
+                'row_type' => 'cicilan',
+                'notes' => 'Cicilan tunggakan IPL',
+            ],
+            [
+                'paid_at' => '2025-11-22',
+                'unit_code' => 'LAIN-2511-01',
+                'block' => 'Kas Lainnya',
+                'resident_name' => 'Titipan Kas Kegiatan',
+                'start_month' => '2025-11',
+                'months_count' => 1,
+                'payment_method' => 'Transfer Bank',
+                'total_amount' => 1000000,
+                'row_type' => 'non_ipl',
+                'notes' => 'Pemasukan Non-IPL',
+            ],
+        ];
+
+        $this->post(route('payments.import-pdf.commit'), [
+            'rows_json' => json_encode($rows, JSON_THROW_ON_ERROR),
+        ])->assertRedirect(route('payments.index'))->assertSessionHas('success');
+
+        // Exact total cash + transfer preserved: 600k + 574k + 1M = 2,174,000
+        $this->assertSame(2174000, (int) IplPayment::query()->sum('amount'));
+        $this->assertSame(6, IplPayment::query()->count());
+
+        // Active IPL residents created and last_paid_month advanced
+        $resA = Resident::query()->where('unit_code', 'B7-17')->firstOrFail();
+        $this->assertTrue($resA->is_active);
+        $this->assertSame('2025-10', $resA->last_paid_month);
+
+        // Non-IPL resident created as inactive so it never creates fake arrears
+        $resNonIpl = Resident::query()->where('unit_code', 'LAIN-2511-01')->firstOrFail();
+        $this->assertFalse($resNonIpl->is_active);
+
+        // Re-submitting identical rows skips all duplicates cleanly without error
+        $this->post(route('payments.import-pdf.commit'), [
+            'rows_json' => json_encode($rows, JSON_THROW_ON_ERROR),
+        ])->assertRedirect(route('payments.index'))->assertSessionHas('success');
+
+        $this->assertSame(6, IplPayment::query()->count());
+        $this->assertSame(2174000, (int) IplPayment::query()->sum('amount'));
+    }
 }

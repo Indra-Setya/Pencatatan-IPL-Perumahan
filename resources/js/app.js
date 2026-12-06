@@ -39,6 +39,7 @@ import {
     FileCheck2,
     FileSpreadsheet,
     FileText,
+    FileUp,
     Globe,
     Home,
     Landmark,
@@ -96,6 +97,7 @@ const appIcons = {
     FileCheck2,
     FileSpreadsheet,
     FileText,
+    FileUp,
     Globe,
     Home,
     Landmark,
@@ -1181,6 +1183,103 @@ function initTabViewTransitions() {
     }
 }
 
+function initPdfImportPreview() {
+    const form = document.getElementById('form-commit-pdf-import');
+    if (!form) {
+        return;
+    }
+
+    const rows = Array.from(form.querySelectorAll('tr[data-pdf-row]'));
+    const toggleAll = document.getElementById('pdf-toggle-all');
+    const iplOnlyBtn = document.getElementById('pdf-select-ipl-only');
+    const selectionPill = document.getElementById('pdf-selection-pill');
+    const selectedSummary = document.getElementById('pdf-selected-summary');
+    const hiddenInput = document.getElementById('pdf-rows-json');
+
+    const collectSelectedRows = () => {
+        const result = [];
+        rows.forEach((tr) => {
+            const check = tr.querySelector('[data-field="selected"]');
+            if (!check || !check.checked) {
+                return;
+            }
+            const val = (name) => tr.querySelector(`[data-field="${name}"]`)?.value ?? '';
+            const totalDigits = Number(String(val('total_amount')).replace(/[^\d]/g, '')) || 0;
+            result.push({
+                paid_at: val('paid_at'),
+                unit_code: val('unit_code'),
+                block: val('block'),
+                resident_name: val('resident_name'),
+                start_month: val('start_month'),
+                months_count: Number(val('months_count')) || 1,
+                payment_method: val('payment_method'),
+                total_amount: totalDigits,
+                row_type: tr.getAttribute('data-row-type') || 'ipl',
+                notes: tr.getAttribute('data-notes') || '',
+            });
+        });
+        return result;
+    };
+
+    const refreshCounters = () => {
+        const selected = collectSelectedRows();
+        const sum = selected.reduce((acc, r) => acc + r.total_amount, 0);
+        if (selectionPill) {
+            selectionPill.textContent = `${selected.length} dipilih · ${formatRupiah(sum)}`;
+        }
+        if (selectedSummary) {
+            selectedSummary.textContent = `Terpilih: ${selected.length} baris (${formatRupiah(sum)})`;
+        }
+    };
+
+    if (toggleAll) {
+        toggleAll.addEventListener('change', () => {
+            rows.forEach((tr) => {
+                const check = tr.querySelector('[data-field="selected"]');
+                if (check) {
+                    check.checked = toggleAll.checked;
+                }
+            });
+            refreshCounters();
+        });
+    }
+
+    if (iplOnlyBtn) {
+        iplOnlyBtn.addEventListener('click', () => {
+            rows.forEach((tr) => {
+                const check = tr.querySelector('[data-field="selected"]');
+                if (check) {
+                    check.checked = tr.getAttribute('data-row-type') !== 'non_ipl';
+                }
+            });
+            if (toggleAll) {
+                toggleAll.checked = false;
+            }
+            refreshCounters();
+        });
+    }
+
+    form.addEventListener('change', (e) => {
+        if (e.target.matches('[data-field="selected"], [data-field="total_amount"]')) {
+            refreshCounters();
+        }
+    });
+
+    form.addEventListener('input', (e) => {
+        if (e.target.matches('[data-field="total_amount"]')) {
+            refreshCounters();
+        }
+    });
+
+    form.addEventListener('submit', () => {
+        if (hiddenInput) {
+            hiddenInput.value = JSON.stringify(collectSelectedRows());
+        }
+    });
+
+    refreshCounters();
+}
+
 initTabViewTransitions();
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -1188,6 +1287,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initRupiahInputs();
     initDialogs();
     initPaymentFormReactivity();
+    initPdfImportPreview();
     initCopyReminders();
     initPinToggle();
     initScrollReveals();

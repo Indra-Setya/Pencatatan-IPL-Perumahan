@@ -14,18 +14,26 @@
             </p>
         </div>
 
-        <div class="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
+        <div class="grid grid-cols-3 sm:flex items-center gap-2 w-full sm:w-auto">
+            <button
+                type="button"
+                data-open-dialog="modal-import-pdf"
+                class="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#A7F3D0] bg-[#ECFDF5] px-3 sm:px-3.5 py-2.5 text-xs sm:text-sm font-bold text-[#047857] shadow-2xs hover:bg-[#D1FAE5] cursor-pointer"
+            >
+                <i data-lucide="file-up" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
+                <span>Impor PDF</span>
+            </button>
             <a
                 href="{{ route('payments.export-csv', request()->query()) }}"
-                class="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#CBD8D2] bg-white px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-[#047857] shadow-2xs hover:bg-[#ECFDF5]"
+                class="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#CBD8D2] bg-white px-3 sm:px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-[#334155] shadow-2xs hover:bg-[#F1F5F9]"
             >
-                <i data-lucide="download" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
-                <span>Export CSV</span>
+                <i data-lucide="download" class="h-4 w-4 shrink-0 text-[#059669]" aria-hidden="true"></i>
+                <span>CSV</span>
             </a>
             <button
                 type="button"
                 data-open-dialog="modal-payment"
-                class="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#059669] px-3.5 sm:px-4 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-sm shadow-[#059669]/25 hover:bg-[#047857] cursor-pointer"
+                class="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#059669] px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-sm shadow-[#059669]/25 hover:bg-[#047857] cursor-pointer"
             >
                 <i data-lucide="plus-circle" class="h-4 w-4 shrink-0 text-[#D1FAE5]" aria-hidden="true"></i>
                 <span>Input Baru</span>
@@ -226,6 +234,59 @@
             </div>
         @endif
     </section>
+
+    {{-- Import PDF Native Dialog --}}
+    <dialog id="modal-import-pdf" closedby="any" aria-labelledby="modal-import-pdf-title">
+        <div class="sm:hidden mx-auto mt-2.5 h-1.5 w-11 rounded-full bg-[#CBD8D2]" aria-hidden="true"></div>
+        <div class="flex items-center justify-between border-b border-[#E2ECE7] px-5 sm:px-6 py-4">
+            <div>
+                <h1 id="modal-import-pdf-title" class="text-lg font-bold text-[#047857]">Impor Pembayaran IPL dari PDF</h1>
+                <p class="text-xs text-[#52606D]">Unggah PDF laporan pemasukan bulanan (format Excel-to-PDF Cluster) lalu pratinjau sebelum disimpan.</p>
+            </div>
+            <button type="button" data-close-dialog aria-label="Tutup dialog" class="flex h-9 w-9 items-center justify-center rounded-xl text-[#52606D] hover:bg-[#F1F5F9] cursor-pointer">
+                <i data-lucide="x" class="h-5 w-5" aria-hidden="true"></i>
+            </button>
+        </div>
+
+        <form action="{{ route('payments.import-pdf.preview') }}" method="POST" enctype="multipart/form-data" class="overflow-y-auto px-5 sm:px-6 py-5 space-y-4">
+            @csrf
+
+            <div class="rounded-xl border border-[#A7F3D0] bg-[#ECFDF5] p-4 space-y-2 text-xs text-[#334155]">
+                <p class="font-bold uppercase tracking-wider text-[#047857]">Format PDF yang Didukung Otomatis</p>
+                <ul class="list-disc pl-4 space-y-1">
+                    <li>Tabel pemasukan IPL dengan kolom <strong>TANGGAL</strong>, <strong>ITEM PEMASUKAN</strong>, <strong>Unit</strong>, serta nominal <strong>CASH</strong> &amp; <strong>TRANSFER</strong>.</li>
+                    <li>Otomatis membedakan <strong>Tunai vs Transfer Bank</strong> berdasarkan posisi kolom pada PDF.</li>
+                    <li>Otomatis mengenali <strong>Blok &amp; No. Rumah</strong>, rentang periode (termasuk lintas tahun seperti <span class="font-numeric">Jul 24 - Mei 25</span>), cicilan tunggakan, dan pemasukan non-IPL.</li>
+                    <li>Menampilkan halaman <strong>Pratinjau &amp; Rekonsiliasi Total</strong> terlebih dahulu sebelum data masuk ke database.</li>
+                </ul>
+            </div>
+
+            <div>
+                <label for="pdf-file-input" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#475569]">
+                    Pilih File PDF Laporan Pemasukan <span class="text-[#DC2626]" aria-hidden="true">*</span>
+                </label>
+                <input
+                    type="file"
+                    id="pdf-file-input"
+                    name="pdf_file"
+                    accept=".pdf,application/pdf"
+                    required
+                    class="field-input file:mr-3 file:rounded-lg file:border-0 file:bg-[#ECFDF5] file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-[#047857] hover:file:bg-[#D1FAE5]"
+                >
+                <p class="mt-1 text-[11px] text-[#64748B]">Format .pdf teks/ekspor Excel (maksimal 5 MB).</p>
+            </div>
+
+            <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 border-t border-[#E2ECE7] pt-4">
+                <button type="button" data-close-dialog class="w-full sm:w-auto rounded-xl border border-[#CBD8D2] bg-white px-4 py-2.5 min-h-[44px] text-sm font-semibold text-[#475569] hover:bg-[#F1F5F9] cursor-pointer">
+                    Batal
+                </button>
+                <button type="submit" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#059669] px-5 py-2.5 min-h-[44px] text-sm font-semibold text-white shadow-sm hover:bg-[#047857] cursor-pointer">
+                    <i data-lucide="file-up" class="h-4 w-4 text-[#D1FAE5]" aria-hidden="true"></i>
+                    <span>Baca &amp; Pratinjau PDF</span>
+                </button>
+            </div>
+        </form>
+    </dialog>
 
     {{-- Edit Payment Native Dialog --}}
     <dialog id="modal-edit-payment" closedby="any" aria-labelledby="modal-edit-payment-title">

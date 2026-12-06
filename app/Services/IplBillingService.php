@@ -907,18 +907,34 @@ class IplBillingService
         $closingBank = $openingBank + $incomeBank - $expenseBank;
         $closingTotal = $openingTotal + $incomeTotal - $expenseTotal;
 
-        // Month selector options (12 most recent months)
-        $monthOptions = [];
+        // Month selector options (12 most recent months + any historical months that have transactions)
+        $monthKeys = [];
         $cursor = now()->startOfMonth();
 
         for ($i = 0; $i < 12; $i++) {
-            $optYm = $cursor->format('Y-m');
-            $monthOptions[$optYm] = $this->formatMonthLong($optYm);
+            $monthKeys[$cursor->format('Y-m')] = true;
             $cursor->subMonth();
         }
 
-        if (! isset($monthOptions[$ym])) {
-            $monthOptions[$ym] = $this->formatMonthLong($ym);
+        foreach (IplPayment::query()->select('paid_at')->distinct()->get() as $p) {
+            if ($p->paid_at !== null) {
+                $monthKeys[$p->paid_at->format('Y-m')] = true;
+            }
+        }
+
+        foreach (Expense::query()->select('spent_at')->distinct()->get() as $e) {
+            if ($e->spent_at !== null) {
+                $monthKeys[$e->spent_at->format('Y-m')] = true;
+            }
+        }
+
+        $monthKeys[$ym] = true;
+        krsort($monthKeys);
+
+        $monthOptions = [];
+
+        foreach (array_keys($monthKeys) as $optYm) {
+            $monthOptions[$optYm] = $this->formatMonthLong($optYm);
         }
 
         return [
@@ -947,6 +963,168 @@ class IplBillingService
             'closing_cash' => $closingCash,
             'closing_bank' => $closingBank,
             'closing_total' => $closingTotal,
+        ];
+    }
+
+    /**
+     * Resolve default month for the Reports page: current month if it has activity,
+     * otherwise the latest month that has recorded payments or expenses.
+     */
+    public function resolveDefaultReportMonth(): string
+    {
+        $current = $this->currentMonth();
+        $start = Carbon::createFromFormat('Y-m', $current)->startOfMonth()->toDateString();
+        $end = Carbon::createFromFormat('Y-m', $current)->endOfMonth()->toDateString();
+
+        $hasCurrentActivity = IplPayment::query()->whereBetween('paid_at', [$start, $end])->exists()
+            || Expense::query()->whereBetween('spent_at', [$start, $end])->exists();
+
+        if ($hasCurrentActivity) {
+            return $current;
+        }
+
+        $latestPaid = IplPayment::query()->max('paid_at');
+        $latestSpent = Expense::query()->max('spent_at');
+        $latestDate = max((string) $latestPaid, (string) $latestSpent);
+
+        if ($latestDate !== '') {
+            return Carbon::parse($latestDate)->format('Y-m');
+        }
+
+        return $current;
+    }
+
+    /**
+     * Build complete monthly report page payload for /laporan:
+     * Top: Formal Monthly Statement (1. Saldo Bulan Lalu, 2. Pemasukan, 3. Pengeluaran, 4. Saldo Akhir)
+     * Bottom 4 Charts:
+     *   1. Pemasukan & Pengeluaran (selected month)
+     *   2. Tren Pembayaran Harian (day 1..31 with Awal / Tengah / Akhir Bulan insights)
+     *   3. Rincian Pengeluaran per Kategori (selected month)
+     *   4. Tren Pembayaran per Bulan (6 bulan terakhir ending at selected month)
+     *
+     * @return array<string, mixed>
+     */
+    public function getMonthlyReportPageData(string $ym): array
+    {
+        $official = $this->getOfficialMonthlyReport($ym);
+        $monthStart = Carbon::createFromFormat('Y-m', $ym)->startOfMonth();
+        $monthEnd = $monthStart->copy()->endOfMonth();
+        $daysInMonth = $monthStart->daysInMonth;
+
+        // Chart 1: Pemasukan & Pengeluaran bulan terpilih
+        $incomeVsExpense = [
+            'month_label' => $official['month_label'],
+            'income' => $official['income_total'],
+            'expense' => $official['expense_total'],
+            'surplus' => $official['income_total'] - $official['expense_total'],
+            'income_cash' => $official['income_cash'],
+            'income_bank' => $official['income_bank'],
+            'routine_expense' => $official['routine_total'],
+            'non_routine_expense' => $official['non_routine_total'],
+        ];
+
+        // Chart 2: Tren Pembayaran Harian (Tanggal 1 .. 30/31)
+        $monthPayments = IplPayment::query()
+            ->whereBetween('paid_at', [$monthStart->toDateString(), $monthEnd->toDateString()])
+            ->get(['paid_at', 'amount']);
+
+        $dailyAmounts = array_fill(1, $daysInMonth, 0);
+        $dailyCounts = array_fill(1, $daysInMonth, 0);
+
+        $earlyAmount = 0;
+        $earlyCount = 0;
+        $midAmount = 0;
+        $midCount = 0;
+        $lateAmount = 0;
+        $lateCount = 0;
+        $weightedDaySum = 0;
+        $totalAmountForAvg = 0;
+
+        foreach ($monthPayments as $payment) {
+            $day = (int) $payment->paid_at->day;
+
+            if ($day < 1 || $day > $daysInMonth) {
+                continue;
+            }
+
+            $amt = (int) $payment->amount;
+            $dailyAmounts[$day] += $amt;
+            $dailyCounts[$day]++;
+            $weightedDaySum += ($day * $amt);
+            $totalAmountForAvg += $amt;
+
+            if ($day <= 10) {
+                $earlyAmount += $amt;
+                $earlyCount++;
+            } elseif ($day <= 20) {
+                $midAmount += $amt;
+                $midCount++;
+            } else {
+                $lateAmount += $amt;
+                $lateCount++;
+            }
+        }
+
+        $totalDayAmount = $earlyAmount + $midAmount + $lateAmount;
+        $totalDayCount = $earlyCount + $midCount + $lateCount;
+        $avgPayDay = $totalAmountForAvg > 0 ? (int) round($weightedDaySum / $totalAmountForAvg) : null;
+
+        $dailyTrend = [
+            'labels' => array_map(fn (int $d): string => (string) $d, range(1, $daysInMonth)),
+            'amounts' => array_values($dailyAmounts),
+            'counts' => array_values($dailyCounts),
+            'early_amount' => $earlyAmount,
+            'early_count' => $earlyCount,
+            'early_pct' => $totalDayAmount > 0 ? (int) round(($earlyAmount / $totalDayAmount) * 100) : 0,
+            'mid_amount' => $midAmount,
+            'mid_count' => $midCount,
+            'mid_pct' => $totalDayAmount > 0 ? (int) round(($midAmount / $totalDayAmount) * 100) : 0,
+            'late_amount' => $lateAmount,
+            'late_count' => $lateCount,
+            'late_pct' => $totalDayAmount > 0 ? (int) round(($lateAmount / $totalDayAmount) * 100) : 0,
+            'total_count' => $totalDayCount,
+            'average_day' => $avgPayDay,
+        ];
+
+        // Chart 3: Rincian Pengeluaran per Kategori (bulan terpilih)
+        $expenseByCategory = $this->getExpenseByCategoryBreakdown($ym, $ym);
+
+        // Chart 4: Tren Pembayaran per Bulan (6 bulan terakhir berakhir di $ym)
+        $sixStartYm = $monthStart->copy()->subMonths(5)->format('Y-m');
+        $sixMonths = $this->monthSequence($sixStartYm, $ym);
+        $sixSeries = $this->buildMonthlyCashflowSeries($sixMonths);
+
+        $first6Start = Carbon::createFromFormat('Y-m', $sixStartYm)->startOfMonth()->toDateString();
+        $last6End = $monthEnd->toDateString();
+
+        $txCountsMap = IplPayment::query()
+            ->whereBetween('paid_at', [$first6Start, $last6End])
+            ->get(['paid_at'])
+            ->groupBy(fn (IplPayment $p): string => $p->paid_at->format('Y-m'))
+            ->map(fn (Collection $g): int => $g->count());
+
+        $sixTxCounts = array_map(fn (string $m): int => (int) ($txCountsMap[$m] ?? 0), $sixMonths);
+
+        $monthlyPaymentTrend = [
+            'period_label' => $this->formatMonthShort($sixStartYm).' – '.$this->formatMonthShort($ym),
+            'months' => $sixMonths,
+            'labels' => $sixSeries['labels'],
+            'income' => $sixSeries['income'],
+            'expense' => $sixSeries['expense'],
+            'surplus' => $sixSeries['surplus'],
+            'tx_counts' => $sixTxCounts,
+            'rows' => $sixSeries['rows'],
+        ];
+
+        return [
+            'month' => $ym,
+            'year' => (int) substr($ym, 0, 4),
+            'official' => $official,
+            'income_vs_expense' => $incomeVsExpense,
+            'daily_trend' => $dailyTrend,
+            'expense_by_category' => $expenseByCategory,
+            'monthly_payment_trend' => $monthlyPaymentTrend,
         ];
     }
 

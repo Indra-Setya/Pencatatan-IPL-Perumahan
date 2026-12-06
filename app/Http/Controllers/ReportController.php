@@ -16,29 +16,24 @@ class ReportController extends Controller
 
     public function index(Request $request): View
     {
-        $year = (int) $request->query('year', now()->year);
-        $range = (string) $request->query('range', '6m');
+        $month = (string) $request->query('month', '');
 
-        if (! in_array($range, ['6m', 'year'], true)) {
-            $range = '6m';
+        if (preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $month) !== 1) {
+            $month = $this->billingService->resolveDefaultReportMonth();
         }
 
-        $currentYear = now()->year;
-        $years = [$currentYear, $currentYear - 1];
-
         return view('reports.index', [
-            'report' => $this->billingService->getReportData($year, $range),
-            'years' => $years,
+            'data' => $this->billingService->getMonthlyReportPageData($month),
             'billing' => $this->billingService,
         ]);
     }
 
     public function official(Request $request): View
     {
-        $month = (string) $request->query('month', $this->billingService->currentMonth());
+        $month = (string) $request->query('month', '');
 
-        if (! preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $month)) {
-            $month = $this->billingService->currentMonth();
+        if (preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $month) !== 1) {
+            $month = $this->billingService->resolveDefaultReportMonth();
         }
 
         return view('reports.official', [

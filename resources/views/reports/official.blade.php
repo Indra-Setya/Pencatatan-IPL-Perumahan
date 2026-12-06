@@ -14,16 +14,13 @@
                 <span>Kembali ke Grafik</span>
             </a>
 
-            <form action="{{ route('reports.official') }}" method="GET" class="flex items-center gap-2 w-full sm:w-auto">
+            <form action="{{ route('reports.official') }}" method="GET" data-auto-filter class="flex items-center gap-2 w-full sm:w-auto">
                 <label for="official-month" class="sr-only">Pilih Bulan Laporan</label>
-                <select id="official-month" name="month" class="field-select field-select--compact flex-1 sm:flex-none !w-full sm:!w-auto font-semibold">
+                <select id="official-month" name="month" class="field-select field-select--compact !w-full sm:!w-auto font-semibold">
                     @foreach ($official['month_options'] as $optYm => $optLabel)
                         <option value="{{ $optYm }}" @selected($official['month'] === $optYm)>{{ $optLabel }}</option>
                     @endforeach
                 </select>
-                <button type="submit" class="shrink-0 min-h-[38px] rounded-xl bg-[#059669] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#047857] cursor-pointer">
-                    Tampilkan
-                </button>
             </form>
         </div>
 

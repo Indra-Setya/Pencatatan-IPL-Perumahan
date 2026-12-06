@@ -15,23 +15,20 @@
         </div>
 
         <div class="no-print flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center w-full xl:w-auto">
-            <form action="{{ route('reports.matrix') }}" method="GET" class="grid grid-cols-12 sm:flex items-center gap-2 w-full sm:w-auto">
+            <form action="{{ route('reports.matrix') }}" method="GET" data-auto-filter class="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
                 <label for="mat-year" class="sr-only">Tahun</label>
-                <select id="mat-year" name="year" class="col-span-4 sm:w-auto field-select field-select--compact !w-full sm:!w-auto font-numeric font-bold">
+                <select id="mat-year" name="year" class="field-select field-select--compact !w-full sm:!w-auto font-numeric font-bold">
                     @foreach ($years as $yr)
                         <option value="{{ $yr }}" @selected($matrix['year'] === $yr)>{{ $yr }}</option>
                     @endforeach
                 </select>
                 <label for="mat-block" class="sr-only">Blok</label>
-                <select id="mat-block" name="block" class="col-span-5 sm:w-auto field-select field-select--compact !w-full sm:!w-auto font-semibold">
+                <select id="mat-block" name="block" class="field-select field-select--compact !w-full sm:!w-auto font-semibold">
                     <option value="">Semua Blok</option>
                     @foreach ($blocks as $block)
                         <option value="{{ $block }}" @selected($matrix['block'] === $block)>{{ $block }}</option>
                     @endforeach
                 </select>
-                <button type="submit" class="col-span-3 sm:w-auto min-h-[38px] rounded-xl bg-[#059669] px-3 py-2 text-xs font-semibold text-white hover:bg-[#047857] cursor-pointer">
-                    Tampil
-                </button>
             </form>
 
             <div class="grid grid-cols-3 sm:flex items-center gap-2 w-full sm:w-auto">

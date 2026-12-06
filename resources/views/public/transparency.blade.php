@@ -60,7 +60,7 @@
                     </p>
                 </div>
 
-                <form action="{{ route('public.transparency', $setting->public_token) }}" method="GET" class="no-print flex flex-wrap items-center gap-2">
+                <form action="{{ route('public.transparency', $setting->public_token) }}" method="GET" data-auto-filter class="no-print flex flex-wrap items-center gap-2">
                     <label for="pub-month" class="sr-only">Bulan</label>
                     <select id="pub-month" name="month" class="field-select field-select--compact !w-auto font-semibold text-[#0F172A]">
                         @foreach ($official['month_options'] as $optYm => $optLabel)
@@ -74,9 +74,6 @@
                             <option value="{{ $block }}" @selected($selectedBlock === $block)>{{ $block }}</option>
                         @endforeach
                     </select>
-                    <button type="submit" class="min-h-[38px] rounded-xl bg-white px-4 py-2 text-xs font-bold text-[#047857] shadow-xs hover:bg-[#ECFDF5] cursor-pointer">
-                        Lihat
-                    </button>
                 </form>
             </div>
         </section>

@@ -1069,6 +1069,269 @@ function initCharts() {
                     },
                 },
             });
+        } else if (type === 'monthly-income-expense') {
+            const payload = JSON.parse(canvas.dataset.payload || '{}');
+            const inc = Number(payload.income) || 0;
+            const exp = Number(payload.expense) || 0;
+            const surplus = Number(payload.surplus) || 0;
+            const maxVal = Math.max(inc, exp, Math.abs(surplus), 100000);
+
+            new Chart(canvas, {
+                type: 'bar',
+                data: {
+                    labels: ['Pemasukan IPL', 'Pengeluaran Kas', surplus >= 0 ? 'Surplus Kas' : 'Defisit Kas'],
+                    datasets: [
+                        {
+                            label: 'Nominal (Rp)',
+                            data: [inc, exp, Math.abs(surplus)],
+                            backgroundColor: ['#10B981', '#FB923C', surplus >= 0 ? '#0EA5E9' : '#EF4444'],
+                            hoverBackgroundColor: ['#059669', '#EA580C', surplus >= 0 ? '#0284C7' : '#DC2626'],
+                            borderRadius: 10,
+                            borderSkipped: false,
+                            maxBarThickness: isMobile ? 48 : 68,
+                        },
+                    ],
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: chartAnimation,
+                    layout: { padding: { top: 28, right: 12, left: 4, bottom: 0 } },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#047857',
+                            padding: 12,
+                            cornerRadius: 10,
+                            callbacks: {
+                                label: (ctx) => {
+                                    if (ctx.dataIndex === 2 && surplus < 0) {
+                                        return ` Defisit: ${formatRupiah(surplus)}`;
+                                    }
+                                    return ` ${ctx.label}: ${formatRupiah(ctx.parsed.y)}`;
+                                },
+                            },
+                        },
+                        datalabels: {
+                            anchor: 'end',
+                            align: 'top',
+                            offset: 4,
+                            clamp: true,
+                            color: (ctx) => {
+                                if (ctx.dataIndex === 0) {
+                                    return '#047857';
+                                }
+                                if (ctx.dataIndex === 1) {
+                                    return '#C2410C';
+                                }
+                                return surplus >= 0 ? '#0369A1' : '#B91C1C';
+                            },
+                            font: { family: "'JetBrains Mono', monospace", size: isMobile ? 9.5 : 11, weight: '700' },
+                            formatter: (val, ctx) => {
+                                if (ctx.dataIndex === 2 && surplus < 0) {
+                                    return `-${formatCompactRupiah(val)}`;
+                                }
+                                return formatCompactRupiah(val);
+                            },
+                        },
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            border: { display: false },
+                            ticks: { font: { size: isMobile ? 10.5 : 12, weight: '600' }, color: '#1E293B' },
+                        },
+                        y: {
+                            beginAtZero: true,
+                            suggestedMax: maxVal * 1.22,
+                            grid: { color: '#E8F0EC', drawTicks: false },
+                            border: { display: false },
+                            ticks: {
+                                maxTicksLimit: isMobile ? 5 : 6,
+                                font: { family: "'JetBrains Mono', monospace", size: isMobile ? 9.5 : 11 },
+                                callback: (val) => formatCompactRupiah(val),
+                            },
+                        },
+                    },
+                },
+            });
+        } else if (type === 'daily-payment-trend') {
+            const payload = JSON.parse(canvas.dataset.payload || '{}');
+            const labels = payload.labels || [];
+            const amounts = payload.amounts || [];
+            const counts = payload.counts || [];
+            const maxVal = Math.max(...amounts, 100000);
+
+            const barColors = labels.map((lbl) => {
+                const day = Number(lbl);
+                if (day <= 10) {
+                    return '#10B981';
+                }
+                if (day <= 20) {
+                    return '#F59E0B';
+                }
+                return '#F97316';
+            });
+
+            new Chart(canvas, {
+                type: 'bar',
+                data: {
+                    labels,
+                    datasets: [
+                        {
+                            label: 'Pembayaran Masuk',
+                            data: amounts,
+                            backgroundColor: barColors,
+                            borderRadius: 5,
+                            borderSkipped: false,
+                        },
+                    ],
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: chartAnimation,
+                    layout: { padding: { top: 22, right: 6, left: 2, bottom: 0 } },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#047857',
+                            padding: 12,
+                            cornerRadius: 10,
+                            callbacks: {
+                                title: (items) => `Tanggal ${items[0]?.label || ''}`,
+                                label: (ctx) => {
+                                    const txCount = counts[ctx.dataIndex] || 0;
+                                    return ` ${formatRupiah(ctx.parsed.y)} (${txCount} transaksi)`;
+                                },
+                            },
+                        },
+                        datalabels: {
+                            anchor: 'end',
+                            align: 'top',
+                            offset: 2,
+                            clamp: true,
+                            display: (ctx) => {
+                                const v = Number(ctx.dataset.data[ctx.dataIndex]) || 0;
+                                return v > 0 && (!isMobile || v >= maxVal * 0.25);
+                            },
+                            color: '#334155',
+                            font: { family: "'JetBrains Mono', monospace", size: isMobile ? 8 : 9, weight: '700' },
+                            formatter: (val) => (val > 0 ? formatCompactRupiah(val) : ''),
+                        },
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            border: { display: false },
+                            title: {
+                                display: true,
+                                text: 'Tanggal Pembayaran (1 – akhir bulan)',
+                                font: { size: 10.5, weight: '600' },
+                                color: '#64748B',
+                            },
+                            ticks: {
+                                font: { family: "'JetBrains Mono', monospace", size: isMobile ? 9 : 10, weight: '600' },
+                                color: '#334155',
+                                maxRotation: 0,
+                                autoSkip: isMobile,
+                            },
+                        },
+                        y: {
+                            beginAtZero: true,
+                            suggestedMax: maxVal * 1.24,
+                            grid: { color: '#E8F0EC', drawTicks: false },
+                            border: { display: false },
+                            ticks: {
+                                maxTicksLimit: isMobile ? 4 : 6,
+                                font: { family: "'JetBrains Mono', monospace", size: isMobile ? 9 : 10.5 },
+                                callback: (val) => formatCompactRupiah(val),
+                            },
+                        },
+                    },
+                },
+            });
+        } else if (type === 'monthly-payment-trend') {
+            const payload = JSON.parse(canvas.dataset.payload || '{}');
+            const labels = payload.labels || [];
+            const income = payload.income || [];
+            const txCounts = payload.tx_counts || [];
+            const maxVal = Math.max(...income, 100000);
+
+            new Chart(canvas, {
+                type: 'line',
+                data: {
+                    labels,
+                    datasets: [
+                        {
+                            label: 'Total Pembayaran IPL',
+                            data: income,
+                            borderColor: '#059669',
+                            backgroundColor: 'rgba(16, 185, 129, 0.16)',
+                            borderWidth: 3,
+                            pointRadius: 5,
+                            pointHoverRadius: 7,
+                            pointBackgroundColor: '#FFFFFF',
+                            pointBorderColor: '#059669',
+                            pointBorderWidth: 2.5,
+                            tension: 0.3,
+                            fill: true,
+                        },
+                    ],
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: prefersReducedMotion ? false : { duration: 900, easing: 'easeOutQuart' },
+                    layout: { padding: { top: 32, right: isMobile ? 16 : 26, left: isMobile ? 6 : 12, bottom: 0 } },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#047857',
+                            padding: 12,
+                            cornerRadius: 10,
+                            callbacks: {
+                                label: (ctx) => {
+                                    const c = txCounts[ctx.dataIndex] || 0;
+                                    return ` Pemasukan: ${formatRupiah(ctx.parsed.y)} (${c} trx)`;
+                                },
+                            },
+                        },
+                        datalabels: {
+                            anchor: 'end',
+                            align: 'top',
+                            offset: 6,
+                            clamp: true,
+                            backgroundColor: 'rgba(255,255,255,0.96)',
+                            borderColor: '#CBE7DA',
+                            borderWidth: 1,
+                            borderRadius: 6,
+                            padding: { top: 3, bottom: 3, left: 6, right: 6 },
+                            color: '#047857',
+                            font: { family: "'JetBrains Mono', monospace", size: isMobile ? 8.5 : 10, weight: '700' },
+                            formatter: (val) => formatCompactRupiah(val),
+                        },
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            border: { display: false },
+                            ticks: { font: { size: isMobile ? 10 : 12, weight: '600' }, color: '#334155' },
+                        },
+                        y: {
+                            beginAtZero: true,
+                            suggestedMax: maxVal * 1.24,
+                            grid: { color: '#E8F0EC', drawTicks: false },
+                            border: { display: false },
+                            ticks: {
+                                maxTicksLimit: isMobile ? 5 : 6,
+                                font: { family: "'JetBrains Mono', monospace", size: isMobile ? 9.5 : 11 },
+                                callback: (val) => formatCompactRupiah(val),
+                            },
+                        },
+                    },
+                },
+            });
         }
     };
 
@@ -1280,6 +1543,93 @@ function initPdfImportPreview() {
     refreshCounters();
 }
 
+function initAutoFilters() {
+    const forms = Array.from(document.querySelectorAll('form[data-auto-filter]'));
+    if (forms.length === 0) {
+        return;
+    }
+
+    const progressBar = document.getElementById('tab-progress-bar');
+
+    // Restore search input focus & cursor position after debounced auto-submit
+    try {
+        const savedRaw = window.sessionStorage.getItem('lokaipl_search_focus');
+        if (savedRaw) {
+            window.sessionStorage.removeItem('lokaipl_search_focus');
+            const saved = JSON.parse(savedRaw);
+            if (saved && saved.path === window.location.pathname && saved.id) {
+                const targetInput = document.getElementById(saved.id);
+                if (targetInput && typeof targetInput.focus === 'function') {
+                    targetInput.focus({ preventScroll: true });
+                    if (typeof saved.pos === 'number' && typeof targetInput.setSelectionRange === 'function') {
+                        targetInput.setSelectionRange(saved.pos, saved.pos);
+                    }
+                }
+            }
+        }
+    } catch {
+        // Ignore storage errors in private mode
+    }
+
+    const submitForm = (form, searchInput = null) => {
+        if (searchInput && searchInput.id) {
+            try {
+                window.sessionStorage.setItem(
+                    'lokaipl_search_focus',
+                    JSON.stringify({
+                        path: window.location.pathname,
+                        id: searchInput.id,
+                        pos: searchInput.selectionStart ?? searchInput.value.length,
+                    }),
+                );
+            } catch {
+                // Ignore storage errors
+            }
+        }
+        if (progressBar) {
+            progressBar.classList.add('is-loading');
+        }
+        if (typeof form.requestSubmit === 'function') {
+            form.requestSubmit();
+        } else {
+            form.submit();
+        }
+    };
+
+    forms.forEach((form) => {
+        let debounceTimer = null;
+
+        form.querySelectorAll('select, input[type="month"], input[type="date"]').forEach((el) => {
+            el.addEventListener('change', () => {
+                window.clearTimeout(debounceTimer);
+                submitForm(form);
+            });
+        });
+
+        form.querySelectorAll('input[type="search"], input[type="text"]').forEach((input) => {
+            let lastSubmittedValue = input.value;
+
+            input.addEventListener('input', () => {
+                window.clearTimeout(debounceTimer);
+                debounceTimer = window.setTimeout(() => {
+                    if (input.value !== lastSubmittedValue) {
+                        lastSubmittedValue = input.value;
+                        submitForm(form, input);
+                    }
+                }, 380);
+            });
+
+            input.addEventListener('search', () => {
+                window.clearTimeout(debounceTimer);
+                if (input.value !== lastSubmittedValue) {
+                    lastSubmittedValue = input.value;
+                    submitForm(form, input);
+                }
+            });
+        });
+    });
+}
+
 initTabViewTransitions();
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -1288,6 +1638,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initDialogs();
     initPaymentFormReactivity();
     initPdfImportPreview();
+    initAutoFilters();
     initCopyReminders();
     initPinToggle();
     initScrollReveals();

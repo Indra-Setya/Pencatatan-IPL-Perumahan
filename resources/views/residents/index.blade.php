@@ -72,15 +72,15 @@
         </div>
     </section>
 
-    {{-- Filter Bar --}}
+    {{-- Filter Bar (Auto-Filter) --}}
     <div class="ledger-card p-4 mb-5">
         <search>
-            <form action="{{ route('residents.index') }}" method="GET" class="grid grid-cols-1 gap-3 sm:grid-cols-12 items-end">
-                <div class="sm:col-span-6">
+            <form action="{{ route('residents.index') }}" method="GET" data-auto-filter class="grid grid-cols-1 gap-3 sm:grid-cols-12 items-end">
+                <div class="{{ ($filters['q'] || $filters['block']) ? 'sm:col-span-7' : 'sm:col-span-8' }}">
                     <label for="res-q" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#52606D]">Cari Unit / Nama Warga</label>
                     <div class="input-group">
                         <i data-lucide="search" class="input-icon" aria-hidden="true"></i>
-                        <input type="search" id="res-q" name="q" value="{{ $filters['q'] }}" placeholder="Cari nama kepala keluarga atau nomor rumah..." class="field-input field-input--with-icon">
+                        <input type="search" id="res-q" name="q" value="{{ $filters['q'] }}" placeholder="Ketik nama kepala keluarga atau nomor rumah..." class="field-input field-input--with-icon">
                     </div>
                 </div>
                 <div class="sm:col-span-4">
@@ -92,16 +92,13 @@
                         @endforeach
                     </select>
                 </div>
-                <div class="sm:col-span-2 flex gap-2">
-                    <button type="submit" class="flex-1 rounded-xl bg-[#059669] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#047857] cursor-pointer">
-                        Cari
-                    </button>
-                    @if ($filters['q'] || $filters['block'])
-                        <a href="{{ route('residents.index') }}" class="inline-flex items-center justify-center rounded-xl border border-[#CBD8D2] bg-white px-3 py-2.5 text-xs font-semibold text-[#475569] hover:bg-[#F1F5F9]">
+                @if ($filters['q'] || $filters['block'])
+                    <div class="sm:col-span-1">
+                        <a href="{{ route('residents.index') }}" class="w-full inline-flex min-h-[44px] items-center justify-center rounded-xl border border-[#CBD8D2] bg-white px-3 py-2.5 text-xs font-semibold text-[#475569] hover:bg-[#F1F5F9]">
                             Reset
                         </a>
-                    @endif
-                </div>
+                    </div>
+                @endif
             </form>
         </search>
     </div>

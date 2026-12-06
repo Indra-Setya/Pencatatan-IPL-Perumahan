@@ -63,15 +63,15 @@
         </div>
     </div>
 
-    {{-- Filter Bar --}}
+    {{-- Filter Bar (Auto-Filter) --}}
     <div class="ledger-card p-4 mb-5">
         <search>
-            <form action="{{ route('payments.index') }}" method="GET" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12 items-end">
-                <div class="lg:col-span-4">
+            <form action="{{ route('payments.index') }}" method="GET" data-auto-filter class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12 items-end">
+                <div class="{{ ($filters['q'] || $filters['month'] || $filters['block'] || $filters['method']) ? 'lg:col-span-5' : 'lg:col-span-6' }}">
                     <label for="filter-q" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#52606D]">Cari Warga / Unit / Kwitansi</label>
                     <div class="input-group">
                         <i data-lucide="search" class="input-icon" aria-hidden="true"></i>
-                        <input type="search" id="filter-q" name="q" value="{{ $filters['q'] }}" placeholder="Nama, unit A-01, atau no. kwitansi..." class="field-input field-input--with-icon">
+                        <input type="search" id="filter-q" name="q" value="{{ $filters['q'] }}" placeholder="Ketik nama, unit, atau no. kwitansi..." class="field-input field-input--with-icon">
                     </div>
                 </div>
                 <div class="lg:col-span-2">
@@ -101,16 +101,13 @@
                         @endforeach
                     </select>
                 </div>
-                <div class="lg:col-span-2 flex gap-2">
-                    <button type="submit" class="flex-1 rounded-xl bg-[#059669] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#047857] cursor-pointer">
-                        Filter
-                    </button>
-                    @if ($filters['q'] || $filters['month'] || $filters['block'] || $filters['method'])
-                        <a href="{{ route('payments.index') }}" class="inline-flex items-center justify-center rounded-xl border border-[#CBD8D2] bg-white px-3 py-2.5 text-xs font-semibold text-[#475569] hover:bg-[#F1F5F9]">
+                @if ($filters['q'] || $filters['month'] || $filters['block'] || $filters['method'])
+                    <div class="lg:col-span-1">
+                        <a href="{{ route('payments.index') }}" class="w-full inline-flex min-h-[44px] items-center justify-center rounded-xl border border-[#CBD8D2] bg-white px-3 py-2.5 text-xs font-semibold text-[#475569] hover:bg-[#F1F5F9]">
                             Reset
                         </a>
-                    @endif
-                </div>
+                    </div>
+                @endif
             </form>
         </search>
     </div>

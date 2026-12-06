@@ -551,4 +551,62 @@ class IplSystemTest extends TestCase
         $this->assertSame(6, IplPayment::query()->count());
         $this->assertSame(2174000, (int) IplPayment::query()->sum('amount'));
     }
+
+    public function test_reports_page_displays_selectable_monthly_statement_and_daily_payment_trend(): void
+    {
+        $cat = ExpenseCategory::factory()->create(['name' => 'Keamanan', 'group_type' => 'rutin']);
+        $res1 = Resident::factory()->create(['unit_code' => 'B1-01', 'monthly_fee' => 200000]);
+        $res2 = Resident::factory()->create(['unit_code' => 'B1-02', 'monthly_fee' => 200000]);
+
+        // Early month payment (Nov 3, 2025) & Late month payment (Nov 25, 2025)
+        IplPayment::query()->create([
+            'resident_id' => $res1->id,
+            'receipt_number' => 'IPL-202511-0001',
+            'billing_month' => '2025-11',
+            'amount' => 600000,
+            'paid_at' => '2025-11-03',
+            'payment_method' => 'Transfer Bank',
+        ]);
+
+        IplPayment::query()->create([
+            'resident_id' => $res2->id,
+            'receipt_number' => 'IPL-202511-0002',
+            'billing_month' => '2025-11',
+            'amount' => 400000,
+            'paid_at' => '2025-11-25',
+            'payment_method' => 'Tunai',
+        ]);
+
+        Expense::query()->create([
+            'expense_category_id' => $cat->id,
+            'reference_number' => 'OUT-202511-0001',
+            'title' => 'Honor Satpam Nov',
+            'amount' => 300000,
+            'spent_at' => '2025-11-05',
+            'payment_method' => 'Transfer Bank',
+        ]);
+
+        /** @var IplBillingService $service */
+        $service = app(IplBillingService::class);
+        $pageData = $service->getMonthlyReportPageData('2025-11');
+
+        $this->assertSame(60, $pageData['daily_trend']['early_pct']);
+        $this->assertSame(0, $pageData['daily_trend']['mid_pct']);
+        $this->assertSame(40, $pageData['daily_trend']['late_pct']);
+        $this->assertSame(600000, $pageData['daily_trend']['early_amount']);
+        $this->assertSame(400000, $pageData['daily_trend']['late_amount']);
+        $this->assertSame(6, count($pageData['monthly_payment_trend']['months']));
+
+        $this->get(route('reports.index', ['month' => '2025-11']))
+            ->assertOk()
+            ->assertSee('Laporan Keuangan November 2025')
+            ->assertSee('1. Saldo Bulan Lalu')
+            ->assertSee('2. Pemasukan Bulan Ini')
+            ->assertSee('3. Pengeluaran')
+            ->assertSee('4. Saldo Akhir')
+            ->assertSee('Tren Pembayaran Harian')
+            ->assertSee('Rincian Pengeluaran per Kategori')
+            ->assertSee('Tren Pembayaran per Bulan (6 Bulan Terakhir)')
+            ->assertSee('Honor Satpam Nov');
+    }
 }

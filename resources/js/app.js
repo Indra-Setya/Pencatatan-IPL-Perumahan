@@ -328,7 +328,10 @@ function populatePaymentModalFromTrigger(trigger) {
 
     if (residentId) {
         select.value = residentId;
+    } else {
+        select.value = '';
     }
+    select.dispatchEvent(new CustomEvent('combobox:sync'));
     if (startMonth && monthInput) {
         monthInput.value = startMonth;
     }
@@ -1561,6 +1564,266 @@ function initPdfImportPreview() {
     refreshCounters();
 }
 
+function initSearchableSelects() {
+    document.querySelectorAll('[data-searchable-select]').forEach((wrapper) => {
+        const select = wrapper.querySelector('select');
+        if (!select || wrapper.dataset.enhanced === '1') {
+            return;
+        }
+        wrapper.dataset.enhanced = '1';
+
+        const options = Array.from(select.options)
+            .filter((opt) => opt.value !== '')
+            .map((opt) => {
+                const unit = opt.getAttribute('data-unit') || '';
+                const block = opt.getAttribute('data-block') || '';
+                const name = opt.getAttribute('data-name') || opt.textContent.trim();
+                const fee = Number(opt.getAttribute('data-fee') || 0);
+                const unpaidCount = Number(opt.getAttribute('data-unpaid-count') || 0);
+                const display = unit ? `${unit} · ${name}` : name;
+                const searchKey = `${unit} ${unit.replace(/-/g, ' ')} ${block} ${name}`.toLowerCase();
+
+                return {
+                    value: opt.value,
+                    unit,
+                    block,
+                    name,
+                    fee,
+                    unpaidCount,
+                    display,
+                    searchKey,
+                };
+            });
+
+        // Hide native select visually while keeping native form submission & required validation
+        select.classList.add('sr-only');
+        select.tabIndex = -1;
+
+        const listboxId = `${select.id || 'combobox'}-listbox`;
+        const inputId = select.id === 'pay-resident-id' ? 'pay-resident-search' : `${select.id || 'combobox'}-search`;
+
+        const control = document.createElement('div');
+        control.className = 'combobox-control';
+        control.innerHTML = `
+            <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input
+                type="text"
+                id="${inputId}"
+                role="combobox"
+                aria-expanded="false"
+                aria-controls="${listboxId}"
+                aria-autocomplete="list"
+                autocomplete="off"
+                placeholder="Ketik no. rumah (misal B7-17) atau nama warga..."
+                class="field-input combobox-input"
+            >
+            <div class="combobox-actions">
+                <button type="button" class="combobox-icon-btn combobox-clear" hidden aria-label="Hapus pilihan warga" title="Hapus pilihan">
+                    <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+                <button type="button" class="combobox-icon-btn combobox-chevron" aria-expanded="false" aria-label="Buka daftar warga">
+                    <svg class="h-4 w-4 transition-transform duration-150" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                </button>
+            </div>
+        `;
+
+        const listbox = document.createElement('div');
+        listbox.id = listboxId;
+        listbox.className = 'combobox-list';
+        listbox.setAttribute('role', 'listbox');
+        listbox.hidden = true;
+
+        wrapper.appendChild(control);
+        wrapper.appendChild(listbox);
+
+        const input = control.querySelector('input');
+        const clearBtn = control.querySelector('.combobox-clear');
+        const toggleBtn = control.querySelector('.combobox-chevron');
+
+        let filtered = [...options];
+        let activeIdx = -1;
+        let isOpen = false;
+
+        const updateClearBtn = () => {
+            clearBtn.hidden = input.value.trim() === '' && select.value === '';
+        };
+
+        const renderList = () => {
+            listbox.innerHTML = '';
+
+            if (filtered.length === 0) {
+                const empty = document.createElement('div');
+                empty.className = 'combobox-empty';
+                empty.textContent = `Tidak ditemukan warga untuk "${input.value.trim()}"`;
+                listbox.appendChild(empty);
+                return;
+            }
+
+            filtered.forEach((item, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'combobox-option' + (idx === activeIdx ? ' is-active' : '');
+                btn.setAttribute('role', 'option');
+                btn.setAttribute('aria-selected', String(item.value === select.value));
+                btn.dataset.value = item.value;
+
+                const statusBadge = item.unpaidCount > 0
+                    ? `<span class="shrink-0 rounded-full bg-[#FFEDD5] px-2 py-0.5 font-numeric text-[10px] font-bold text-[#C2410C]">-${item.unpaidCount} bln</span>`
+                    : `<span class="shrink-0 rounded-full bg-[#ECFDF5] px-2 py-0.5 text-[10px] font-bold text-[#047857]">Lunas</span>`;
+
+                const esc = (s) => String(s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+
+                btn.innerHTML = `
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-1.5">
+                            <span class="inline-flex shrink-0 rounded-md bg-[#059669] px-1.5 py-0.5 font-numeric text-[10px] font-bold text-white">${esc(item.unit)}</span>
+                            <span class="truncate text-xs font-bold text-[#0F172A]">${esc(item.name)}</span>
+                        </div>
+                        <p class="mt-0.5 text-[11px] text-[#64748B]">${esc(item.block)} · <span class="font-numeric">${formatRupiah(item.fee)}/bln</span></p>
+                    </div>
+                    ${statusBadge}
+                `;
+
+                btn.addEventListener('mousedown', (e) => {
+                    e.preventDefault();
+                    chooseItem(item);
+                });
+
+                listbox.appendChild(btn);
+            });
+        };
+
+        const openList = () => {
+            if (isOpen) {
+                return;
+            }
+            isOpen = true;
+            listbox.hidden = false;
+            input.setAttribute('aria-expanded', 'true');
+            toggleBtn.setAttribute('aria-expanded', 'true');
+            renderList();
+        };
+
+        const closeList = () => {
+            if (!isOpen) {
+                return;
+            }
+            isOpen = false;
+            listbox.hidden = true;
+            activeIdx = -1;
+            input.setAttribute('aria-expanded', 'false');
+            toggleBtn.setAttribute('aria-expanded', 'false');
+        };
+
+        const filterOptions = (query) => {
+            const tokens = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+            if (tokens.length === 0) {
+                filtered = [...options];
+            } else {
+                filtered = options.filter((item) => tokens.every((tok) => item.searchKey.includes(tok)));
+            }
+            activeIdx = filtered.length > 0 ? 0 : -1;
+        };
+
+        const chooseItem = (item) => {
+            select.value = item.value;
+            input.value = item.display;
+            updateClearBtn();
+            closeList();
+            select.dispatchEvent(new Event('change', { bubbles: true }));
+        };
+
+        const syncFromSelect = () => {
+            const matched = options.find((o) => o.value === select.value);
+            input.value = matched ? matched.display : '';
+            filterOptions('');
+            updateClearBtn();
+        };
+
+        input.addEventListener('focus', () => {
+            filterOptions(select.value ? '' : input.value);
+            openList();
+        });
+
+        input.addEventListener('input', () => {
+            if (select.value !== '') {
+                select.value = '';
+                select.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+            filterOptions(input.value);
+            updateClearBtn();
+            openList();
+            renderList();
+        });
+
+        input.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                if (!isOpen) {
+                    openList();
+                }
+                if (filtered.length > 0) {
+                    activeIdx = (activeIdx + 1) % filtered.length;
+                    renderList();
+                    listbox.children[activeIdx]?.scrollIntoView({ block: 'nearest' });
+                }
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                if (isOpen && filtered.length > 0) {
+                    activeIdx = (activeIdx - 1 + filtered.length) % filtered.length;
+                    renderList();
+                    listbox.children[activeIdx]?.scrollIntoView({ block: 'nearest' });
+                }
+            } else if (e.key === 'Enter' && isOpen) {
+                e.preventDefault();
+                if (activeIdx >= 0 && filtered[activeIdx]) {
+                    chooseItem(filtered[activeIdx]);
+                } else if (filtered.length === 1) {
+                    chooseItem(filtered[0]);
+                }
+            } else if (e.key === 'Escape' && isOpen) {
+                e.preventDefault();
+                e.stopPropagation();
+                closeList();
+            }
+        });
+
+        input.addEventListener('blur', () => {
+            window.setTimeout(() => {
+                if (!wrapper.contains(document.activeElement)) {
+                    closeList();
+                    const matched = options.find((o) => o.value === select.value);
+                    input.value = matched ? matched.display : '';
+                    updateClearBtn();
+                }
+            }, 120);
+        });
+
+        clearBtn.addEventListener('click', () => {
+            select.value = '';
+            input.value = '';
+            filterOptions('');
+            updateClearBtn();
+            select.dispatchEvent(new Event('change', { bubbles: true }));
+            input.focus();
+            openList();
+        });
+
+        toggleBtn.addEventListener('click', () => {
+            if (isOpen) {
+                closeList();
+            } else {
+                filterOptions('');
+                input.focus();
+                openList();
+            }
+        });
+
+        select.addEventListener('combobox:sync', syncFromSelect);
+        syncFromSelect();
+    });
+}
+
 function initAutoFilters() {
     const forms = Array.from(document.querySelectorAll('form[data-auto-filter]'));
     if (forms.length === 0) {
@@ -1655,6 +1918,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initRupiahInputs();
     initDialogs();
     initPaymentFormReactivity();
+    initSearchableSelects();
     initPdfImportPreview();
     initAutoFilters();
     initCopyReminders();

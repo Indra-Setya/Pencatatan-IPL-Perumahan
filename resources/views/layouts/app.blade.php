@@ -192,25 +192,30 @@
             @csrf
 
             <div>
-                <label for="pay-resident-id" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#475569]">
+                <label for="pay-resident-search" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#475569]">
                     Warga / Unit Rumah <span class="text-[#DC2626]" aria-hidden="true">*</span>
                 </label>
-                <select id="pay-resident-id" name="resident_id" required class="field-select">
-                    <option value="">— Pilih Unit / Nama Warga —</option>
-                    @foreach ($quickResidentOptions as $opt)
-                        <option
-                            value="{{ $opt['resident']->id }}"
-                            data-fee="{{ $opt['resident']->monthly_fee }}"
-                            data-next-month="{{ $opt['next_payable_month'] }}"
-                            data-last-paid="{{ $opt['effective_last_paid_label'] }}"
-                            data-unpaid-count="{{ $opt['unpaid_count'] }}"
-                            data-unpaid-labels="{{ implode(', ', $opt['compact_arrears_badges']) }}"
-                        >
-                            {{ $opt['resident']->unit_code }} · {{ $opt['resident']->name }} ({{ $quickBilling->formatRupiah($opt['resident']->monthly_fee) }}/bln){{ $opt['unpaid_count'] > 0 ? " — Tunggakan {$opt['unpaid_count']} bln" : ' — Lunas' }}
-                        </option>
-                    @endforeach
-                </select>
-                <p id="pay-resident-hint" class="mt-1.5 text-xs text-[#52606D]">Pilih unit warga untuk melihat status pembayaran terakhir &amp; tunggakan.</p>
+                <div class="combobox" data-searchable-select>
+                    <select id="pay-resident-id" name="resident_id" required class="field-select">
+                        <option value="">— Pilih Unit / Nama Warga —</option>
+                        @foreach ($quickResidentOptions as $opt)
+                            <option
+                                value="{{ $opt['resident']->id }}"
+                                data-unit="{{ $opt['resident']->unit_code }}"
+                                data-block="{{ $opt['resident']->block }}"
+                                data-name="{{ $opt['resident']->name }}"
+                                data-fee="{{ $opt['resident']->monthly_fee }}"
+                                data-next-month="{{ $opt['next_payable_month'] }}"
+                                data-last-paid="{{ $opt['effective_last_paid_label'] }}"
+                                data-unpaid-count="{{ $opt['unpaid_count'] }}"
+                                data-unpaid-labels="{{ implode(', ', $opt['compact_arrears_badges']) }}"
+                            >
+                                {{ $opt['resident']->unit_code }} · {{ $opt['resident']->name }} ({{ $quickBilling->formatRupiah($opt['resident']->monthly_fee) }}/bln){{ $opt['unpaid_count'] > 0 ? " — Tunggakan {$opt['unpaid_count']} bln" : ' — Lunas' }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+                <p id="pay-resident-hint" class="mt-1.5 text-xs text-[#52606D]">Ketik nomor rumah atau nama warga untuk mencari cepat, atau klik kolom untuk memilih dari daftar.</p>
             </div>
 
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">

@@ -51,6 +51,7 @@ import {
     LogOut,
     MessageSquareText,
     MinusCircle,
+    Moon,
     PartyPopper,
     Pencil,
     PlusCircle,
@@ -62,6 +63,7 @@ import {
     Settings2,
     ShieldCheck,
     Sparkles,
+    Sun,
     Table2,
     Tag,
     Trash2,
@@ -114,6 +116,7 @@ const appIcons = {
     LogOut,
     MessageSquareText,
     MinusCircle,
+    Moon,
     PartyPopper,
     Pencil,
     PlusCircle,
@@ -125,6 +128,7 @@ const appIcons = {
     Settings2,
     ShieldCheck,
     Sparkles,
+    Sun,
     Table2,
     Tag,
     Trash2,
@@ -1833,6 +1837,8 @@ function initCharts() {
                 },
             });
         }
+
+        applyThemeToCharts();
     };
 
     const canvases = Array.from(document.querySelectorAll('canvas[data-chart]'));
@@ -1852,6 +1858,152 @@ function initCharts() {
         officialChartsToggle.addEventListener('change', syncOfficialCharts);
         syncOfficialCharts();
     }
+
+    applyThemeToCharts();
+}
+
+const DARK_MEDIA_QUERY = window.matchMedia('(prefers-color-scheme: dark)');
+
+function getStoredColorScheme() {
+    try {
+        const val = localStorage.getItem('color-scheme');
+        return val === 'light' || val === 'dark' ? val : null;
+    } catch {
+        return null;
+    }
+}
+
+function getSystemColorScheme() {
+    return DARK_MEDIA_QUERY.matches ? 'dark' : 'light';
+}
+
+function isDarkModeActive() {
+    const meta = document.querySelector('meta[name="color-scheme"]');
+    const content = meta ? meta.content.trim() : 'light dark';
+    if (content === 'dark') {
+        return true;
+    }
+    if (content === 'light') {
+        return false;
+    }
+    return DARK_MEDIA_QUERY.matches;
+}
+
+function applyThemeToCharts(forceLight = false) {
+    const dark = forceLight ? false : isDarkModeActive();
+    const tickColor = dark ? '#94A8A0' : '#52606D';
+    const labelStrongColor = dark ? '#E2EFE9' : '#0F172A';
+    const gridColor = dark ? '#1F352D' : '#EEF4F1';
+    const legendColor = dark ? '#CBD8D2' : '#334155';
+
+    Chart.defaults.color = tickColor;
+
+    Object.values(Chart.instances || {}).forEach((chart) => {
+        if (!chart || !chart.options) {
+            return;
+        }
+        if (chart.options.plugins?.legend?.labels) {
+            chart.options.plugins.legend.labels.color = legendColor;
+        }
+        if (chart.options.plugins?.datalabels && typeof chart.options.plugins.datalabels.color === 'string') {
+            if (chart.options.plugins.datalabels.color !== '#FFFFFF') {
+                chart.options.plugins.datalabels.color = labelStrongColor;
+            }
+        }
+        Object.values(chart.options.scales || {}).forEach((scale) => {
+            if (!scale) {
+                return;
+            }
+            if (scale.ticks) {
+                scale.ticks.color = tickColor;
+            }
+            if (scale.grid && scale.grid.display !== false) {
+                scale.grid.color = gridColor;
+            }
+        });
+        chart.update('none');
+    });
+}
+
+function initThemeToggle() {
+    const meta = document.querySelector('meta[name="color-scheme"]');
+    const themeRadios = Array.from(document.querySelectorAll('[data-theme-choice]'));
+    const systemHint = document.getElementById('theme-system-hint');
+
+    const syncUiFromScheme = () => {
+        const stored = getStoredColorScheme();
+        if (meta) {
+            meta.content = stored ?? 'light dark';
+        }
+        const activePref = stored ?? 'system';
+        themeRadios.forEach((radio) => {
+            radio.checked = radio.getAttribute('data-theme-choice') === activePref;
+        });
+        if (systemHint) {
+            const sysLabel = getSystemColorScheme() === 'dark' ? 'Gelap' : 'Terang';
+            systemHint.textContent =
+                activePref === 'system'
+                    ? `Mengikuti sistem (${sysLabel})`
+                    : activePref === 'dark'
+                      ? 'Mode gelap dikunci'
+                      : 'Mode terang dikunci';
+        }
+        applyThemeToCharts();
+    };
+
+    const setPreference = (pref) => {
+        try {
+            if (pref === 'light' || pref === 'dark') {
+                localStorage.setItem('color-scheme', pref);
+            } else {
+                localStorage.removeItem('color-scheme');
+            }
+        } catch {
+            // Apply even when storage is unavailable
+        }
+        if (meta) {
+            meta.content = pref === 'light' || pref === 'dark' ? pref : 'light dark';
+        }
+        syncUiFromScheme();
+    };
+
+    // Modern Web Guidance 2-state header toggle: flip to opposite of rendered scheme, clear storage if matching OS
+    document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const target = isDarkModeActive() ? 'light' : 'dark';
+            const system = getSystemColorScheme();
+            if (target === system) {
+                setPreference('system');
+            } else {
+                setPreference(target);
+            }
+        });
+    });
+
+    // Modern Web Guidance 3-state settings radio: Sistem / Terang / Gelap
+    themeRadios.forEach((radio) => {
+        radio.addEventListener('change', () => {
+            if (radio.checked) {
+                setPreference(radio.getAttribute('data-theme-choice') || 'system');
+            }
+        });
+    });
+
+    // Keep charts and hint synced when OS preference changes (never deletes explicit user override!)
+    DARK_MEDIA_QUERY.addEventListener('change', syncUiFromScheme);
+
+    // Sync across open tabs
+    window.addEventListener('storage', (e) => {
+        if (e.key === 'color-scheme') {
+            syncUiFromScheme();
+        }
+    });
+
+    // Force crisp light ink on charts during Print / Save as PDF, then restore after print
+    window.addEventListener('beforeprint', () => applyThemeToCharts(true));
+    window.addEventListener('afterprint', () => applyThemeToCharts(false));
+
+    syncUiFromScheme();
 }
 
 const TAB_ORDER = {
@@ -2428,6 +2580,7 @@ initTabViewTransitions();
 
 document.addEventListener('DOMContentLoaded', () => {
     createIcons({ icons: appIcons });
+    initThemeToggle();
     initRupiahInputs();
     initDialogs();
     initPaymentFormReactivity();

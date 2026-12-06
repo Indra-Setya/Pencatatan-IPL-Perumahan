@@ -3,6 +3,15 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="color-scheme" content="light dark">
+    <script>
+        try {
+            const s = localStorage.getItem('color-scheme');
+            if (s === 'light' || s === 'dark') {
+                document.querySelector('meta[name="color-scheme"]').content = s;
+            }
+        } catch {}
+    </script>
     <meta name="theme-color" content="#059669">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -84,6 +93,21 @@
                     <i data-lucide="plus-circle" class="h-4 w-4 shrink-0 text-[#D1FAE5]" aria-hidden="true"></i>
                     <span class="sm:hidden lg:inline xl:hidden">Bayar</span>
                     <span class="hidden sm:inline lg:hidden xl:inline">Catat Bayar</span>
+                </button>
+                <button
+                    type="button"
+                    data-theme-toggle
+                    title="Ganti Mode Terang / Gelap"
+                    class="theme-toggle-btn inline-flex h-9.5 w-9.5 items-center justify-center rounded-xl border border-[#DCE9E2] bg-white text-[#475569] shadow-2xs hover:border-[#10B981] hover:text-[#047857] cursor-pointer"
+                >
+                    <span class="theme-icon-to-dark inline-flex items-center justify-center">
+                        <i data-lucide="moon" class="h-4 w-4" aria-hidden="true"></i>
+                        <span class="sr-only">Aktifkan mode gelap</span>
+                    </span>
+                    <span class="theme-icon-to-light inline-flex items-center justify-center">
+                        <i data-lucide="sun" class="h-4 w-4" aria-hidden="true"></i>
+                        <span class="sr-only">Aktifkan mode terang</span>
+                    </span>
                 </button>
                 <button
                     type="button"
@@ -687,6 +711,27 @@
                             <i data-lucide="external-link" class="h-3.5 w-3.5" aria-hidden="true"></i>
                             <span>Buka</span>
                         </a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="rounded-xl border border-[#DCE9E2] bg-[#F8FBF9] p-4 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-bold uppercase tracking-wider text-[#475569]">Tampilan Tema Aplikasi</span>
+                    <span id="theme-system-hint" class="text-[11px] text-[#64748B]">Mengikuti perangkat</span>
+                </div>
+                <div class="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Pilih tema tampilan">
+                    <div class="radio-pill">
+                        <input type="radio" id="theme-opt-system" name="ui_theme_pref" value="system" data-theme-choice="system" checked>
+                        <label for="theme-opt-system" class="!min-h-[38px] !text-xs">Sistem</label>
+                    </div>
+                    <div class="radio-pill">
+                        <input type="radio" id="theme-opt-light" name="ui_theme_pref" value="light" data-theme-choice="light">
+                        <label for="theme-opt-light" class="!min-h-[38px] !text-xs">Terang</label>
+                    </div>
+                    <div class="radio-pill">
+                        <input type="radio" id="theme-opt-dark" name="ui_theme_pref" value="dark" data-theme-choice="dark">
+                        <label for="theme-opt-dark" class="!min-h-[38px] !text-xs">Gelap</label>
                     </div>
                 </div>
             </div>

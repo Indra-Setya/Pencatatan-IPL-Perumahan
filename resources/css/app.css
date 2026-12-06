@@ -28,6 +28,65 @@
 }
 
 @layer base {
+    :root {
+        --paper-light: #F6FAF8;
+        --paper-dark: #09110E;
+        --surface-light: #FFFFFF;
+        --surface-dark: #101C18;
+        --ink-light: #0F172A;
+        --ink-dark: #EEF6F2;
+        --ink-muted-light: #52606D;
+        --ink-muted-dark: #94A8A0;
+        --line-light: #E1ECE6;
+        --line-dark: #1E352D;
+        --scrollbar-track-light: #EDF5F1;
+        --scrollbar-track-dark: #0D1714;
+        --scrollbar-thumb-light: #8FB4A5;
+        --scrollbar-thumb-dark: #2B5244;
+
+        color-scheme: light dark;
+        accent-color: #059669;
+
+        &:has(> head > meta[name='color-scheme'][content='dark']) {
+            color-scheme: dark;
+        }
+
+        &:has(> head > meta[name='color-scheme'][content='light']) {
+            color-scheme: light;
+        }
+
+        --color-paper: var(--paper-light);
+        --color-surface: var(--surface-light);
+        --color-ink: var(--ink-light);
+        --color-ink-muted: var(--ink-muted-light);
+        --color-line: var(--line-light);
+        --color-scrollbar-track: var(--scrollbar-track-light);
+        --color-scrollbar-thumb: var(--scrollbar-thumb-light);
+
+        @media (prefers-color-scheme: dark) {
+            --color-paper: var(--paper-dark);
+            --color-surface: var(--surface-dark);
+            --color-ink: var(--ink-dark);
+            --color-ink-muted: var(--ink-muted-dark);
+            --color-line: var(--line-dark);
+            --color-scrollbar-track: var(--scrollbar-track-dark);
+            --color-scrollbar-thumb: var(--scrollbar-thumb-dark);
+        }
+
+        @supports (color: light-dark(white, black)) {
+            --color-paper: light-dark(var(--paper-light), var(--paper-dark));
+            --color-surface: light-dark(var(--surface-light), var(--surface-dark));
+            --color-ink: light-dark(var(--ink-light), var(--ink-dark));
+            --color-ink-muted: light-dark(var(--ink-muted-light), var(--ink-muted-dark));
+            --color-line: light-dark(var(--line-light), var(--line-dark));
+            --color-scrollbar-track: light-dark(var(--scrollbar-track-light), var(--scrollbar-track-dark));
+            --color-scrollbar-thumb: light-dark(var(--scrollbar-thumb-light), var(--scrollbar-thumb-dark));
+            accent-color: light-dark(#059669, #34D399);
+        }
+
+        scrollbar-color: var(--color-scrollbar-thumb) var(--color-scrollbar-track);
+    }
+
     html {
         background-color: var(--color-paper);
         color: var(--color-ink);
@@ -1048,12 +1107,689 @@ dialog::backdrop {
     }
 }
 
+/* Theme toggle icon visibility driven purely by <meta name="color-scheme"> + OS preference */
+.theme-icon-to-light {
+    display: none;
+}
+
+.theme-icon-to-dark {
+    display: inline-flex;
+}
+
+@media screen {
+    :root:has(> head > meta[name='color-scheme'][content='dark']) .theme-icon-to-dark,
+    :root:has(> head > meta[name='color-scheme'][content='light dark']) .theme-icon-to-dark-os {
+        display: none;
+    }
+
+    :root:has(> head > meta[name='color-scheme'][content='dark']) .theme-icon-to-light {
+        display: inline-flex;
+    }
+
+    @media (prefers-color-scheme: dark) {
+        :root:not(:has(> head > meta[name='color-scheme'][content='light'])) .theme-icon-to-dark {
+            display: none;
+        }
+
+        :root:not(:has(> head > meta[name='color-scheme'][content='light'])) .theme-icon-to-light {
+            display: inline-flex;
+        }
+    }
+
+    /* Deep Forest Obsidian & Luminous Emerald Dark Theme (Screen Only — Print stays crisp white!) */
+    :root:has(> head > meta[name='color-scheme'][content='dark']),
+    :root.is-dark-system {
+        --dark-surface-2: #15241F;
+        --dark-surface-3: #1B2E27;
+        --dark-border: #223B32;
+        --dark-border-strong: #2E4F43;
+    }
+}
+
+/* Shared Dark Mode Component & Surface Palette (Active when pinned dark OR OS dark without light override) */
+@media screen {
+    :root:has(> head > meta[name='color-scheme'][content='dark']) body {
+        color: #EEF6F2;
+        background-image:
+            radial-gradient(circle at 8% 0%, rgba(16, 185, 129, 0.14) 0%, transparent 42%),
+            radial-gradient(circle at 92% 4%, rgba(251, 146, 60, 0.08) 0%, transparent 36%),
+            radial-gradient(circle at 50% 100%, rgba(14, 165, 233, 0.07) 0%, transparent 46%);
+    }
+
+    :root:has(> head > meta[name='color-scheme'][content='dark']) .app-header {
+        background-color: rgba(11, 20, 17, 0.9);
+        border-color: #1F352D;
+    }
+
+    :root:has(> head > meta[name='color-scheme'][content='dark']) .mobile-dock {
+        background: rgba(13, 23, 19, 0.95);
+        border-top-color: #1F352D;
+        box-shadow: 0 -10px 28px -10px rgba(0, 0, 0, 0.55);
+    }
+
+    :root:has(> head > meta[name='color-scheme'][content='dark']) .mobile-dock-link {
+        color: #94A8A0;
+    }
+
+    :root:has(> head > meta[name='color-scheme'][content='dark']) .mobile-dock-link[aria-current='page'] {
+        background-color: rgba(16, 185, 129, 0.16);
+        color: #34D399;
+    }
+
+    :root:has(> head > meta[name='color-scheme'][content='dark']) .mobile-dock-link[aria-current='page']::before {
+        background-color: #34D399;
+    }
+
+    :root:has(> head > meta[name='color-scheme'][content='dark']) .ledger-card {
+        background-color: #101C18;
+        border-color: #1E352D;
+        box-shadow:
+            0 1px 2px rgba(0, 0, 0, 0.35),
+            0 14px 32px -18px rgba(0, 0, 0, 0.65);
+    }
+
+    :root:has(> head > meta[name='color-scheme'][content='dark']) .ledger-card--interactive:hover {
+        border-color: #2E5A4A;
+        box-shadow:
+            0 6px 16px rgba(0, 0, 0, 0.45),
+            0 20px 36px -16px rgba(16, 185, 129, 0.22);
+    }
+
+    :root:has(> head > meta[name='color-scheme'][content='dark']) .treasury-hero {
+        border-color: rgba(52, 211, 153, 0.28);
+        box-shadow:
+            0 1px 0 rgba(255, 255, 255, 0.14) inset,
+            0 22px 46px -20px rgba(0, 0, 0, 0.72);
+    }
+
+    :root:has(> head > meta[name='color-scheme'][content='dark']) dialog:modal {
+        background-color: #101C18;
+        border-color: #223B32;
+        color: #EEF6F2;
+        box-shadow: 0 32px 72px -18px rgba(0, 0, 0, 0.78);
+    }
+
+    :root:has(> head > meta[name='color-scheme'][content='dark']) dialog::backdrop {
+        background: rgba(3, 8, 6, 0.72);
+    }
+
+    :root:has(> head > meta[name='color-scheme'][content='dark']) .field-input,
+    :root:has(> head > meta[name='color-scheme'][content='dark']) .field-select,
+    :root:has(> head > meta[name='color-scheme'][content='dark']) .field-textarea {
+        background-color: #15241F;
+        border-color: #27443A;
+        color: #F1F5F9;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+    }
+
+    :root:has(> head > meta[name='color-scheme'][content='dark']) .field-input::placeholder,
+    :root:has(> head > meta[name='color-scheme'][content='dark']) .field-textarea::placeholder {
+        color: #6B837A;
+    }
+
+    :root:has(> head > meta[name='color-scheme'][content='dark']) .field-input:hover:not(:disabled),
+    :root:has(> head > meta[name='color-scheme'][content='dark']) .field-select:hover:not(:disabled),
+    :root:has(> head > meta[name='color-scheme'][content='dark']) .field-textarea:hover:not(:disabled) {
+        border-color: #34D399;
+    }
+
+    :root:has(> head > meta[name='color-scheme'][content='dark']) .field-select::picker(select),
+    :root:has(> head > meta[name='color-scheme'][content='dark']) .combobox-list {
+        background-color: #13221D;
+        border-color: #2A493E;
+        box-shadow: 0 20px 48px -12px rgba(0, 0, 0, 0.72);
+    }
+
+    :root:has(> head > meta[name='color-scheme'][content='dark']) .field-select option {
+        color: #E2EFE9;
+    }
+
+    :root:has(> head > meta[name='color-scheme'][content='dark']) .field-select option:hover,
+    :root:has(> head > meta[name='color-scheme'][content='dark']) .field-select option:focus-visible,
+    :root:has(> head > meta[name='color-scheme'][content='dark']) .combobox-option:hover,
+    :root:has(> head > meta[name='color-scheme'][content='dark']) .combobox-option.is-active {
+        background-color: rgba(16, 185, 129, 0.16);
+        color: #6EE7B7;
+    }
+
+    :root:has(> head > meta[name='color-scheme'][content='dark']) .field-select option:checked,
+    :root:has(> head > meta[name='color-scheme'][content='dark']) .combobox-option[aria-selected='true'] {
+        background-color: rgba(16, 185, 129, 0.24);
+        color: #6EE7B7;
+    }
+
+    :root:has(> head > meta[name='color-scheme'][content='dark']) .input-prefix {
+        background-color: rgba(16, 185, 129, 0.18);
+        color: #6EE7B7;
+    }
+
+    :root:has(> head > meta[name='color-scheme'][content='dark']) .radio-pill label {
+        background-color: #15241F;
+        border-color: #27443A;
+        color: #B4C8C0;
+    }
+
+    :root:has(> head > meta[name='color-scheme'][content='dark']) .radio-pill input[type='radio']:checked + label {
+        background-color: #059669;
+        border-color: #10B981;
+        color: #FFFFFF;
+    }
+
+    :root:has(> head > meta[name='color-scheme'][content='dark']) .link-pill--emerald {
+        background-color: rgba(16, 185, 129, 0.14);
+        border-color: rgba(52, 211, 153, 0.34);
+        color: #6EE7B7;
+    }
+
+    :root:has(> head > meta[name='color-scheme'][content='dark']) .link-pill--orange {
+        background-color: rgba(249, 115, 22, 0.14);
+        border-color: rgba(251, 146, 60, 0.34);
+        color: #FDBA74;
+    }
+
+    :root:has(> head > meta[name='color-scheme'][content='dark']) .link-pill--neutral {
+        background-color: #192B24;
+        border-color: #2B473D;
+        color: #CBD5E1;
+    }
+
+    :root:has(> head > meta[name='color-scheme'][content='dark']) .ledger-table thead th {
+        background-color: #14231E;
+        border-bottom-color: #223B32;
+        color: #9BB0A8;
+    }
+
+    :root:has(> head > meta[name='color-scheme'][content='dark']) .ledger-table tbody td,
+    :root:has(> head > meta[name='color-scheme'][content='dark']) .ledger-table tbody th {
+        border-bottom-color: #1B3028;
+    }
+
+    :root:has(> head > meta[name='color-scheme'][content='dark']) .ledger-table tbody tr:hover td,
+    :root:has(> head > meta[name='color-scheme'][content='dark']) .ledger-table tbody tr:hover th {
+        background-color: rgba(16, 185, 129, 0.06);
+    }
+
+    @container (width < 760px) {
+        :root:has(> head > meta[name='color-scheme'][content='dark']) .ledger-table--stack tbody tr {
+            background-color: #101C18;
+            border-color: #223B32;
+        }
+
+        :root:has(> head > meta[name='color-scheme'][content='dark']) .ledger-table--stack tbody th {
+            background-color: #15241F;
+            border-bottom-color: #223B32;
+        }
+
+        :root:has(> head > meta[name='color-scheme'][content='dark']) .ledger-table--stack tbody td {
+            border-bottom-color: #1A2E27;
+        }
+
+        :root:has(> head > meta[name='color-scheme'][content='dark']) .ledger-table--stack tbody td.mobile-cell-stack {
+            background-color: #13201C;
+        }
+
+        :root:has(> head > meta[name='color-scheme'][content='dark']) .ledger-table--stack tfoot tr {
+            background-color: rgba(16, 185, 129, 0.14);
+            border-color: rgba(52, 211, 153, 0.3);
+        }
+    }
+
+    /* Adaptive utility overrides for Blade views in explicit dark mode */
+    :root:has(> head > meta[name='color-scheme'][content='dark']) :is(
+        .bg-white,
+        .bg-\[\#FCFDFC\],
+        .bg-\[\#FAFDFB\],
+        .bg-\[\#F8FBF9\],
+        .bg-\[\#F7FAF9\],
+        .bg-\[\#F4FAF7\],
+        .bg-\[\#F4FDF9\],
+        .bg-\[\#F2F8F5\],
+        .bg-\[\#F1F5F9\]
+    ):not(.treasury-hero) {
+        background-color: #14221D !important;
+    }
+
+    :root:has(> head > meta[name='color-scheme'][content='dark']) :is(
+        .bg-\[\#ECFDF5\],
+        .bg-\[\#ECFDF5\]\/80,
+        .bg-\[\#ECFDF5\]\/70,
+        .bg-\[\#ECFDF5\]\/35,
+        .bg-\[\#D1FAE5\]
+    ) {
+        background-color: rgba(16, 185, 129, 0.15) !important;
+    }
+
+    :root:has(> head > meta[name='color-scheme'][content='dark']) :is(
+        .bg-\[\#FFF7ED\],
+        .bg-\[\#FFF7ED\]\/70,
+        .bg-\[\#FFF7ED\]\/45,
+        .bg-\[\#FFEDD5\]
+    ) {
+        background-color: rgba(249, 115, 22, 0.15) !important;
+    }
+
+    :root:has(> head > meta[name='color-scheme'][content='dark']) :is(
+        .bg-\[\#F0F9FF\],
+        .bg-\[\#F0F9FF\]\/80,
+        .bg-\[\#F0F9FF\]\/70,
+        .bg-\[\#E0F2FE\]
+    ) {
+        background-color: rgba(14, 165, 233, 0.14) !important;
+    }
+
+    :root:has(> head > meta[name='color-scheme'][content='dark']) :is(
+        .bg-\[\#FFFBEB\],
+        .bg-\[\#FFFBEB\]\/80,
+        .bg-\[\#FEF3C7\]
+    ) {
+        background-color: rgba(245, 158, 11, 0.15) !important;
+    }
+
+    :root:has(> head > meta[name='color-scheme'][content='dark']) :is(
+        .bg-\[\#FEF2F2\],
+        .bg-\[\#FEE2E2\]
+    ) {
+        background-color: rgba(239, 68, 68, 0.16) !important;
+    }
+
+    :root:has(> head > meta[name='color-scheme'][content='dark']) :is(
+        .bg-gradient-to-b,
+        .bg-gradient-to-br,
+        .bg-gradient-to-r
+    ):not(.treasury-hero):not([class*='from-[#059669]']):not([class*='from-[#047857]']) {
+        background-image: none !important;
+        background-color: #13211C !important;
+    }
+
+    :root:has(> head > meta[name='color-scheme'][content='dark']) :is(
+        .text-\[\#0F172A\],
+        .text-\[\#171B17\]
+    ) {
+        color: #F1F5F9 !important;
+    }
+
+    :root:has(> head > meta[name='color-scheme'][content='dark']) :is(
+        .text-\[\#334155\],
+        .text-\[\#475569\]
+    ) {
+        color: #CBD8D2 !important;
+    }
+
+    :root:has(> head > meta[name='color-scheme'][content='dark']) :is(
+        .text-\[\#52606D\],
+        .text-\[\#64748B\]
+    ) {
+        color: #94A8A0 !important;
+    }
+
+    :root:has(> head > meta[name='color-scheme'][content='dark']) :is(
+        .text-\[\#047857\],
+        .text-\[\#047857\]\/80,
+        .text-\[\#047857\]\/85,
+        .text-\[\#059669\]
+    ) {
+        color: #34D399 !important;
+    }
+
+    :root:has(> head > meta[name='color-scheme'][content='dark']) :is(
+        .text-\[\#C2410C\],
+        .text-\[\#EA580C\],
+        .text-\[\#9A3412\]\/80
+    ) {
+        color: #FB923C !important;
+    }
+
+    :root:has(> head > meta[name='color-scheme'][content='dark']) :is(
+        .text-\[\#0369A1\],
+        .text-\[\#0369A1\]\/85,
+        .text-\[\#0284C7\]
+    ) {
+        color: #38BDF8 !important;
+    }
+
+    :root:has(> head > meta[name='color-scheme'][content='dark']) :is(
+        .text-\[\#B45309\],
+        .text-\[\#92400E\],
+        .text-\[\#92400E\]\/85,
+        .text-\[\#D97706\]
+    ) {
+        color: #FBBF24 !important;
+    }
+
+    :root:has(> head > meta[name='color-scheme'][content='dark']) :is(
+        .text-\[\#B91C1C\],
+        .text-\[\#DC2626\]
+    ) {
+        color: #F87171 !important;
+    }
+
+    :root:has(> head > meta[name='color-scheme'][content='dark']) :is(
+        .border-\[\#DCE9E2\],
+        .border-\[\#DCE9E2\]\/90,
+        .border-\[\#DCE9E2\]\/80,
+        .border-\[\#E2ECE7\],
+        .border-\[\#E7F0EC\],
+        .border-\[\#EEF4F1\],
+        .border-\[\#CBD8D2\],
+        .border-\[\#CBE7DA\],
+        .divide-\[\#EEF4F1\] > :not(:last-child)
+    ) {
+        border-color: #223B32 !important;
+    }
+
+    :root:has(> head > meta[name='color-scheme'][content='dark']) :is(
+        .border-\[\#A7F3D0\],
+        .border-\[\#D1FAE5\]
+    ) {
+        border-color: rgba(52, 211, 153, 0.3) !important;
+    }
+
+    :root:has(> head > meta[name='color-scheme'][content='dark']) :is(
+        .border-\[\#FED7AA\],
+        .border-\[\#FED7AA\]\/70
+    ) {
+        border-color: rgba(251, 146, 60, 0.32) !important;
+    }
+
+    :root:has(> head > meta[name='color-scheme'][content='dark']) .border-\[\#BAE6FD\] {
+        border-color: rgba(56, 189, 248, 0.3) !important;
+    }
+
+    :root:has(> head > meta[name='color-scheme'][content='dark']) .border-\[\#FDE68A\] {
+        border-color: rgba(251, 191, 36, 0.32) !important;
+    }
+
+    :root:has(> head > meta[name='color-scheme'][content='dark']) .border-\[\#FECACA\] {
+        border-color: rgba(248, 113, 113, 0.34) !important;
+    }
+}
+
+/* Mirror the exact same dark theme when OS prefers dark & user hasn't pinned light */
+@media screen and (prefers-color-scheme: dark) {
+    :root:not(:has(> head > meta[name='color-scheme'][content='light'])) body {
+        color: #EEF6F2;
+        background-image:
+            radial-gradient(circle at 8% 0%, rgba(16, 185, 129, 0.14) 0%, transparent 42%),
+            radial-gradient(circle at 92% 4%, rgba(251, 146, 60, 0.08) 0%, transparent 36%),
+            radial-gradient(circle at 50% 100%, rgba(14, 165, 233, 0.07) 0%, transparent 46%);
+    }
+
+    :root:not(:has(> head > meta[name='color-scheme'][content='light'])) .app-header {
+        background-color: rgba(11, 20, 17, 0.9);
+        border-color: #1F352D;
+    }
+
+    :root:not(:has(> head > meta[name='color-scheme'][content='light'])) .mobile-dock {
+        background: rgba(13, 23, 19, 0.95);
+        border-top-color: #1F352D;
+        box-shadow: 0 -10px 28px -10px rgba(0, 0, 0, 0.55);
+    }
+
+    :root:not(:has(> head > meta[name='color-scheme'][content='light'])) .mobile-dock-link {
+        color: #94A8A0;
+    }
+
+    :root:not(:has(> head > meta[name='color-scheme'][content='light'])) .mobile-dock-link[aria-current='page'] {
+        background-color: rgba(16, 185, 129, 0.16);
+        color: #34D399;
+    }
+
+    :root:not(:has(> head > meta[name='color-scheme'][content='light'])) .ledger-card {
+        background-color: #101C18;
+        border-color: #1E352D;
+        box-shadow:
+            0 1px 2px rgba(0, 0, 0, 0.35),
+            0 14px 32px -18px rgba(0, 0, 0, 0.65);
+    }
+
+    :root:not(:has(> head > meta[name='color-scheme'][content='light'])) dialog:modal {
+        background-color: #101C18;
+        border-color: #223B32;
+        color: #EEF6F2;
+    }
+
+    :root:not(:has(> head > meta[name='color-scheme'][content='light'])) .field-input,
+    :root:not(:has(> head > meta[name='color-scheme'][content='light'])) .field-select,
+    :root:not(:has(> head > meta[name='color-scheme'][content='light'])) .field-textarea {
+        background-color: #15241F;
+        border-color: #27443A;
+        color: #F1F5F9;
+    }
+
+    :root:not(:has(> head > meta[name='color-scheme'][content='light'])) .field-select::picker(select),
+    :root:not(:has(> head > meta[name='color-scheme'][content='light'])) .combobox-list {
+        background-color: #13221D;
+        border-color: #2A493E;
+    }
+
+    :root:not(:has(> head > meta[name='color-scheme'][content='light'])) .field-select option {
+        color: #E2EFE9;
+    }
+
+    :root:not(:has(> head > meta[name='color-scheme'][content='light'])) .input-prefix {
+        background-color: rgba(16, 185, 129, 0.18);
+        color: #6EE7B7;
+    }
+
+    :root:not(:has(> head > meta[name='color-scheme'][content='light'])) .radio-pill label {
+        background-color: #15241F;
+        border-color: #27443A;
+        color: #B4C8C0;
+    }
+
+    :root:not(:has(> head > meta[name='color-scheme'][content='light'])) .link-pill--emerald {
+        background-color: rgba(16, 185, 129, 0.14);
+        border-color: rgba(52, 211, 153, 0.34);
+        color: #6EE7B7;
+    }
+
+    :root:not(:has(> head > meta[name='color-scheme'][content='light'])) .link-pill--orange {
+        background-color: rgba(249, 115, 22, 0.14);
+        border-color: rgba(251, 146, 60, 0.34);
+        color: #FDBA74;
+    }
+
+    :root:not(:has(> head > meta[name='color-scheme'][content='light'])) .link-pill--neutral {
+        background-color: #192B24;
+        border-color: #2B473D;
+        color: #CBD5E1;
+    }
+
+    :root:not(:has(> head > meta[name='color-scheme'][content='light'])) .ledger-table thead th {
+        background-color: #14231E;
+        border-bottom-color: #223B32;
+        color: #9BB0A8;
+    }
+
+    :root:not(:has(> head > meta[name='color-scheme'][content='light'])) .ledger-table tbody td,
+    :root:not(:has(> head > meta[name='color-scheme'][content='light'])) .ledger-table tbody th {
+        border-bottom-color: #1B3028;
+    }
+
+    :root:not(:has(> head > meta[name='color-scheme'][content='light'])) :is(
+        .bg-white,
+        .bg-\[\#FCFDFC\],
+        .bg-\[\#FAFDFB\],
+        .bg-\[\#F8FBF9\],
+        .bg-\[\#F7FAF9\],
+        .bg-\[\#F4FAF7\],
+        .bg-\[\#F4FDF9\],
+        .bg-\[\#F2F8F5\],
+        .bg-\[\#F1F5F9\]
+    ):not(.treasury-hero) {
+        background-color: #14221D !important;
+    }
+
+    :root:not(:has(> head > meta[name='color-scheme'][content='light'])) :is(
+        .bg-\[\#ECFDF5\],
+        .bg-\[\#ECFDF5\]\/80,
+        .bg-\[\#ECFDF5\]\/70,
+        .bg-\[\#ECFDF5\]\/35,
+        .bg-\[\#D1FAE5\]
+    ) {
+        background-color: rgba(16, 185, 129, 0.15) !important;
+    }
+
+    :root:not(:has(> head > meta[name='color-scheme'][content='light'])) :is(
+        .bg-\[\#FFF7ED\],
+        .bg-\[\#FFF7ED\]\/70,
+        .bg-\[\#FFF7ED\]\/45,
+        .bg-\[\#FFEDD5\]
+    ) {
+        background-color: rgba(249, 115, 22, 0.15) !important;
+    }
+
+    :root:not(:has(> head > meta[name='color-scheme'][content='light'])) :is(
+        .bg-\[\#F0F9FF\],
+        .bg-\[\#F0F9FF\]\/80,
+        .bg-\[\#F0F9FF\]\/70,
+        .bg-\[\#E0F2FE\]
+    ) {
+        background-color: rgba(14, 165, 233, 0.14) !important;
+    }
+
+    :root:not(:has(> head > meta[name='color-scheme'][content='light'])) :is(
+        .bg-\[\#FFFBEB\],
+        .bg-\[\#FFFBEB\]\/80,
+        .bg-\[\#FEF3C7\]
+    ) {
+        background-color: rgba(245, 158, 11, 0.15) !important;
+    }
+
+    :root:not(:has(> head > meta[name='color-scheme'][content='light'])) :is(
+        .bg-\[\#FEF2F2\],
+        .bg-\[\#FEE2E2\]
+    ) {
+        background-color: rgba(239, 68, 68, 0.16) !important;
+    }
+
+    :root:not(:has(> head > meta[name='color-scheme'][content='light'])) :is(
+        .bg-gradient-to-b,
+        .bg-gradient-to-br,
+        .bg-gradient-to-r
+    ):not(.treasury-hero):not([class*='from-[#059669]']):not([class*='from-[#047857]']) {
+        background-image: none !important;
+        background-color: #13211C !important;
+    }
+
+    :root:not(:has(> head > meta[name='color-scheme'][content='light'])) :is(
+        .text-\[\#0F172A\],
+        .text-\[\#171B17\]
+    ) {
+        color: #F1F5F9 !important;
+    }
+
+    :root:not(:has(> head > meta[name='color-scheme'][content='light'])) :is(
+        .text-\[\#334155\],
+        .text-\[\#475569\]
+    ) {
+        color: #CBD8D2 !important;
+    }
+
+    :root:not(:has(> head > meta[name='color-scheme'][content='light'])) :is(
+        .text-\[\#52606D\],
+        .text-\[\#64748B\]
+    ) {
+        color: #94A8A0 !important;
+    }
+
+    :root:not(:has(> head > meta[name='color-scheme'][content='light'])) :is(
+        .text-\[\#047857\],
+        .text-\[\#047857\]\/80,
+        .text-\[\#047857\]\/85,
+        .text-\[\#059669\]
+    ) {
+        color: #34D399 !important;
+    }
+
+    :root:not(:has(> head > meta[name='color-scheme'][content='light'])) :is(
+        .text-\[\#C2410C\],
+        .text-\[\#EA580C\],
+        .text-\[\#9A3412\]\/80
+    ) {
+        color: #FB923C !important;
+    }
+
+    :root:not(:has(> head > meta[name='color-scheme'][content='light'])) :is(
+        .text-\[\#0369A1\],
+        .text-\[\#0369A1\]\/85,
+        .text-\[\#0284C7\]
+    ) {
+        color: #38BDF8 !important;
+    }
+
+    :root:not(:has(> head > meta[name='color-scheme'][content='light'])) :is(
+        .text-\[\#B45309\],
+        .text-\[\#92400E\],
+        .text-\[\#92400E\]\/85,
+        .text-\[\#D97706\]
+    ) {
+        color: #FBBF24 !important;
+    }
+
+    :root:not(:has(> head > meta[name='color-scheme'][content='light'])) :is(
+        .text-\[\#B91C1C\],
+        .text-\[\#DC2626\]
+    ) {
+        color: #F87171 !important;
+    }
+
+    :root:not(:has(> head > meta[name='color-scheme'][content='light'])) :is(
+        .border-\[\#DCE9E2\],
+        .border-\[\#DCE9E2\]\/90,
+        .border-\[\#DCE9E2\]\/80,
+        .border-\[\#E2ECE7\],
+        .border-\[\#E7F0EC\],
+        .border-\[\#EEF4F1\],
+        .border-\[\#CBD8D2\],
+        .border-\[\#CBE7DA\],
+        .divide-\[\#EEF4F1\] > :not(:last-child)
+    ) {
+        border-color: #223B32 !important;
+    }
+
+    :root:not(:has(> head > meta[name='color-scheme'][content='light'])) :is(
+        .border-\[\#A7F3D0\],
+        .border-\[\#D1FAE5\]
+    ) {
+        border-color: rgba(52, 211, 153, 0.3) !important;
+    }
+
+    :root:not(:has(> head > meta[name='color-scheme'][content='light'])) :is(
+        .border-\[\#FED7AA\],
+        .border-\[\#FED7AA\]\/70
+    ) {
+        border-color: rgba(251, 146, 60, 0.32) !important;
+    }
+
+    :root:not(:has(> head > meta[name='color-scheme'][content='light'])) .border-\[\#BAE6FD\] {
+        border-color: rgba(56, 189, 248, 0.3) !important;
+    }
+
+    :root:not(:has(> head > meta[name='color-scheme'][content='light'])) .border-\[\#FDE68A\] {
+        border-color: rgba(251, 191, 36, 0.32) !important;
+    }
+
+    :root:not(:has(> head > meta[name='color-scheme'][content='light'])) .border-\[\#FECACA\] {
+        border-color: rgba(248, 113, 113, 0.34) !important;
+    }
+}
+
 @media print {
+    :root {
+        color-scheme: light !important;
+        --color-paper: #FFFFFF;
+        --color-surface: #FFFFFF;
+        --color-ink: #0F172A;
+        --color-ink-muted: #52606D;
+        --color-line: #E1ECE6;
+    }
     .no-print {
         display: none !important;
     }
     body {
         background: #FFFFFF !important;
+        color: #0F172A !important;
     }
     .ledger-card,
     .treasury-hero {

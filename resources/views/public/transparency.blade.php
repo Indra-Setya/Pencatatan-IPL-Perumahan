@@ -3,6 +3,15 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="color-scheme" content="light dark">
+    <script>
+        try {
+            const s = localStorage.getItem('color-scheme');
+            if (s === 'light' || s === 'dark') {
+                document.querySelector('meta[name="color-scheme"]').content = s;
+            }
+        } catch {}
+    </script>
     <meta name="theme-color" content="#059669">
     <title>Transparansi Kas · {{ $setting->cluster_name }}</title>
 
@@ -27,6 +36,21 @@
             </div>
 
             <div class="flex shrink-0 items-center gap-2">
+                <button
+                    type="button"
+                    data-theme-toggle
+                    title="Ganti Mode Terang / Gelap"
+                    class="theme-toggle-btn inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#DCE9E2] bg-white text-[#475569] shadow-2xs hover:border-[#10B981] hover:text-[#047857] cursor-pointer"
+                >
+                    <span class="theme-icon-to-dark inline-flex items-center justify-center">
+                        <i data-lucide="moon" class="h-4 w-4" aria-hidden="true"></i>
+                        <span class="sr-only">Aktifkan mode gelap</span>
+                    </span>
+                    <span class="theme-icon-to-light inline-flex items-center justify-center">
+                        <i data-lucide="sun" class="h-4 w-4" aria-hidden="true"></i>
+                        <span class="sr-only">Aktifkan mode terang</span>
+                    </span>
+                </button>
                 <span class="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-3 py-1 text-xs font-bold text-[#047857]">
                     <i data-lucide="globe" class="h-3.5 w-3.5" aria-hidden="true"></i>
                     Mode Baca Saja

@@ -38,12 +38,11 @@
 
             @php
                 $navItems = [
-                    ['route' => 'dashboard', 'match' => 'dashboard', 'label' => 'Ringkasan', 'mobile_label' => 'Beranda', 'icon' => 'layout-grid', 'badge' => null],
+                    ['route' => 'reports.index', 'match' => ['dashboard', 'reports.*'], 'label' => 'Laporan', 'mobile_label' => 'Laporan', 'icon' => 'bar-chart-3', 'badge' => null],
                     ['route' => 'payments.index', 'match' => 'payments.*', 'label' => 'Pembayaran', 'mobile_label' => 'Bayar', 'icon' => 'wallet', 'badge' => null],
                     ['route' => 'expenses.index', 'match' => 'expenses.*', 'label' => 'Pengeluaran', 'mobile_label' => 'Keluar', 'icon' => 'receipt-text', 'badge' => null],
                     ['route' => 'arrears.index', 'match' => 'arrears.*', 'label' => 'Tunggakan', 'mobile_label' => 'Tagihan', 'icon' => 'alert-circle', 'badge' => $quickArrearsBadgeCount ?? 0],
                     ['route' => 'residents.index', 'match' => 'residents.*', 'label' => 'Warga', 'mobile_label' => 'Warga', 'icon' => 'users', 'badge' => null],
-                    ['route' => 'reports.index', 'match' => 'reports.*', 'label' => 'Laporan', 'mobile_label' => 'Laporan', 'icon' => 'bar-chart-3', 'badge' => null],
                 ];
             @endphp
 
@@ -154,7 +153,7 @@
 
     {{-- Mobile App-Style Fixed Bottom Navigation Dock (< lg) --}}
     <nav aria-label="Navigasi bawah seluler" class="no-print mobile-dock lg:hidden">
-        <div class="mx-auto grid max-w-xl grid-cols-6 gap-0.5">
+        <div class="mx-auto grid max-w-xl grid-cols-5 gap-1">
             @foreach ($navItems as $item)
                 @php $active = request()->routeIs($item['match']); @endphp
                 <a
@@ -440,7 +439,7 @@
         <div class="flex items-center justify-between border-b border-[#E2ECE7] px-5 sm:px-6 py-4">
             <div>
                 <h1 id="modal-cluster-settings-title" class="text-lg font-bold text-[#047857]">Pengaturan Cluster &amp; Saldo Awal Kas</h1>
-                <p class="text-xs text-[#52606D]">Saldo awal kas &amp; identitas penandatangan otomatis dipakai di Ringkasan, Kwitansi, dan Laporan Resmi.</p>
+                <p class="text-xs text-[#52606D]">Saldo awal kas &amp; identitas penandatangan otomatis dipakai di Laporan, Kwitansi, dan Cetak Resmi.</p>
             </div>
             <button type="button" data-close-dialog aria-label="Tutup dialog" class="flex h-9 w-9 items-center justify-center rounded-xl text-[#52606D] hover:bg-[#F1F5F9] cursor-pointer">
                 <i data-lucide="x" class="h-5 w-5" aria-hidden="true"></i>

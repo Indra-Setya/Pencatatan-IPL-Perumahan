@@ -4,7 +4,7 @@ PHP ?= php
 COMPOSER ?= composer
 NPM ?= npm
 
-.PHONY: help setup dev serve build migrate fresh fresh-prod test lint check clear key neon-migrate neon-fresh commit commit-files deploy push
+.PHONY: help setup dev serve build migrate fresh fresh-prod clean-month test lint check clear key neon-migrate neon-fresh neon-clean-month neon-clean-keep-residents commit commit-files deploy push
 
 help: ## Tampilkan daftar perintah Makefile LokaIPL
 	@echo ""
@@ -40,6 +40,9 @@ fresh-prod: ## Reset database lokal bersih (hanya kategori & pengaturan, tanpa d
 	$(PHP) artisan migrate:fresh
 	$(PHP) artisan db:seed --class=ProductionSeeder
 
+clean-month: ## Bersihkan data impor PDF & bulan lama di lokal, sisakan bulan ini saja
+	$(PHP) artisan ipl:clean-keep-month --reset-opening --force
+
 test: ## Jalankan seluruh pengujian otomatis PHPUnit
 	$(PHP) artisan test --compact
 
@@ -65,6 +68,14 @@ neon-fresh: ## Reset bersih & seed ProductionSeeder di Neon: make neon-fresh DB_
 	@if [ -z "$(DB_URL)" ]; then echo "Error: isi DB_URL (Direct Connection Neon tanpa -pooler)."; echo 'Contoh: make neon-fresh DB_URL="postgresql://..."'; exit 1; fi
 	DB_CONNECTION=pgsql DB_URL="$(DB_URL)" $(PHP) artisan migrate:fresh --force
 	DB_CONNECTION=pgsql DB_URL="$(DB_URL)" $(PHP) artisan db:seed --class=ProductionSeeder --force
+
+neon-clean-month: ## Bersihkan data PDF & bulan lama di Neon (fresh, sisakan bulan ini saja): make neon-clean-month DB_URL="postgresql://..."
+	@if [ -z "$(DB_URL)" ]; then echo "Error: isi DB_URL (Direct Connection Neon tanpa -pooler)."; echo 'Contoh: make neon-clean-month DB_URL="postgresql://..."'; exit 1; fi
+	DB_CONNECTION=pgsql DB_URL="$(DB_URL)" $(PHP) artisan ipl:clean-keep-month --reset-opening --force
+
+neon-clean-keep-residents: ## Bersihkan transaksi PDF & bulan lama di Neon tapi simpan daftar warga aktif: make neon-clean-keep-residents DB_URL="postgresql://..."
+	@if [ -z "$(DB_URL)" ]; then echo "Error: isi DB_URL (Direct Connection Neon tanpa -pooler)."; echo 'Contoh: make neon-clean-keep-residents DB_URL="postgresql://..."'; exit 1; fi
+	DB_CONNECTION=pgsql DB_URL="$(DB_URL)" $(PHP) artisan ipl:clean-keep-month --keep-residents --reset-opening --force
 
 commit: ## Commit lokal cepat tanpa push ke Vercel: make commit MSG="feat: ..."
 	@if [ -z "$(MSG)" ]; then echo 'Error: isi pesan commit. Contoh: make commit MSG="feat(ui): perbaiki form"'; exit 1; fi

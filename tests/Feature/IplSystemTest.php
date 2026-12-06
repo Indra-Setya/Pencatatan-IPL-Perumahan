@@ -35,7 +35,12 @@ class IplSystemTest extends TestCase
             'last_paid_month' => now()->subMonth()->format('Y-m'),
         ]);
 
-        $this->get(route('dashboard'))->assertOk()->assertSee('Ringkasan Keuangan Lingkungan');
+        $this->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Laporan Keuangan')
+            ->assertSee('Kepatuhan IPL')
+            ->assertSee('Prioritas Penagihan')
+            ->assertDontSee('>Ringkasan<', false);
         $this->get(route('payments.index'))->assertOk()->assertSee('Riwayat Pembayaran IPL');
         $this->get(route('expenses.index'))->assertOk()->assertSee('Catatan Pengeluaran Kas');
         $this->get(route('arrears.index'))->assertOk()->assertSee('Monitoring Tunggakan IPL Warga');

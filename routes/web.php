@@ -3,7 +3,6 @@
 use App\Http\Controllers\ArrearsController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ClusterSettingController;
-use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExpenseCategoryController;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\PaymentController;
@@ -19,7 +18,7 @@ Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 Route::get('/transparansi/{token}', [PublicTransparencyController::class, 'show'])->name('public.transparency');
 
 Route::middleware('ipl.access')->group(function (): void {
-    Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/', [ReportController::class, 'index'])->name('dashboard');
 
     Route::prefix('pembayaran')->name('payments.')->group(function (): void {
         Route::get('/', [PaymentController::class, 'index'])->name('index');

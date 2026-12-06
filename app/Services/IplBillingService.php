@@ -1123,6 +1123,58 @@ class IplBillingService
             'rows' => $sixSeries['rows'],
         ];
 
+        // Operational Dashboard Widgets (Compliance for selected month, Active Arrears, Recent Month Mutations)
+        $summariesForMonth = $this->getAllResidentsSummaries($ym, true);
+        $activeResidentsCount = $summariesForMonth->count();
+        $paidMonthCount = $summariesForMonth->where('is_current_month_paid', true)->count();
+        $complianceRate = $activeResidentsCount > 0
+            ? (int) round(($paidMonthCount / $activeResidentsCount) * 100)
+            : 0;
+        $monthlyTarget = (int) $summariesForMonth->sum(fn (array $s): int => $s['resident']->monthly_fee);
+
+        $currentArrearsSummaries = ($ym === $this->currentMonth() ? $summariesForMonth : $this->getAllResidentsSummaries($this->currentMonth(), true))
+            ->filter(fn (array $s): bool => $s['unpaid_count'] > 0)
+            ->sortByDesc('total_arrears')
+            ->values();
+
+        $monthRecentPayments = IplPayment::query()
+            ->with('resident')
+            ->whereBetween('paid_at', [$monthStart->toDateString(), $monthEnd->toDateString()])
+            ->orderByDesc('paid_at')
+            ->orderByDesc('id')
+            ->limit(6)
+            ->get()
+            ->map(fn (IplPayment $p): array => [
+                'type' => 'income',
+                'title' => "IPL {$p->resident->unit_code} · {$p->resident->name}",
+                'subtitle' => 'Periode '.$this->formatMonthShort($p->billing_month).' · '.$p->payment_method,
+                'amount' => $p->amount,
+                'date' => $p->paid_at,
+                'reference' => $p->receipt_number,
+            ]);
+
+        $monthRecentExpenses = Expense::query()
+            ->with('category')
+            ->whereBetween('spent_at', [$monthStart->toDateString(), $monthEnd->toDateString()])
+            ->orderByDesc('spent_at')
+            ->orderByDesc('id')
+            ->limit(6)
+            ->get()
+            ->map(fn (Expense $e): array => [
+                'type' => 'expense',
+                'title' => $e->title,
+                'subtitle' => $e->category->name.' · '.$e->payment_method,
+                'amount' => $e->amount,
+                'date' => $e->spent_at,
+                'reference' => $e->reference_number,
+            ]);
+
+        $recentActivities = $monthRecentPayments
+            ->concat($monthRecentExpenses)
+            ->sortByDesc(fn (array $item): string => $item['date']->format('Y-m-d').'-'.$item['reference'])
+            ->take(8)
+            ->values();
+
         return [
             'month' => $ym,
             'year' => (int) substr($ym, 0, 4),
@@ -1131,6 +1183,16 @@ class IplBillingService
             'daily_trend' => $dailyTrend,
             'expense_by_category' => $expenseByCategory,
             'monthly_payment_trend' => $monthlyPaymentTrend,
+            'operational' => [
+                'active_residents_count' => $activeResidentsCount,
+                'paid_month_count' => $paidMonthCount,
+                'compliance_rate' => $complianceRate,
+                'monthly_target' => $monthlyTarget,
+                'arrears_units_count' => $currentArrearsSummaries->count(),
+                'total_arrears_amount' => (int) $currentArrearsSummaries->sum('total_arrears'),
+                'top_arrears' => $currentArrearsSummaries->take(5),
+                'recent_activities' => $recentActivities,
+            ],
         ];
     }
 

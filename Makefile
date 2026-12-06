@@ -4,7 +4,7 @@ PHP ?= php
 COMPOSER ?= composer
 NPM ?= npm
 
-.PHONY: help setup dev serve build migrate fresh fresh-prod test lint check clear key neon-migrate neon-fresh push
+.PHONY: help setup dev serve build migrate fresh fresh-prod test lint check clear key neon-migrate neon-fresh commit commit-files deploy push
 
 help: ## Tampilkan daftar perintah Makefile LokaIPL
 	@echo ""
@@ -66,7 +66,21 @@ neon-fresh: ## Reset bersih & seed ProductionSeeder di Neon: make neon-fresh DB_
 	DB_CONNECTION=pgsql DB_URL="$(DB_URL)" $(PHP) artisan migrate:fresh --force
 	DB_CONNECTION=pgsql DB_URL="$(DB_URL)" $(PHP) artisan db:seed --class=ProductionSeeder --force
 
-push: ## Cek build & test, lalu commit & push ke GitHub main: make push MSG="pesan commit"
+commit: ## Commit lokal cepat tanpa push ke Vercel: make commit MSG="feat: ..."
+	@if [ -z "$(MSG)" ]; then echo 'Error: isi pesan commit. Contoh: make commit MSG="feat(ui): perbaiki form"'; exit 1; fi
+	git add -A
+	git commit -m "$(MSG)"
+
+commit-files: ## Commit file/folder tertentu (atomic commit): make commit-files FILES="resources/" MSG="feat(ui): ..."
+	@if [ -z "$(FILES)" ] || [ -z "$(MSG)" ]; then echo 'Error: isi FILES dan MSG. Contoh: make commit-files FILES="resources/" MSG="feat(ui): update tampilan"'; exit 1; fi
+	git add $(FILES)
+	git commit -m "$(MSG)"
+
+deploy: ## Cek build & test lalu push semua commit lokal sekali saja ke GitHub/Vercel
+	$(MAKE) check
+	git push origin main
+
+push: ## Cek build & test, lalu commit & push langsung ke GitHub main: make push MSG="pesan commit"
 	@if [ -z "$(MSG)" ]; then echo 'Error: isi pesan commit. Contoh: make push MSG="feat: update tampilan"'; exit 1; fi
 	$(MAKE) check
 	git add -A

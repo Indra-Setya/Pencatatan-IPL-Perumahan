@@ -14,29 +14,29 @@
             </p>
         </div>
 
-        <div class="grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
-            <a
-                href="{{ route('expenses.export-csv', request()->query()) }}"
-                class="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#CBD8D2] bg-white px-3 py-2.5 text-xs sm:text-sm font-semibold text-[#047857] shadow-2xs hover:bg-[#ECFDF5]"
-            >
-                <i data-lucide="download" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
-                <span>CSV</span>
-            </a>
+        <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
             <button
                 type="button"
                 data-open-dialog="modal-categories"
-                class="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#CBD8D2] bg-white px-3 sm:px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-[#334155] shadow-2xs hover:bg-[#F1F5F9] cursor-pointer"
+                class="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#CBD8D2] bg-white px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-[#334155] shadow-2xs hover:bg-[#F1F5F9] cursor-pointer"
             >
                 <i data-lucide="tag" class="h-4 w-4 shrink-0 text-[#059669]" aria-hidden="true"></i>
-                <span>Kategori</span>
+                <span>Kelola Kategori</span>
             </button>
+            <a
+                href="{{ route('expenses.export-csv', request()->query()) }}"
+                class="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#CBD8D2] bg-white px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-[#047857] shadow-2xs hover:bg-[#ECFDF5]"
+            >
+                <i data-lucide="download" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
+                <span>Export CSV</span>
+            </a>
             <button
                 type="button"
                 data-open-dialog="modal-expense"
-                class="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#EA580C] px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-sm shadow-[#EA580C]/25 hover:bg-[#C2410C] cursor-pointer"
+                class="col-span-2 sm:hidden inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#EA580C] px-4 py-2.5 text-xs font-semibold text-white shadow-sm shadow-[#EA580C]/25 hover:bg-[#C2410C] cursor-pointer"
             >
                 <i data-lucide="plus-circle" class="h-4 w-4 shrink-0 text-[#FFEDD5]" aria-hidden="true"></i>
-                <span>Input Baru</span>
+                <span>Catat Pengeluaran</span>
             </button>
         </div>
     </div>

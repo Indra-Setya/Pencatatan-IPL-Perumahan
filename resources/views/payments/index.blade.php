@@ -14,30 +14,22 @@
             </p>
         </div>
 
-        <div class="grid grid-cols-3 sm:flex items-center gap-2 w-full sm:w-auto">
+        <div class="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
             <button
                 type="button"
                 data-open-dialog="modal-import-pdf"
-                class="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#A7F3D0] bg-[#ECFDF5] px-3 sm:px-3.5 py-2.5 text-xs sm:text-sm font-bold text-[#047857] shadow-2xs hover:bg-[#D1FAE5] cursor-pointer"
+                class="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#A7F3D0] bg-[#ECFDF5] px-3.5 py-2.5 text-xs sm:text-sm font-bold text-[#047857] shadow-2xs hover:bg-[#D1FAE5] cursor-pointer"
             >
                 <i data-lucide="file-up" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
                 <span>Impor PDF</span>
             </button>
             <a
                 href="{{ route('payments.export-csv', request()->query()) }}"
-                class="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#CBD8D2] bg-white px-3 sm:px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-[#334155] shadow-2xs hover:bg-[#F1F5F9]"
+                class="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#CBD8D2] bg-white px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-[#334155] shadow-2xs hover:bg-[#F1F5F9]"
             >
                 <i data-lucide="download" class="h-4 w-4 shrink-0 text-[#059669]" aria-hidden="true"></i>
-                <span>CSV</span>
+                <span>Export CSV</span>
             </a>
-            <button
-                type="button"
-                data-open-dialog="modal-payment"
-                class="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#059669] px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-sm shadow-[#059669]/25 hover:bg-[#047857] cursor-pointer"
-            >
-                <i data-lucide="plus-circle" class="h-4 w-4 shrink-0 text-[#D1FAE5]" aria-hidden="true"></i>
-                <span>Input Baru</span>
-            </button>
         </div>
     </div>
 

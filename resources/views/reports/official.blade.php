@@ -24,22 +24,14 @@
             </form>
         </div>
 
-        <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
-            <button
-                type="button"
-                data-open-dialog="modal-cluster-settings"
-                class="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-[#CBD8D2] bg-white px-3 py-2 text-xs sm:text-sm font-semibold text-[#334155] hover:bg-[#F1F5F9] cursor-pointer"
-            >
-                <i data-lucide="settings-2" class="h-4 w-4 shrink-0 text-[#059669]" aria-hidden="true"></i>
-                <span>Saldo Awal</span>
-            </button>
+        <div class="flex items-center gap-2">
             <button
                 type="button"
                 data-print-page
-                class="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl bg-[#059669] px-3.5 py-2 text-xs sm:text-sm font-semibold text-white shadow-sm hover:bg-[#047857] cursor-pointer"
+                class="w-full sm:w-auto inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl bg-[#059669] px-4 py-2 text-xs sm:text-sm font-semibold text-white shadow-sm hover:bg-[#047857] cursor-pointer"
             >
                 <i data-lucide="printer" class="h-4 w-4 shrink-0 text-[#D1FAE5]" aria-hidden="true"></i>
-                <span>Cetak / PDF</span>
+                <span>Cetak / Simpan PDF</span>
             </button>
         </div>
     </div>

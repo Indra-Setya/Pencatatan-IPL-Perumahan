@@ -89,11 +89,12 @@
                 <button
                     type="button"
                     data-open-dialog="modal-cluster-settings"
-                    title="Pengaturan Cluster & Saldo Awal Kas"
-                    aria-label="Pengaturan Cluster dan Saldo Awal Kas"
-                    class="inline-flex h-9.5 w-9.5 items-center justify-center rounded-xl border border-[#DCE9E2] bg-white text-[#52606D] shadow-2xs hover:border-[#10B981] hover:text-[#047857] cursor-pointer"
+                    title="Pengaturan Cluster, Saldo Awal Kas & Link Transparansi"
+                    aria-label="Pengaturan Cluster, Saldo Awal Kas dan Link Transparansi"
+                    class="inline-flex h-9.5 w-9.5 xl:w-auto xl:px-3 items-center justify-center gap-1.5 rounded-xl border border-[#DCE9E2] bg-white text-xs font-semibold text-[#475569] shadow-2xs hover:border-[#10B981] hover:text-[#047857] cursor-pointer"
                 >
-                    <i data-lucide="settings-2" class="h-4 w-4" aria-hidden="true"></i>
+                    <i data-lucide="settings-2" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
+                    <span class="hidden xl:inline">Pengaturan</span>
                 </button>
                 @if (config('ipl.access_pin'))
                     <form action="{{ route('logout') }}" method="POST" class="inline">

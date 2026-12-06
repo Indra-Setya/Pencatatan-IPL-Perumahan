@@ -27,16 +27,9 @@
                 <div class="flex items-center justify-between gap-2">
                     <span class="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-white">
                         <i data-lucide="shield-check" class="h-3.5 w-3.5" aria-hidden="true"></i>
-                        Saldo Kas Bersih
+                        Total Kas Saat Ini
                     </span>
-                    <button
-                        type="button"
-                        data-open-dialog="modal-cluster-settings"
-                        class="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-white/25 transition-colors cursor-pointer"
-                    >
-                        <i data-lucide="settings-2" class="h-3 w-3" aria-hidden="true"></i>
-                        <span>Atur Saldo Awal</span>
-                    </button>
+                    <span class="text-[11px] font-medium text-white/85">Kumulatif aktif</span>
                 </div>
                 <p data-countup="{{ $data['net_cash_balance'] }}" class="hero-amount mt-4 font-bold text-white">
                     {{ $billing->formatRupiah($data['net_cash_balance']) }}
@@ -168,90 +161,22 @@
         </div>
     </section>
 
-    {{-- Charts Row (Viewport-triggered wave animations + visible Rp nominals!) --}}
-    <section aria-label="Grafik arus kas dan pengeluaran" class="mt-5 sm:mt-6 grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-12">
-        <div data-reveal class="ledger-card p-4 sm:p-6 lg:col-span-7 xl:col-span-8">
-            <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between mb-3 sm:mb-4">
+    {{-- Operational Hub: Recent Activity Ledger + Priority Arrears (Charts live uniquely in Laporan!) --}}
+    <section aria-label="Mutasi kas terbaru dan prioritas penagihan" class="mt-5 sm:mt-6 grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-12">
+        {{-- Recent Activity Ledger --}}
+        <div data-reveal class="ledger-card p-5 sm:p-6 lg:col-span-7">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
                 <div>
-                    <h2 class="text-sm sm:text-base font-bold text-[#0F172A]">Grafik Arus Kas 6 Bulan Terakhir</h2>
-                    <p class="text-xs text-[#52606D]">Nominal Pemasukan IPL vs Pengeluaran Kas tampil langsung di atas setiap batang.</p>
+                    <h2 class="text-sm sm:text-base font-bold text-[#0F172A]">Mutasi Kas Terbaru</h2>
+                    <p class="text-xs text-[#52606D]">8 transaksi pemasukan IPL &amp; pengeluaran kas paling baru.</p>
                 </div>
-                <div class="flex flex-wrap items-center gap-1.5 self-start sm:self-auto">
+                <div class="flex flex-wrap items-center gap-1.5">
                     <a href="{{ route('reports.matrix') }}" class="link-pill link-pill--neutral">
                         <i data-lucide="table-2" aria-hidden="true"></i>
                         <span>Matriks 12 Bln</span>
                     </a>
-                    <a href="{{ route('reports.official') }}" class="link-pill link-pill--neutral">
-                        <i data-lucide="file-text" aria-hidden="true"></i>
-                        <span>Laporan Resmi</span>
-                    </a>
                     <a href="{{ route('reports.index') }}" class="link-pill link-pill--emerald">
-                        <span>Grafik Lengkap</span>
-                        <i data-lucide="arrow-right" aria-hidden="true"></i>
-                    </a>
-                </div>
-            </div>
-            <div class="relative h-60 sm:h-72 lg:h-80">
-                <canvas
-                    data-chart="cashflow"
-                    data-payload='@json($data['monthly_series'])'
-                    aria-label="Grafik batang arus kas pemasukan dan pengeluaran 6 bulan terakhir"
-                ></canvas>
-            </div>
-        </div>
-
-        <div data-reveal class="ledger-card p-5 sm:p-6 lg:col-span-5 xl:col-span-4 flex flex-col">
-            <div class="mb-3">
-                <h2 class="text-sm sm:text-base font-bold text-[#0F172A]">Pengeluaran per Kategori</h2>
-                <p class="text-xs text-[#52606D]">Distribusi biaya 6 bulan terakhir beserta nominal uang.</p>
-            </div>
-
-            @if (count($data['expense_by_category']) > 0)
-                <div class="relative h-52 my-1">
-                    <canvas
-                        data-chart="expense-donut"
-                        data-payload='@json($data['expense_by_category'])'
-                        aria-label="Grafik donat pengeluaran per kategori"
-                    ></canvas>
-                </div>
-                <ul class="mt-3 space-y-2 border-t border-[#EEF4F1] pt-3">
-                    @foreach ($data['expense_by_category'] as $cat)
-                        <li class="flex items-center justify-between gap-2 text-xs">
-                            <span class="flex items-center gap-2 min-w-0">
-                                <span class="h-2.5 w-2.5 shrink-0 rounded-full" style="background-color: {{ $cat['color'] }}"></span>
-                                <span class="truncate font-medium text-[#334155]">{{ $cat['name'] }}</span>
-                            </span>
-                            <span class="shrink-0 font-numeric font-semibold text-[#0F172A]">
-                                {{ $billing->formatRupiah($cat['total']) }}
-                                <span class="text-[#64748B] font-normal">({{ $cat['percentage'] }}%)</span>
-                            </span>
-                        </li>
-                    @endforeach
-                </ul>
-            @else
-                <div class="flex flex-1 items-center justify-center py-10 text-center text-sm text-[#52606D]">
-                    Belum ada data pengeluaran pada periode ini.
-                </div>
-            @endif
-        </div>
-    </section>
-
-    {{-- Bottom Row: Recent Transactions + Priority Arrears Collection --}}
-    <section class="mt-5 sm:mt-6 grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-12">
-        {{-- Recent Activity Ledger --}}
-        <div data-reveal class="ledger-card p-5 sm:p-6 lg:col-span-6 xl:col-span-7">
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-                <div>
-                    <h2 class="text-sm sm:text-base font-bold text-[#0F172A]">Mutasi Kas Terbaru</h2>
-                    <p class="text-xs text-[#52606D]">Catatan pemasukan IPL warga dan pengeluaran operasional terbaru.</p>
-                </div>
-                <div class="flex items-center gap-1.5">
-                    <a href="{{ route('payments.index') }}" class="link-pill link-pill--emerald">
-                        <span>Pemasukan</span>
-                        <i data-lucide="arrow-right" aria-hidden="true"></i>
-                    </a>
-                    <a href="{{ route('expenses.index') }}" class="link-pill link-pill--orange">
-                        <span>Pengeluaran</span>
+                        <span>Buka Laporan &amp; Grafik</span>
                         <i data-lucide="arrow-right" aria-hidden="true"></i>
                     </a>
                 </div>
@@ -283,7 +208,7 @@
         </div>
 
         {{-- Priority Arrears Widget (with Multi-Year Compact Badges: 2024, 2025, Jan 26...) --}}
-        <div data-reveal class="ledger-card p-5 sm:p-6 lg:col-span-6 xl:col-span-5 flex flex-col">
+        <div data-reveal class="ledger-card p-5 sm:p-6 lg:col-span-5 flex flex-col">
             <div class="flex items-center justify-between gap-2 mb-4">
                 <div>
                     <h2 class="text-sm sm:text-base font-bold text-[#0F172A]">Prioritas Penagihan</h2>

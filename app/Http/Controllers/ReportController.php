@@ -36,8 +36,11 @@ class ReportController extends Controller
             $month = $this->billingService->resolveDefaultReportMonth();
         }
 
+        $report = $this->billingService->getMonthlyReportPageData($month);
+
         return view('reports.official', [
-            'official' => $this->billingService->getOfficialMonthlyReport($month),
+            'official' => $report['official'],
+            'report' => $report,
             'billing' => $this->billingService,
         ]);
     }

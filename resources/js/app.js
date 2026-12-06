@@ -1002,6 +1002,8 @@ function initCharts() {
         canvas.dataset.chartRendered = '1';
 
         const type = canvas.dataset.chart;
+        const isEagerPrintChart = canvas.dataset.eagerChart === '1';
+        const effectiveAnimation = isEagerPrintChart ? false : chartAnimation;
 
         if (type === 'cashflow') {
             const payload = JSON.parse(canvas.dataset.payload || '{}');
@@ -1039,7 +1041,7 @@ function initCharts() {
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
-                    animation: chartAnimation,
+                    animation: effectiveAnimation,
                     layout: { padding: { top: isMobile ? 22 : 28, right: 6, left: 2, bottom: 0 } },
                     plugins: {
                         legend: {
@@ -1265,7 +1267,7 @@ function initCharts() {
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
-                    animation: chartAnimation,
+                    animation: effectiveAnimation,
                     layout: { padding: { top: isMobile ? 22 : 28, right: 8, left: 4, bottom: 0 } },
                     plugins: {
                         legend: {
@@ -1330,7 +1332,7 @@ function initCharts() {
                     indexAxis: 'y',
                     responsive: true,
                     maintainAspectRatio: false,
-                    animation: chartAnimation,
+                    animation: effectiveAnimation,
                     layout: { padding: { right: isMobile ? 76 : 112, left: 2, top: 6, bottom: 6 } },
                     plugins: {
                         legend: { display: false },
@@ -1397,7 +1399,7 @@ function initCharts() {
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
-                    animation: chartAnimation,
+                    animation: effectiveAnimation,
                     layout: { padding: { top: 28, right: 12, left: 4, bottom: 0 } },
                     plugins: {
                         legend: { display: false },
@@ -1492,7 +1494,7 @@ function initCharts() {
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
-                    animation: chartAnimation,
+                    animation: effectiveAnimation,
                     layout: { padding: { top: 22, right: 6, left: 2, bottom: 0 } },
                     plugins: {
                         legend: { display: false },
@@ -1659,7 +1661,7 @@ function initCharts() {
                     indexAxis: 'y',
                     responsive: true,
                     maintainAspectRatio: false,
-                    animation: chartAnimation,
+                    animation: effectiveAnimation,
                     layout: { padding: { top: 6, right: isMobile ? 68 : 96, left: 4, bottom: 4 } },
                     plugins: {
                         legend: { display: false },
@@ -1778,7 +1780,7 @@ function initCharts() {
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
-                    animation: chartAnimation,
+                    animation: effectiveAnimation,
                     layout: { padding: { top: 8, right: 6, left: 2, bottom: 0 } },
                     interaction: { mode: 'index', intersect: false },
                     plugins: {
@@ -1834,7 +1836,22 @@ function initCharts() {
     };
 
     const canvases = Array.from(document.querySelectorAll('canvas[data-chart]'));
-    observeWhenVisible(canvases, mountChart);
+    const eagerCanvases = canvases.filter((c) => c.dataset.eagerChart === '1');
+    const lazyCanvases = canvases.filter((c) => c.dataset.eagerChart !== '1');
+    eagerCanvases.forEach(mountChart);
+    if (lazyCanvases.length > 0) {
+        observeWhenVisible(lazyCanvases, mountChart);
+    }
+
+    const officialChartsToggle = document.getElementById('toggle-official-charts');
+    const officialChartsSection = document.getElementById('official-print-charts');
+    if (officialChartsToggle && officialChartsSection) {
+        const syncOfficialCharts = () => {
+            officialChartsSection.hidden = !officialChartsToggle.checked;
+        };
+        officialChartsToggle.addEventListener('change', syncOfficialCharts);
+        syncOfficialCharts();
+    }
 }
 
 const TAB_ORDER = {

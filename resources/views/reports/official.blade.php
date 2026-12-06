@@ -24,11 +24,20 @@
             </form>
         </div>
 
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+            <label for="toggle-official-charts" class="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-[#DCE9E2] bg-white px-3 py-2 text-xs font-semibold text-[#334155] shadow-2xs cursor-pointer select-none hover:bg-[#F8FBF9]">
+                <input
+                    type="checkbox"
+                    id="toggle-official-charts"
+                    checked
+                    class="h-4 w-4 rounded accent-[#059669]"
+                >
+                <span>Sertakan Grafik</span>
+            </label>
             <button
                 type="button"
                 data-print-page
-                class="w-full sm:w-auto inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl bg-[#059669] px-4 py-2 text-xs sm:text-sm font-semibold text-white shadow-sm hover:bg-[#047857] cursor-pointer"
+                class="flex-1 sm:flex-none inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl bg-[#059669] px-4 py-2 text-xs sm:text-sm font-semibold text-white shadow-sm hover:bg-[#047857] cursor-pointer"
             >
                 <i data-lucide="printer" class="h-4 w-4 shrink-0 text-[#D1FAE5]" aria-hidden="true"></i>
                 <span>Cetak / Simpan PDF</span>
@@ -255,6 +264,43 @@
                 </tbody>
             </table>
         </div>
+
+        {{-- Executive Summary Charts (Optional via Toggle, Print-Safe 2-Column Block) --}}
+        @php
+            $alloc = $report['treasury_surplus']['fund_allocation'];
+        @endphp
+        <section id="official-print-charts" aria-label="Grafik ringkas laporan bulanan" class="mt-6 break-inside-avoid">
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-2 print:grid-cols-2">
+                <div class="rounded-xl border border-[#DCE9E2] bg-[#FCFDFC] p-4">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-[#0F172A]">Pemasukan &amp; Pengeluaran ({{ $official['month_label'] }})</h2>
+                    <p class="mt-0.5 text-[11px] text-[#64748B]">Perbandingan dana masuk, pengeluaran, dan selisih kas bulan laporan.</p>
+                    <div class="relative mt-3 h-48">
+                        <canvas
+                            data-chart="monthly-income-expense"
+                            data-eager-chart="1"
+                            data-payload='@json($report['income_vs_expense'])'
+                            aria-label="Grafik perbandingan pemasukan dan pengeluaran bulan {{ $official['month_label'] }}"
+                        ></canvas>
+                    </div>
+                </div>
+
+                <div class="rounded-xl border border-[#DCE9E2] bg-[#FCFDFC] p-4">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-[#0F172A]">Alokasi Saldo &amp; Kelebihan Dana</h2>
+                    <p class="mt-0.5 text-[11px] text-[#64748B]">
+                        Kelebihan siap perbaikan: <strong class="font-numeric text-[#047857]">{{ $billing->formatRupiah($alloc['surplus_available']) }}</strong>
+                        · Titipan bayar di muka: <strong class="font-numeric text-[#0369A1]">{{ $billing->formatRupiah($alloc['prepaid_liability']) }}</strong>
+                    </p>
+                    <div class="relative mt-3 h-48">
+                        <canvas
+                            data-chart="fund-allocation"
+                            data-eager-chart="1"
+                            data-payload='@json($alloc)'
+                            aria-label="Grafik alokasi saldo akhir dan kelebihan dana siap perbaikan"
+                        ></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
 
         {{-- 3-Column Formal Signatures --}}
         <footer class="mt-10 break-inside-avoid">

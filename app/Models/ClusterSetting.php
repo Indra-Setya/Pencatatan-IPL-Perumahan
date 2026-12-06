@@ -24,6 +24,9 @@ class ClusterSetting extends Model
         'chairman_rt2_name',
         'public_transparency_enabled',
         'public_token',
+        'promo_6m_discount_percent',
+        'promo_12m_free_months',
+        'operational_buffer_amount',
     ];
 
     /**
@@ -35,6 +38,9 @@ class ClusterSetting extends Model
             'opening_cash_balance' => 'integer',
             'opening_bank_balance' => 'integer',
             'public_transparency_enabled' => 'boolean',
+            'promo_6m_discount_percent' => 'integer',
+            'promo_12m_free_months' => 'integer',
+            'operational_buffer_amount' => 'integer',
         ];
     }
 

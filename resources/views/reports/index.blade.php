@@ -8,6 +8,10 @@
         $daily = $data['daily_trend'];
         $monthlyTrend = $data['monthly_payment_trend'];
         $ops = $data['operational'];
+        $surplus = $data['treasury_surplus'];
+        $alloc = $surplus['fund_allocation'];
+        $proj = $surplus['forward_projection'];
+        $monthBreak = $surplus['month_breakdown'];
         $hasMonthActivity = $official['income_total'] > 0 || $official['expense_total'] > 0;
         $monthlyNetDelta = $official['income_total'] - $official['expense_total'];
         $expenseCount = $official['routine_expenses']->count() + $official['non_routine_expenses']->count();
@@ -308,7 +312,161 @@
         </article>
     </section>
 
-    {{-- 3. 4 Distinct Analytics Charts (Zero overlapping data!) --}}
+    {{-- 3. Executive Treasury Surplus & Prepaid Projection Section (Presentation-Ready) --}}
+    <section aria-label="Analisis kelebihan dana dan proyeksi bayar di muka" class="mb-5 sm:mb-6 space-y-4">
+        {{-- Highlight Banner: Kelebihan Dana, Titipan Masa Depan & Ketahanan Kas --}}
+        <div data-reveal class="ledger-card overflow-clip border-[#CBE7DA] bg-gradient-to-br from-white via-[#F7FCF9] to-[#F0F9FF]/60 p-4 sm:p-5">
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-[#E2ECE7] pb-3.5">
+                <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="inline-flex items-center gap-1.5 rounded-full bg-[#ECFDF5] border border-[#A7F3D0] px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#047857]">
+                            <i data-lucide="sparkles" class="h-3 w-3" aria-hidden="true"></i>
+                            <span>Analisis Kelebihan Dana &amp; Bayar di Muka</span>
+                        </span>
+                        @if ($alloc['has_surplus'])
+                            <span class="inline-flex items-center gap-1 rounded-full bg-[#059669] px-2.5 py-0.5 text-[11px] font-bold text-white">
+                                <i data-lucide="check-circle-2" class="h-3 w-3" aria-hidden="true"></i>
+                                <span>Dana Perbaikan Tersedia</span>
+                            </span>
+                        @endif
+                    </div>
+                    <p class="mt-1.5 text-xs text-[#52606D]">
+                        Memisahkan <strong>Kelebihan Dana Murni</strong> (siap dipakai perbaikan/proyek) dari <strong>Dana Titipan Bayar di Muka</strong> dan <strong>Cadangan Wajib Operasional</strong> agar kas tidak defisit di bulan mendatang.
+                    </p>
+                </div>
+
+                @if ($alloc['runway_months'] !== null)
+                    <div class="shrink-0 self-start sm:self-center rounded-2xl border border-[#BAE6FD] bg-white px-3.5 py-2 text-left sm:text-right shadow-2xs">
+                        <span class="block text-[10px] font-bold uppercase tracking-wider text-[#0369A1]">Ketahanan Kas (Runway)</span>
+                        <span class="font-numeric text-lg font-extrabold text-[#0F172A]">{{ number_format($alloc['runway_months'], 1, ',', '.') }} Bulan</span>
+                        <span class="block text-[10px] text-[#64748B]">Biaya rutin ~{{ $billing->formatRupiah($alloc['avg_monthly_routine']) }}/bln</span>
+                    </div>
+                @endif
+            </div>
+
+            <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div class="rounded-xl border {{ $alloc['has_surplus'] ? 'border-[#A7F3D0] bg-[#ECFDF5]/80' : 'border-[#E2ECE7] bg-white' }} p-3.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-bold uppercase tracking-wider {{ $alloc['has_surplus'] ? 'text-[#047857]' : 'text-[#52606D]' }}">Kelebihan Dana Siap Pakai</span>
+                        <span class="h-2.5 w-2.5 rounded-full bg-[#059669]"></span>
+                    </div>
+                    <p class="mt-1.5 font-numeric text-xl sm:text-2xl font-extrabold {{ $alloc['has_surplus'] ? 'text-[#047857]' : 'text-[#334155]' }}">
+                        {{ $billing->formatRupiah($alloc['surplus_available']) }}
+                    </p>
+                    <p class="mt-1 text-[11px] text-[#52606D]">
+                        @if ($alloc['has_surplus'])
+                            Aman dipakai perbaikan fasilitas tanpa ganggu kas rutin.
+                        @else
+                            Belum ada surplus bebas di atas titipan &amp; cadangan wajib.
+                        @endif
+                    </p>
+                </div>
+
+                <div class="rounded-xl border border-[#BAE6FD] bg-[#F0F9FF]/80 p-3.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-[#0369A1]">Dana Titipan Bayar di Muka</span>
+                        <span class="h-2.5 w-2.5 rounded-full bg-[#0284C7]"></span>
+                    </div>
+                    <p class="mt-1.5 font-numeric text-xl sm:text-2xl font-extrabold text-[#0369A1]">
+                        {{ $billing->formatRupiah($alloc['prepaid_liability']) }}
+                    </p>
+                    <p class="mt-1 text-[11px] text-[#0369A1]/85">
+                        Dari <strong class="font-numeric">{{ $alloc['prepaid_units_count'] }} unit</strong> yang sudah lunas bulan mendatang.
+                    </p>
+                </div>
+
+                <div class="rounded-xl border border-[#FDE68A] bg-[#FFFBEB]/80 p-3.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-[#B45309]">Cadangan Wajib Operasional</span>
+                        <span class="h-2.5 w-2.5 rounded-full bg-[#F59E0B]"></span>
+                    </div>
+                    <p class="mt-1.5 font-numeric text-xl sm:text-2xl font-extrabold text-[#B45309]">
+                        {{ $billing->formatRupiah($alloc['operational_buffer']) }}
+                    </p>
+                    <p class="mt-1 text-[11px] text-[#92400E]/85">
+                        {{ $alloc['buffer_mode'] === 'manual' ? 'Nominal manual dari menu Pengaturan.' : 'Otomatis 1× rata-rata biaya rutin bulanan.' }}
+                    </p>
+                </div>
+            </div>
+
+            @if ($monthBreak['prepaid_ipl'] > 0 || $monthBreak['extra_fund'] > 0 || $monthBreak['discount_given'] > 0 || $alloc['cumulative_extra_fund'] > 0)
+                <div class="mt-3.5 flex flex-wrap items-center gap-2 border-t border-[#E2ECE7] pt-3 text-xs">
+                    <span class="font-semibold text-[#475569]">Rincian Transparansi {{ $official['month_label'] }}:</span>
+                    @if ($monthBreak['prepaid_ipl'] > 0)
+                        <span class="inline-flex items-center gap-1 rounded-lg border border-[#BAE6FD] bg-[#F0F9FF] px-2.5 py-1 font-medium text-[#0369A1]">
+                            Bayar di Muka Masuk: <strong class="font-numeric">{{ $billing->formatRupiah($monthBreak['prepaid_ipl']) }}</strong>
+                        </span>
+                    @endif
+                    @if ($monthBreak['extra_fund'] > 0)
+                        <span class="inline-flex items-center gap-1 rounded-lg border border-[#A7F3D0] bg-[#ECFDF5] px-2.5 py-1 font-medium text-[#047857]">
+                            Dana Pengembangan Bln Ini: <strong class="font-numeric">{{ $billing->formatRupiah($monthBreak['extra_fund']) }}</strong>
+                        </span>
+                    @endif
+                    @if ($alloc['cumulative_extra_fund'] > $monthBreak['extra_fund'])
+                        <span class="inline-flex items-center gap-1 rounded-lg border border-[#A7F3D0] bg-white px-2.5 py-1 font-medium text-[#047857]">
+                            Total Dana Pengembangan: <strong class="font-numeric">{{ $billing->formatRupiah($alloc['cumulative_extra_fund']) }}</strong>
+                        </span>
+                    @endif
+                    @if ($monthBreak['discount_given'] > 0)
+                        <span class="inline-flex items-center gap-1 rounded-lg border border-[#FDE68A] bg-[#FFFBEB] px-2.5 py-1 font-medium text-[#B45309]">
+                            Diskon Promo Diberikan: <strong class="font-numeric">{{ $billing->formatRupiah($monthBreak['discount_given']) }}</strong>
+                        </span>
+                    @endif
+                </div>
+            @endif
+        </div>
+
+        {{-- 2 New Executive Charts: Alokasi Saldo & Kelebihan Dana + Proyeksi Pemasukan Terkunci 12 Bulan --}}
+        <div class="grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-12">
+            {{-- Chart Baru 1: Komposisi Saldo & Kelebihan Dana --}}
+            <div data-reveal class="ledger-card p-4 sm:p-6 lg:col-span-5 flex flex-col">
+                <div class="mb-3">
+                    <h2 class="text-sm sm:text-base font-bold text-[#0F172A]">Alokasi Saldo &amp; Kelebihan Dana</h2>
+                    <p class="text-xs text-[#52606D]">Posisi pembagian Saldo Akhir {{ $official['month_label'] }} ({{ $billing->formatRupiah($alloc['closing_total']) }}).</p>
+                </div>
+                <div class="relative h-56 flex-1">
+                    <canvas
+                        data-chart="fund-allocation"
+                        data-payload='@json($alloc)'
+                        aria-label="Grafik alokasi saldo akhir antara kelebihan dana siap perbaikan, dana titipan bayar di muka, dan cadangan operasional"
+                    ></canvas>
+                </div>
+                <p class="mt-3 rounded-xl border border-[#DCE9E2] bg-[#F8FBF9] px-3.5 py-2 text-[11px] text-[#475569]">
+                    <strong>Rumus Sehat:</strong> Kelebihan Dana = Saldo Akhir − Titipan Bayar di Muka − Cadangan Wajib. Nilai positif menandakan dana aman dialokasikan ke proyek perbaikan.
+                </p>
+            </div>
+
+            {{-- Chart Baru 2: Proyeksi Pemasukan Terkunci 12 Bulan ke Depan --}}
+            <div data-reveal class="ledger-card p-4 sm:p-6 lg:col-span-7 flex flex-col">
+                <div class="mb-3 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                    <div>
+                        <h2 class="text-sm sm:text-base font-bold text-[#0F172A]">Proyeksi Pemasukan Terkunci (12 Bulan ke Depan)</h2>
+                        <p class="text-xs text-[#52606D]">Iuran periode <strong>{{ $proj['period_label'] }}</strong> yang sudah lunas di muka vs potensi tagihan tersisa.</p>
+                    </div>
+                    <span class="shrink-0 self-start rounded-xl border border-[#A7F3D0] bg-[#ECFDF5] px-3 py-1.5 text-xs font-bold text-[#047857]">
+                        Terkunci: <span class="font-numeric">{{ $billing->formatRupiah($proj['total_locked_12m']) }}</span> ({{ $proj['locked_coverage_pct'] }}%)
+                    </span>
+                </div>
+                <div class="relative h-56 sm:h-64 flex-1">
+                    <canvas
+                        data-chart="forward-projection"
+                        data-payload='@json($proj)'
+                        aria-label="Grafik proyeksi pemasukan IPL yang sudah lunas di muka untuk 12 bulan ke depan"
+                    ></canvas>
+                </div>
+                <p class="mt-3 rounded-xl border border-[#DCE9E2] bg-[#F8FBF9] px-3.5 py-2 text-[11px] text-[#475569]">
+                    <strong>Poin Presentasi Warga:</strong>
+                    @if ($proj['total_locked_12m'] > 0)
+                        Sebesar <strong>{{ $billing->formatRupiah($proj['total_locked_12m']) }}</strong> iuran 12 bulan ke depan sudah lunas lebih awal. Semakin tinggi batang hijau, semakin stabil kas operasional dan semakin cepat perbaikan fasilitas terealisasi.
+                    @else
+                        Belum ada pembayaran IPL di muka untuk 12 bulan ke depan. Tawarkan paket <strong>6 Bulan (-{{ (int) ($official['setting']->promo_6m_discount_percent ?? 5) }}%)</strong> atau <strong>12 Bulan (Gratis {{ (int) ($official['setting']->promo_12m_free_months ?? 1) }} Bln)</strong> agar kas cluster terkunci lebih awal.
+                    @endif
+                </p>
+            </div>
+        </div>
+    </section>
+
+    {{-- 4. 4 Distinct Monthly & Daily Analytics Charts (Zero overlapping data!) --}}
     <section aria-label="Grafik ringkasan bulan laporan" class="grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-12">
         {{-- Grafik 1: Pemasukan & Pengeluaran Bulan Terpilih --}}
         <div data-reveal class="ledger-card p-4 sm:p-6 lg:col-span-6 xl:col-span-7 flex flex-col">

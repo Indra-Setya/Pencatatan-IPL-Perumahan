@@ -6,6 +6,9 @@
     @php
         $periodLong = $billing->formatMonthLong($payment->billing_month);
         $amountFormatted = $billing->formatRupiah($payment->amount);
+        $discountAmt = (int) ($payment->discount_amount ?? 0);
+        $extraFundAmt = (int) ($payment->extra_fund_amount ?? 0);
+        $grossIplAmt = max(0, (int) $payment->amount - $extraFundAmt + $discountAmt);
         $paidDateFormatted = $payment->paid_at->format('d/m/Y');
         $waReceiptText = "*KWITANSI PEMBAYARAN IPL - {$setting->cluster_name}*\n"
             ."No. Kwitansi: {$payment->receipt_number}\n"
@@ -13,6 +16,8 @@
             ."Unit / Blok: {$payment->resident->unit_code} ({$payment->resident->block})\n"
             ."Nama Warga: {$payment->resident->name}\n"
             ."Periode IPL: {$periodLong}\n"
+            .($discountAmt > 0 ? "Diskon Bayar di Muka: -{$billing->formatRupiah($discountAmt)}\n" : '')
+            .($extraFundAmt > 0 ? "Dana Pengembangan: +{$billing->formatRupiah($extraFundAmt)}\n" : '')
             ."Jumlah Bayar: {$amountFormatted}\n"
             ."Tanggal Bayar: {$paidDateFormatted}\n"
             ."Metode: {$payment->payment_method}"
@@ -124,6 +129,27 @@
                         <div class="flex items-center justify-between border-b border-[#EEF4F1] pb-2.5 sm:col-span-2">
                             <dt class="text-xs font-semibold text-[#64748B]">No. Referensi / Transfer</dt>
                             <dd class="font-numeric font-semibold text-[#0F172A]">{{ $payment->reference_code }}</dd>
+                        </div>
+                    @endif
+
+                    @if ($discountAmt > 0 || $extraFundAmt > 0)
+                        <div class="flex items-center justify-between border-b border-[#EEF4F1] pb-2.5 sm:col-span-2">
+                            <dt class="text-xs font-semibold text-[#64748B]">Tarif IPL Normal</dt>
+                            <dd class="font-numeric font-semibold text-[#334155]">{{ $billing->formatRupiah($grossIplAmt) }}</dd>
+                        </div>
+                    @endif
+
+                    @if ($discountAmt > 0)
+                        <div class="flex items-center justify-between border-b border-[#EEF4F1] pb-2.5 sm:col-span-2">
+                            <dt class="text-xs font-semibold text-[#047857]">Diskon Paket Bayar di Muka</dt>
+                            <dd class="font-numeric font-bold text-[#059669]">-{{ $billing->formatRupiah($discountAmt) }}</dd>
+                        </div>
+                    @endif
+
+                    @if ($extraFundAmt > 0)
+                        <div class="flex items-center justify-between border-b border-[#EEF4F1] pb-2.5 sm:col-span-2">
+                            <dt class="text-xs font-semibold text-[#0369A1]">Dana Pengembangan / Setoran Lebih</dt>
+                            <dd class="font-numeric font-bold text-[#0284C7]">+{{ $billing->formatRupiah($extraFundAmt) }}</dd>
                         </div>
                     @endif
 

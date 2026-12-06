@@ -20,6 +20,8 @@ class IplPayment extends Model
         'receipt_number',
         'billing_month',
         'amount',
+        'discount_amount',
+        'extra_fund_amount',
         'paid_at',
         'payment_method',
         'reference_code',
@@ -34,6 +36,8 @@ class IplPayment extends Model
     {
         return [
             'amount' => 'integer',
+            'discount_amount' => 'integer',
+            'extra_fund_amount' => 'integer',
             'paid_at' => 'date',
             'is_initial_sync' => 'boolean',
         ];

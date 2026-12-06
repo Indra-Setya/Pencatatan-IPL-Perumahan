@@ -17,6 +17,13 @@ class StorePaymentRequest extends FormRequest
             $clean = preg_replace('/[^\d]/', '', (string) $this->input('amount'));
             $this->merge(['amount' => $clean !== '' ? (int) $clean : null]);
         }
+
+        foreach (['discount_amount', 'extra_fund_amount'] as $field) {
+            if ($this->has($field)) {
+                $clean = preg_replace('/[^\d]/', '', (string) $this->input($field));
+                $this->merge([$field => $clean !== '' ? (int) $clean : 0]);
+            }
+        }
     }
 
     /**
@@ -29,6 +36,8 @@ class StorePaymentRequest extends FormRequest
             'billing_month' => ['required', 'regex:/^\d{4}-(0[1-9]|1[0-2])$/'],
             'months_count' => ['required', 'integer', 'min:1', 'max:60'],
             'amount' => ['required', 'integer', 'min:1000', 'max:100000000'],
+            'discount_amount' => ['nullable', 'integer', 'min:0', 'max:100000000'],
+            'extra_fund_amount' => ['nullable', 'integer', 'min:0', 'max:1000000000'],
             'paid_at' => ['required', 'date'],
             'payment_method' => ['required', 'string', 'in:Transfer Bank,Virtual Account,QRIS,Tunai,E-Wallet'],
             'reference_code' => ['nullable', 'string', 'max:80'],

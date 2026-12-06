@@ -355,6 +355,8 @@ class IplBillingService
         string $paymentMethod,
         ?string $referenceCode = null,
         ?string $notes = null,
+        int $discountTotal = 0,
+        int $extraFundTotal = 0,
     ): Collection {
         $targetMonths = [];
         $cursor = Carbon::createFromFormat('Y-m', $startMonth)->startOfMonth();
@@ -377,15 +379,44 @@ class IplBillingService
             ]);
         }
 
-        return DB::transaction(function () use ($resident, $targetMonths, $amountPerMonth, $paidAt, $paymentMethod, $referenceCode, $notes): Collection {
+        $grossIplTotal = $amountPerMonth * $monthsCount;
+        $clampedDiscount = max(0, min($discountTotal, $grossIplTotal));
+        $netIplTotal = $grossIplTotal - $clampedDiscount;
+        $clampedExtra = max(0, $extraFundTotal);
+
+        $baseIpl = intdiv($netIplTotal, $monthsCount);
+        $remIpl = $netIplTotal - ($baseIpl * $monthsCount);
+
+        $baseDiscount = intdiv($clampedDiscount, $monthsCount);
+        $remDiscount = $clampedDiscount - ($baseDiscount * $monthsCount);
+
+        return DB::transaction(function () use (
+            $resident,
+            $targetMonths,
+            $paidAt,
+            $paymentMethod,
+            $referenceCode,
+            $notes,
+            $baseIpl,
+            $remIpl,
+            $baseDiscount,
+            $remDiscount,
+            $clampedExtra,
+        ): Collection {
             $created = collect();
 
-            foreach ($targetMonths as $month) {
+            foreach ($targetMonths as $index => $month) {
+                $rowIpl = $baseIpl + ($index === 0 ? $remIpl : 0);
+                $rowDiscount = $baseDiscount + ($index === 0 ? $remDiscount : 0);
+                $rowExtra = $index === 0 ? $clampedExtra : 0;
+
                 $payment = IplPayment::query()->create([
                     'resident_id' => $resident->id,
                     'receipt_number' => $this->generateReceiptNumber($month),
                     'billing_month' => $month,
-                    'amount' => $amountPerMonth,
+                    'amount' => $rowIpl + $rowExtra,
+                    'discount_amount' => $rowDiscount,
+                    'extra_fund_amount' => $rowExtra,
                     'paid_at' => $paidAt,
                     'payment_method' => $paymentMethod,
                     'reference_code' => $referenceCode,
@@ -1175,6 +1206,8 @@ class IplBillingService
             ->take(8)
             ->values();
 
+        $treasurySurplus = $this->getTreasurySurplusAnalytics($ym, $official, $monthlyTarget, $activeResidentsCount);
+
         return [
             'month' => $ym,
             'year' => (int) substr($ym, 0, 4),
@@ -1183,6 +1216,7 @@ class IplBillingService
             'daily_trend' => $dailyTrend,
             'expense_by_category' => $expenseByCategory,
             'monthly_payment_trend' => $monthlyPaymentTrend,
+            'treasury_surplus' => $treasurySurplus,
             'operational' => [
                 'active_residents_count' => $activeResidentsCount,
                 'paid_month_count' => $paidMonthCount,
@@ -1192,6 +1226,209 @@ class IplBillingService
                 'total_arrears_amount' => (int) $currentArrearsSummaries->sum('total_arrears'),
                 'top_arrears' => $currentArrearsSummaries->take(5),
                 'recent_activities' => $recentActivities,
+            ],
+        ];
+    }
+
+    /**
+     * Build prepaid IPL allocation, true surplus (Kelebihan Dana Siap Perbaikan), cash runway,
+     * and 12-month forward locked-in projection for executive & resident presentation.
+     *
+     * @param  array<string, mixed>  $official
+     * @return array<string, mixed>
+     */
+    public function getTreasurySurplusAnalytics(
+        string $ym,
+        array $official,
+        int $monthlyTarget,
+        int $activeResidentsCount,
+    ): array {
+        $monthStart = Carbon::createFromFormat('Y-m', $ym)->startOfMonth();
+        $monthEnd = $monthStart->copy()->endOfMonth();
+        $monthStartStr = $monthStart->toDateString();
+        $monthEndStr = $monthEnd->toDateString();
+
+        /** @var ClusterSetting $setting */
+        $setting = $official['setting'];
+        $closingTotal = (int) $official['closing_total'];
+
+        // 1. Breakdown of payments received DURING the selected report month
+        $monthPayments = IplPayment::query()
+            ->whereBetween('paid_at', [$monthStartStr, $monthEndStr])
+            ->get(['resident_id', 'billing_month', 'amount', 'discount_amount', 'extra_fund_amount']);
+
+        $monthRegularIpl = 0;
+        $monthPrepaidIpl = 0;
+        $monthExtraFund = 0;
+        $monthDiscountGiven = 0;
+
+        foreach ($monthPayments as $payment) {
+            $extra = (int) $payment->extra_fund_amount;
+            $iplPart = max(0, (int) $payment->amount - $extra);
+            $monthExtraFund += $extra;
+            $monthDiscountGiven += (int) $payment->discount_amount;
+
+            if ($payment->billing_month > $ym) {
+                $monthPrepaidIpl += $iplPart;
+            } else {
+                $monthRegularIpl += $iplPart;
+            }
+        }
+
+        // 2. Active Prepaid Liability (Dana Titipan Masa Depan) as of end of selected month:
+        //    All IPL portions already collected (paid_at <= monthEnd) for future billing months (billing_month > $ym).
+        $prepaidRows = IplPayment::query()
+            ->where('paid_at', '<=', $monthEndStr)
+            ->where('billing_month', '>', $ym)
+            ->get(['resident_id', 'billing_month', 'amount', 'extra_fund_amount']);
+
+        $prepaidLiability = 0;
+        $prepaidResidentIds = [];
+
+        /** @var array<string, int> $lockedAmountByMonth */
+        $lockedAmountByMonth = [];
+        /** @var array<string, array<int, bool>> $lockedUnitsByMonth */
+        $lockedUnitsByMonth = [];
+
+        foreach ($prepaidRows as $row) {
+            $iplPart = max(0, (int) $row->amount - (int) $row->extra_fund_amount);
+            $prepaidLiability += $iplPart;
+            $prepaidResidentIds[$row->resident_id] = true;
+
+            $bm = (string) $row->billing_month;
+            $lockedAmountByMonth[$bm] = ($lockedAmountByMonth[$bm] ?? 0) + $iplPart;
+            $lockedUnitsByMonth[$bm][$row->resident_id] = true;
+        }
+
+        $cumulativeExtraFund = (int) IplPayment::query()
+            ->where('paid_at', '<=', $monthEndStr)
+            ->sum('extra_fund_amount');
+
+        // 3. Routine monthly expense baseline (average of months with routine expenses up to $ym)
+        $routineExpensesUpToMonth = Expense::query()
+            ->with('category')
+            ->where('spent_at', '<=', $monthEndStr)
+            ->get(['expense_category_id', 'spent_at', 'amount']);
+
+        $routineByMonth = [];
+        $allByMonth = [];
+
+        foreach ($routineExpensesUpToMonth as $expense) {
+            $expYm = $expense->spent_at->format('Y-m');
+            $allByMonth[$expYm] = ($allByMonth[$expYm] ?? 0) + (int) $expense->amount;
+
+            if ($expense->category?->group_type === 'rutin') {
+                $routineByMonth[$expYm] = ($routineByMonth[$expYm] ?? 0) + (int) $expense->amount;
+            }
+        }
+
+        if (count($routineByMonth) > 0) {
+            $avgMonthlyRoutineExpense = (int) round(array_sum($routineByMonth) / count($routineByMonth));
+        } elseif (count($allByMonth) > 0) {
+            $avgMonthlyRoutineExpense = (int) round(array_sum($allByMonth) / count($allByMonth));
+        } else {
+            $avgMonthlyRoutineExpense = 0;
+        }
+
+        $manualBuffer = (int) $setting->operational_buffer_amount;
+        $bufferMode = $manualBuffer > 0 ? 'manual' : 'auto';
+        $operationalBuffer = $manualBuffer > 0 ? $manualBuffer : $avgMonthlyRoutineExpense;
+
+        // 4. True Surplus (Kelebihan Dana Siap Perbaikan) = Saldo Akhir - Dana Titipan - Cadangan Wajib
+        $surplusRaw = $closingTotal - $prepaidLiability - $operationalBuffer;
+        $surplusAvailable = max(0, $surplusRaw);
+        $runwayMonths = $avgMonthlyRoutineExpense > 0
+            ? round(max(0, $closingTotal) / $avgMonthlyRoutineExpense, 1)
+            : null;
+
+        // Visual segments for Chart: Alokasi Saldo & Kelebihan Dana
+        $allocationDenominator = max(1, $surplusAvailable + $prepaidLiability + $operationalBuffer);
+        $segments = [
+            [
+                'key' => 'surplus',
+                'label' => 'Kelebihan Dana (Siap Perbaikan)',
+                'amount' => $surplusAvailable,
+                'percentage' => round(($surplusAvailable / $allocationDenominator) * 100, 1),
+                'color' => '#059669',
+            ],
+            [
+                'key' => 'prepaid',
+                'label' => 'Dana Titipan Bayar di Muka',
+                'amount' => $prepaidLiability,
+                'percentage' => round(($prepaidLiability / $allocationDenominator) * 100, 1),
+                'color' => '#0284C7',
+            ],
+            [
+                'key' => 'buffer',
+                'label' => 'Cadangan Wajib Operasional',
+                'amount' => $operationalBuffer,
+                'percentage' => round(($operationalBuffer / $allocationDenominator) * 100, 1),
+                'color' => '#F59E0B',
+            ],
+        ];
+
+        // 5. 12-Month Forward Projection (Next 12 months after $ym)
+        $forwardStartYm = $monthStart->copy()->addMonth()->format('Y-m');
+        $forwardEndYm = $monthStart->copy()->addMonths(12)->format('Y-m');
+        $forwardMonths = $this->monthSequence($forwardStartYm, $forwardEndYm);
+
+        $forwardLabels = [];
+        $forwardLockedAmounts = [];
+        $forwardRemainingAmounts = [];
+        $forwardLockedUnits = [];
+        $forwardRoutineBaseline = [];
+
+        foreach ($forwardMonths as $fm) {
+            $lockedAmt = $lockedAmountByMonth[$fm] ?? 0;
+            $lockedUnits = isset($lockedUnitsByMonth[$fm]) ? count($lockedUnitsByMonth[$fm]) : 0;
+            $remainingAmt = max(0, $monthlyTarget - $lockedAmt);
+
+            $forwardLabels[] = $this->formatMonthCompact($fm);
+            $forwardLockedAmounts[] = $lockedAmt;
+            $forwardRemainingAmounts[] = $remainingAmt;
+            $forwardLockedUnits[] = $lockedUnits;
+            $forwardRoutineBaseline[] = $avgMonthlyRoutineExpense;
+        }
+
+        $totalLocked12m = array_sum($forwardLockedAmounts);
+        $totalTarget12m = $monthlyTarget * count($forwardMonths);
+        $lockedCoveragePct = $totalTarget12m > 0
+            ? (int) round(($totalLocked12m / $totalTarget12m) * 100)
+            : 0;
+
+        return [
+            'month_breakdown' => [
+                'regular_ipl' => $monthRegularIpl,
+                'prepaid_ipl' => $monthPrepaidIpl,
+                'extra_fund' => $monthExtraFund,
+                'discount_given' => $monthDiscountGiven,
+            ],
+            'fund_allocation' => [
+                'closing_total' => $closingTotal,
+                'prepaid_liability' => $prepaidLiability,
+                'prepaid_units_count' => count($prepaidResidentIds),
+                'cumulative_extra_fund' => $cumulativeExtraFund,
+                'avg_monthly_routine' => $avgMonthlyRoutineExpense,
+                'operational_buffer' => $operationalBuffer,
+                'buffer_mode' => $bufferMode,
+                'surplus_available' => $surplusAvailable,
+                'surplus_raw' => $surplusRaw,
+                'has_surplus' => $surplusAvailable > 0,
+                'runway_months' => $runwayMonths,
+                'segments' => $segments,
+            ],
+            'forward_projection' => [
+                'period_label' => $this->formatMonthShort($forwardStartYm).' – '.$this->formatMonthShort($forwardEndYm),
+                'labels' => $forwardLabels,
+                'locked_amounts' => $forwardLockedAmounts,
+                'remaining_amounts' => $forwardRemainingAmounts,
+                'locked_units' => $forwardLockedUnits,
+                'routine_baseline' => $forwardRoutineBaseline,
+                'total_locked_12m' => $totalLocked12m,
+                'total_target_12m' => $totalTarget12m,
+                'locked_coverage_pct' => $lockedCoveragePct,
+                'active_units' => $activeResidentsCount,
+                'avg_monthly_routine' => $avgMonthlyRoutineExpense,
             ],
         ];
     }

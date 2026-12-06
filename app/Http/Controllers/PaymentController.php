@@ -100,14 +100,29 @@ class PaymentController extends Controller
             paymentMethod: $validated['payment_method'],
             referenceCode: $validated['reference_code'] ?? null,
             notes: $validated['notes'] ?? null,
+            discountTotal: (int) ($validated['discount_amount'] ?? 0),
+            extraFundTotal: (int) ($validated['extra_fund_amount'] ?? 0),
         );
 
         $totalPaid = $this->billingService->formatRupiah((int) $created->sum('amount'));
         $monthsCount = $created->count();
+        $totalDiscount = (int) $created->sum('discount_amount');
+        $totalExtra = (int) $created->sum('extra_fund_amount');
+        $suffixParts = [];
+
+        if ($totalDiscount > 0) {
+            $suffixParts[] = 'hemat promo '.$this->billingService->formatRupiah($totalDiscount);
+        }
+
+        if ($totalExtra > 0) {
+            $suffixParts[] = 'termasuk Dana Pengembangan '.$this->billingService->formatRupiah($totalExtra);
+        }
+
+        $suffix = count($suffixParts) > 0 ? ' ('.implode(', ', $suffixParts).')' : '';
 
         return redirect()
             ->back()
-            ->with('success', "Pembayaran IPL {$resident->unit_code} ({$resident->name}) untuk {$monthsCount} bulan sebesar {$totalPaid} berhasil dicatat.");
+            ->with('success', "Pembayaran IPL {$resident->unit_code} ({$resident->name}) untuk {$monthsCount} bulan sebesar {$totalPaid}{$suffix} berhasil dicatat.");
     }
 
     public function receipt(IplPayment $payment): View

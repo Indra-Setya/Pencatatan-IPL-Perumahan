@@ -319,10 +319,45 @@ function populateConfirmDeleteModal(trigger) {
     }
 }
 
+function computeSuggestedPromoDiscount(monthsCount, amountPerMonth) {
+    const form = document.getElementById('form-payment-create');
+    if (!form || amountPerMonth <= 0) {
+        return 0;
+    }
+    const promo6Pct = Number(form.dataset.promo6mPct || 0);
+    const promo12Free = Number(form.dataset.promo12mFree || 0);
+
+    if (monthsCount >= 24 && promo12Free > 0) {
+        return Math.min(amountPerMonth * monthsCount, amountPerMonth * promo12Free * 2);
+    }
+    if (monthsCount >= 12 && promo12Free > 0) {
+        return Math.min(amountPerMonth * monthsCount, amountPerMonth * promo12Free);
+    }
+    if (monthsCount >= 6 && promo6Pct > 0) {
+        return Math.round((amountPerMonth * monthsCount * promo6Pct) / 100);
+    }
+    return 0;
+}
+
+function applyAutoPromoDiscount() {
+    const amountInput = document.getElementById('pay-amount');
+    const discountInput = document.getElementById('pay-discount');
+    const checkedMonths = document.querySelector('input[name="months_count"]:checked');
+    if (!amountInput || !discountInput) {
+        return;
+    }
+    const monthsCount = checkedMonths ? Number(checkedMonths.value) : 1;
+    const rawAmount = Number(String(amountInput.value).replace(/[^\d]/g, '')) || 0;
+    const suggested = computeSuggestedPromoDiscount(monthsCount, rawAmount);
+    discountInput.value = formatDigitsWithDots(String(suggested));
+}
+
 function populatePaymentModalFromTrigger(trigger) {
     const select = document.getElementById('pay-resident-id');
     const monthInput = document.getElementById('pay-billing-month');
     const amountInput = document.getElementById('pay-amount');
+    const discountInput = document.getElementById('pay-discount');
+    const extraFundInput = document.getElementById('pay-extra-fund');
     const monthsRadios = document.querySelectorAll('input[name="months_count"]');
 
     if (!select) {
@@ -347,7 +382,7 @@ function populatePaymentModalFromTrigger(trigger) {
         amountInput.value = formatDigitsWithDots(fee);
     }
     if (suggestedMonths) {
-        const clamped = Math.min(Math.max(Number(suggestedMonths), 1), 12);
+        const clamped = Math.min(Math.max(Number(suggestedMonths), 1), 24);
         let matched = false;
         monthsRadios.forEach((radio) => {
             if (Number(radio.value) === clamped) {
@@ -358,6 +393,14 @@ function populatePaymentModalFromTrigger(trigger) {
         if (!matched && monthsRadios.length > 0) {
             monthsRadios[0].checked = true;
         }
+    } else if (monthsRadios.length > 0) {
+        monthsRadios[0].checked = true;
+    }
+    if (extraFundInput) {
+        extraFundInput.value = '0';
+    }
+    if (discountInput) {
+        applyAutoPromoDiscount();
     }
 
     updatePaymentPreview();
@@ -367,6 +410,8 @@ function updatePaymentPreview() {
     const select = document.getElementById('pay-resident-id');
     const monthInput = document.getElementById('pay-billing-month');
     const amountInput = document.getElementById('pay-amount');
+    const discountInput = document.getElementById('pay-discount');
+    const extraFundInput = document.getElementById('pay-extra-fund');
     const summaryBox = document.getElementById('pay-live-summary');
     const residentHint = document.getElementById('pay-resident-hint');
     const submitBtn = document.getElementById('pay-submit-btn');
@@ -379,7 +424,12 @@ function updatePaymentPreview() {
     const checkedMonths = document.querySelector('input[name="months_count"]:checked');
     const monthsCount = checkedMonths ? Number(checkedMonths.value) : 1;
     const rawAmount = Number(String(amountInput.value).replace(/[^\d]/g, '')) || 0;
-    const total = rawAmount * monthsCount;
+    const grossIpl = rawAmount * monthsCount;
+    const rawDiscount = discountInput ? Number(String(discountInput.value).replace(/[^\d]/g, '')) || 0 : 0;
+    const clampedDiscount = Math.min(Math.max(rawDiscount, 0), grossIpl);
+    const rawExtra = extraFundInput ? Number(String(extraFundInput.value).replace(/[^\d]/g, '')) || 0 : 0;
+    const netIpl = Math.max(0, grossIpl - clampedDiscount);
+    const total = netIpl + rawExtra;
 
     if (selectedOpt && selectedOpt.value && residentHint) {
         const lastPaid = selectedOpt.getAttribute('data-last-paid') || 'Belum pernah';
@@ -398,12 +448,32 @@ function updatePaymentPreview() {
         for (let i = 0; i < monthsCount; i++) {
             monthsList.push(formatYmLabel(addMonthsToYm(monthInput.value, i)));
         }
+        const detailLines = [];
+        if (clampedDiscount > 0 || rawExtra > 0) {
+            detailLines.push(
+                `<div class="flex items-center justify-between text-[11px] text-[#52606D]"><span>Tarif IPL normal (${monthsCount} bln)</span><span class="font-numeric font-semibold">${formatRupiah(grossIpl)}</span></div>`,
+            );
+        }
+        if (clampedDiscount > 0) {
+            detailLines.push(
+                `<div class="flex items-center justify-between text-[11px] text-[#059669]"><span>Diskon promo bayar di muka</span><span class="font-numeric font-bold">-${formatRupiah(clampedDiscount)}</span></div>`,
+            );
+        }
+        if (rawExtra > 0) {
+            detailLines.push(
+                `<div class="flex items-center justify-between text-[11px] text-[#0369A1]"><span>Dana Pengembangan / Setoran Lebih</span><span class="font-numeric font-bold">+${formatRupiah(rawExtra)}</span></div>`,
+            );
+        }
+        const breakdownHtml =
+            detailLines.length > 0 ? `<div class="mt-2 pt-2 border-t border-[#A7F3D0]/80 space-y-1">${detailLines.join('')}</div>` : '';
+
         summaryBox.innerHTML = `
             <div class="flex items-center justify-between gap-2">
-                <span class="text-xs font-semibold uppercase tracking-wider text-[#52606D]">Periode Dibayar (${monthsCount} Bln)</span>
+                <span class="text-xs font-semibold uppercase tracking-wider text-[#52606D]">Total Diterima (${monthsCount} Bln)</span>
                 <span class="font-numeric text-lg font-bold text-[#047857]">${formatRupiah(total)}</span>
             </div>
             <p class="mt-1 text-xs text-[#52606D]">${monthsList.length > 6 ? `${monthsList[0]} s/d ${monthsList[monthsList.length - 1]} (${monthsCount} bulan)` : monthsList.join(' · ')}</p>
+            ${breakdownHtml}
         `;
     }
 
@@ -416,6 +486,8 @@ function initPaymentFormReactivity() {
     const select = document.getElementById('pay-resident-id');
     const monthInput = document.getElementById('pay-billing-month');
     const amountInput = document.getElementById('pay-amount');
+    const discountInput = document.getElementById('pay-discount');
+    const extraFundInput = document.getElementById('pay-extra-fund');
 
     if (!select) {
         return;
@@ -433,6 +505,7 @@ function initPaymentFormReactivity() {
                 monthInput.value = nextMonth;
             }
         }
+        applyAutoPromoDiscount();
         updatePaymentPreview();
     });
 
@@ -440,11 +513,23 @@ function initPaymentFormReactivity() {
         monthInput.addEventListener('change', updatePaymentPreview);
     }
     if (amountInput) {
-        amountInput.addEventListener('input', updatePaymentPreview);
+        amountInput.addEventListener('input', () => {
+            applyAutoPromoDiscount();
+            updatePaymentPreview();
+        });
+    }
+    if (discountInput) {
+        discountInput.addEventListener('input', updatePaymentPreview);
+    }
+    if (extraFundInput) {
+        extraFundInput.addEventListener('input', updatePaymentPreview);
     }
 
     document.querySelectorAll('input[name="months_count"]').forEach((radio) => {
-        radio.addEventListener('change', updatePaymentPreview);
+        radio.addEventListener('change', () => {
+            applyAutoPromoDiscount();
+            updatePaymentPreview();
+        });
     });
 
     updatePaymentPreview();
@@ -1361,6 +1446,202 @@ function initCharts() {
                     },
                 },
             });
+        } else if (type === 'fund-allocation') {
+            const payload = JSON.parse(canvas.dataset.payload || '{}');
+            const segments = payload.segments || [];
+            const amounts = segments.map((s) => Number(s.amount || 0));
+            const maxVal = Math.max(...amounts, 100000);
+
+            new Chart(canvas, {
+                type: 'bar',
+                data: {
+                    labels: segments.map((s) => s.label),
+                    datasets: [
+                        {
+                            label: 'Alokasi Dana',
+                            data: amounts,
+                            backgroundColor: segments.map((s) => s.color),
+                            borderRadius: 10,
+                            borderSkipped: false,
+                            barThickness: isMobile ? 24 : 30,
+                        },
+                    ],
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: chartAnimation,
+                    layout: { padding: { top: 6, right: isMobile ? 68 : 96, left: 4, bottom: 4 } },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#0F172A',
+                            padding: 12,
+                            cornerRadius: 10,
+                            callbacks: {
+                                label: (ctx) => {
+                                    const seg = segments[ctx.dataIndex];
+                                    const pct = seg ? `${seg.percentage}%` : '';
+                                    return ` ${formatRupiah(ctx.parsed.x)} (${pct})`;
+                                },
+                            },
+                        },
+                        datalabels: {
+                            anchor: 'end',
+                            align: 'end',
+                            offset: 6,
+                            clamp: true,
+                            color: '#0F172A',
+                            font: { family: "'JetBrains Mono', monospace", size: isMobile ? 10 : 11, weight: '700' },
+                            formatter: (val) => formatCompactRupiah(val),
+                        },
+                    },
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            suggestedMax: maxVal * 1.18,
+                            grid: { color: '#EEF4F1' },
+                            border: { display: false },
+                            ticks: {
+                                maxTicksLimit: isMobile ? 4 : 5,
+                                font: { family: "'JetBrains Mono', monospace", size: isMobile ? 10 : 11 },
+                                callback: (v) => formatCompactRupiah(v),
+                            },
+                        },
+                        y: {
+                            grid: { display: false },
+                            border: { display: false },
+                            ticks: {
+                                color: '#334155',
+                                font: { size: isMobile ? 10.5 : 12, weight: '600' },
+                            },
+                        },
+                    },
+                },
+            });
+        } else if (type === 'forward-projection') {
+            const payload = JSON.parse(canvas.dataset.payload || '{}');
+            const locked = payload.locked_amounts || [];
+            const remaining = payload.remaining_amounts || [];
+            const lockedUnits = payload.locked_units || [];
+            const routineBaseline = payload.routine_baseline || [];
+            const activeUnits = Number(payload.active_units || 0);
+            const totalPerMonth = locked.map((v, i) => Number(v || 0) + Number(remaining[i] || 0));
+            const maxVal = Math.max(...totalPerMonth, ...routineBaseline, 100000);
+
+            const datasets = [
+                {
+                    type: 'bar',
+                    label: 'Sudah Lunas di Muka',
+                    data: locked,
+                    backgroundColor: '#059669',
+                    hoverBackgroundColor: '#047857',
+                    borderRadius: 6,
+                    stack: 'ipl',
+                    barPercentage: 0.72,
+                    categoryPercentage: 0.76,
+                    datalabels: {
+                        display: (ctx) => Number(ctx.dataset.data[ctx.dataIndex] || 0) > 0,
+                        anchor: 'center',
+                        align: 'center',
+                        color: '#FFFFFF',
+                        font: { family: "'JetBrains Mono', monospace", size: isMobile ? 8.5 : 9.5, weight: '700' },
+                        formatter: (val) => formatCompactRupiah(val).replace('Rp ', ''),
+                    },
+                },
+                {
+                    type: 'bar',
+                    label: 'Potensi Tagihan Tersisa',
+                    data: remaining,
+                    backgroundColor: '#DCE9E2',
+                    hoverBackgroundColor: '#CBD8D2',
+                    borderRadius: 6,
+                    stack: 'ipl',
+                    barPercentage: 0.72,
+                    categoryPercentage: 0.76,
+                    datalabels: { display: false },
+                },
+            ];
+
+            if (Number(payload.avg_monthly_routine || 0) > 0) {
+                datasets.push({
+                    type: 'line',
+                    label: 'Estimasi Biaya Rutin / Bln',
+                    data: routineBaseline,
+                    borderColor: '#EA580C',
+                    backgroundColor: '#EA580C',
+                    borderWidth: 2,
+                    borderDash: [6, 4],
+                    pointRadius: 0,
+                    pointHoverRadius: 4,
+                    fill: false,
+                    order: 0,
+                    datalabels: { display: false },
+                });
+            }
+
+            new Chart(canvas, {
+                type: 'bar',
+                data: {
+                    labels: payload.labels || [],
+                    datasets,
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: chartAnimation,
+                    layout: { padding: { top: 8, right: 6, left: 2, bottom: 0 } },
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            align: isMobile ? 'start' : 'end',
+                            labels: {
+                                usePointStyle: true,
+                                pointStyle: 'circle',
+                                boxWidth: 8,
+                                boxHeight: 8,
+                                padding: isMobile ? 10 : 14,
+                                font: { size: isMobile ? 10.5 : 11.5, weight: '600' },
+                            },
+                        },
+                        tooltip: {
+                            backgroundColor: '#0F172A',
+                            padding: 12,
+                            cornerRadius: 10,
+                            callbacks: {
+                                afterTitle: (items) => {
+                                    const idx = items[0]?.dataIndex ?? 0;
+                                    const u = lockedUnits[idx] || 0;
+                                    return `Terkunci di muka: ${u}/${activeUnits} unit aktif`;
+                                },
+                                label: (ctx) => ` ${ctx.dataset.label}: ${formatRupiah(ctx.parsed.y)}`,
+                            },
+                        },
+                    },
+                    scales: {
+                        x: {
+                            stacked: true,
+                            grid: { display: false },
+                            border: { display: false },
+                            ticks: { font: { size: isMobile ? 9.5 : 11, weight: '600' } },
+                        },
+                        y: {
+                            stacked: true,
+                            beginAtZero: true,
+                            suggestedMax: maxVal * 1.15,
+                            grid: { color: '#EEF4F1' },
+                            border: { display: false },
+                            ticks: {
+                                maxTicksLimit: isMobile ? 4 : 5,
+                                font: { family: "'JetBrains Mono', monospace", size: isMobile ? 10 : 11 },
+                                callback: (v) => formatCompactRupiah(v),
+                            },
+                        },
+                    },
+                },
+            });
         }
     };
 
@@ -1370,11 +1651,11 @@ function initCharts() {
 
 const TAB_ORDER = {
     '/': 0,
+    '/laporan': 0,
     '/pembayaran': 1,
     '/pengeluaran': 2,
     '/tunggakan': 3,
     '/warga': 4,
-    '/laporan': 5,
 };
 
 function getTabIndexFromUrl(urlStr) {

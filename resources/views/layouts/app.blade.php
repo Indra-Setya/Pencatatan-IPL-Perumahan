@@ -181,14 +181,21 @@
         <div class="flex items-center justify-between border-b border-[#E2ECE7] px-5 sm:px-6 py-4">
             <div>
                 <h1 id="modal-payment-title" class="text-lg font-bold text-[#047857]">Catat Pembayaran IPL Warga</h1>
-                <p class="text-xs text-[#52606D]">Input cepat 1 bulan atau sekaligus hingga 12 bulan (1 tahun).</p>
+                <p class="text-xs text-[#52606D]">Input cepat 1 bulan, paket bayar di muka (6–24 bln berdiskon), atau tambahan dana pengembangan.</p>
             </div>
             <button type="button" data-close-dialog aria-label="Tutup dialog" class="flex h-9 w-9 items-center justify-center rounded-xl text-[#52606D] hover:bg-[#F1F5F9] cursor-pointer">
                 <i data-lucide="x" class="h-5 w-5" aria-hidden="true"></i>
             </button>
         </div>
 
-        <form action="{{ route('payments.store') }}" method="POST" class="overflow-y-auto px-5 sm:px-6 py-5 space-y-4">
+        <form
+            action="{{ route('payments.store') }}"
+            method="POST"
+            id="form-payment-create"
+            data-promo-6m-pct="{{ $quickClusterSetting->promo_6m_discount_percent ?? 5 }}"
+            data-promo-12m-free="{{ $quickClusterSetting->promo_12m_free_months ?? 1 }}"
+            class="overflow-y-auto px-5 sm:px-6 py-5 space-y-4"
+        >
             @csrf
 
             <div>
@@ -254,16 +261,67 @@
             </div>
 
             <fieldset>
-                <legend class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#475569]">Jumlah Bulan Dibayar Sekaligus</legend>
-                <div class="grid grid-cols-3 gap-2 sm:grid-cols-5">
-                    @foreach ([1 => '1 Bln', 2 => '2 Bln', 3 => '3 Bln', 6 => '6 Bln', 12 => '12 Bln (1 Thn)'] as $count => $label)
+                <legend class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#475569]">Paket Bulan Dibayar Sekaligus</legend>
+                @php
+                    $promo6Pct = (int) ($quickClusterSetting->promo_6m_discount_percent ?? 5);
+                    $promo12Free = (int) ($quickClusterSetting->promo_12m_free_months ?? 1);
+                    $monthOptions = [
+                        1 => '1 Bln',
+                        3 => '3 Bln',
+                        6 => $promo6Pct > 0 ? "6 Bln (-{$promo6Pct}%)" : '6 Bln',
+                        12 => $promo12Free > 0 ? "12 Bln (Gratis {$promo12Free})" : '12 Bln (1 Thn)',
+                        24 => $promo12Free > 0 ? '24 Bln (Gratis '.($promo12Free * 2).')' : '24 Bln (2 Thn)',
+                    ];
+                @endphp
+                <div class="grid grid-cols-2 gap-2 sm:grid-cols-5">
+                    @foreach ($monthOptions as $count => $label)
                         <div class="radio-pill">
                             <input type="radio" id="pay-months-{{ $count }}" name="months_count" value="{{ $count }}" @checked($count === 1)>
-                            <label for="pay-months-{{ $count }}">{{ $label }}</label>
+                            <label for="pay-months-{{ $count }}" class="!text-[11px] sm:!text-xs">{{ $label }}</label>
                         </div>
                     @endforeach
                 </div>
             </fieldset>
+
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                    <label for="pay-discount" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#475569]">
+                        Diskon Bayar di Muka (Opsional)
+                    </label>
+                    <div class="input-group">
+                        <span class="input-prefix" aria-hidden="true">Rp</span>
+                        <input
+                            type="text"
+                            id="pay-discount"
+                            name="discount_amount"
+                            inputmode="numeric"
+                            data-rupiah-input
+                            value="0"
+                            class="field-input field-input--with-prefix font-numeric"
+                        >
+                    </div>
+                    <p class="mt-1 text-[11px] text-[#64748B]">Otomatis terisi saat pilih paket 6/12/24 bln (tetap bisa diubah manual).</p>
+                </div>
+
+                <div>
+                    <label for="pay-extra-fund" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#475569]">
+                        Dana Pengembangan / Setoran Lebih
+                    </label>
+                    <div class="input-group">
+                        <span class="input-prefix" aria-hidden="true">Rp</span>
+                        <input
+                            type="text"
+                            id="pay-extra-fund"
+                            name="extra_fund_amount"
+                            inputmode="numeric"
+                            data-rupiah-input
+                            value="0"
+                            class="field-input field-input--with-prefix font-numeric"
+                        >
+                    </div>
+                    <p class="mt-1 text-[11px] text-[#64748B]">Opsional jika warga setor lebih di atas tarif IPL untuk dana perbaikan.</p>
+                </div>
+            </div>
 
             <div id="pay-live-summary" class="rounded-xl border border-[#A7F3D0] bg-[#ECFDF5] px-4 py-3"></div>
 
@@ -501,6 +559,52 @@
                         </div>
                     </div>
                 </div>
+            </div>
+
+            <div class="rounded-xl border border-[#BAE6FD] bg-[#F0F9FF]/70 p-4 space-y-3">
+                <p class="text-xs font-bold uppercase tracking-wider text-[#0369A1]">Strategi Bayar di Muka &amp; Cadangan Operasional</p>
+                <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+                    <div>
+                        <label for="cs-promo-6m" class="mb-1.5 block text-xs font-semibold text-[#334155]">Diskon Paket 6 Bln (%)</label>
+                        <input
+                            type="number"
+                            id="cs-promo-6m"
+                            name="promo_6m_discount_percent"
+                            min="0"
+                            max="50"
+                            value="{{ (int) ($quickClusterSetting->promo_6m_discount_percent ?? 5) }}"
+                            class="field-input font-numeric bg-white"
+                        >
+                    </div>
+                    <div>
+                        <label for="cs-promo-12m" class="mb-1.5 block text-xs font-semibold text-[#334155]">Gratis Paket 12 Bln (Bln)</label>
+                        <input
+                            type="number"
+                            id="cs-promo-12m"
+                            name="promo_12m_free_months"
+                            min="0"
+                            max="6"
+                            value="{{ (int) ($quickClusterSetting->promo_12m_free_months ?? 1) }}"
+                            class="field-input font-numeric bg-white"
+                        >
+                    </div>
+                    <div>
+                        <label for="cs-op-buffer" class="mb-1.5 block text-xs font-semibold text-[#334155]">Cadangan Wajib (Rp)</label>
+                        <div class="input-group">
+                            <span class="input-prefix" aria-hidden="true">Rp</span>
+                            <input
+                                type="text"
+                                id="cs-op-buffer"
+                                name="operational_buffer_amount"
+                                inputmode="numeric"
+                                data-rupiah-input
+                                value="{{ number_format((int) ($quickClusterSetting->operational_buffer_amount ?? 0), 0, ',', '.') }}"
+                                class="field-input field-input--with-prefix font-numeric bg-white"
+                            >
+                        </div>
+                    </div>
+                </div>
+                <p class="text-[11px] text-[#0369A1]/85">Isi <strong>Cadangan Wajib = 0</strong> untuk menghitung otomatis <strong>1× rata-rata biaya rutin bulanan</strong> saat menentukan Kelebihan Dana di Laporan.</p>
             </div>
 
             <div class="space-y-3">

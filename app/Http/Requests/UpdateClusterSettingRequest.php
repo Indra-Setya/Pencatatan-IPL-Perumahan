@@ -13,7 +13,7 @@ class UpdateClusterSettingRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        foreach (['opening_cash_balance', 'opening_bank_balance'] as $field) {
+        foreach (['opening_cash_balance', 'opening_bank_balance', 'operational_buffer_amount'] as $field) {
             if ($this->has($field)) {
                 $clean = preg_replace('/[^\d]/', '', (string) $this->input($field));
                 $this->merge([$field => $clean !== '' ? (int) $clean : 0]);
@@ -35,6 +35,9 @@ class UpdateClusterSettingRequest extends FormRequest
             'chairman_rt1_name' => ['nullable', 'string', 'max:120'],
             'chairman_rt2_name' => ['nullable', 'string', 'max:120'],
             'public_transparency_enabled' => ['nullable', 'boolean'],
+            'promo_6m_discount_percent' => ['nullable', 'integer', 'min:0', 'max:50'],
+            'promo_12m_free_months' => ['nullable', 'integer', 'min:0', 'max:6'],
+            'operational_buffer_amount' => ['nullable', 'integer', 'min:0', 'max:10000000000'],
         ];
     }
 

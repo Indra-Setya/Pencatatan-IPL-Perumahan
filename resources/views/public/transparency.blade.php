@@ -81,7 +81,7 @@
         {{-- 4 Cash Summary Cards --}}
         <section aria-label="Ringkasan kas periode" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             <div class="ledger-card p-4 sm:p-5">
-                <p class="text-[11px] font-bold uppercase tracking-wider text-[#52606D]">A. Saldo Bulan Lalu</p>
+                <p class="text-[11px] font-bold uppercase tracking-wider text-[#52606D]">A. Sisa Saldo</p>
                 <p class="kpi-amount mt-1.5 font-bold text-[#0F172A]">{{ $billing->formatRupiah($official['opening_total']) }}</p>
                 <p class="mt-1 text-xs text-[#64748B]">Tunai {{ $billing->formatRupiah($official['opening_cash']) }} · Bank {{ $billing->formatRupiah($official['opening_bank']) }}</p>
             </div>
@@ -123,7 +123,7 @@
                         <tbody class="divide-y divide-[#EEF4F1]">
                             <tr class="bg-[#F8FBF9] font-bold">
                                 <td class="px-2 py-2 font-numeric text-[#047857]">A</td>
-                                <td class="px-2 py-2">Saldo Bulan Lalu ({{ $official['prev_month_label'] }})</td>
+                                <td class="px-2 py-2">Sisa Saldo (s/d {{ $official['prev_month_label'] }})</td>
                                 <td class="px-2 py-2 text-right font-numeric text-[#047857]">{{ $billing->formatRupiah($official['opening_total']) }}</td>
                             </tr>
                             <tr class="bg-[#ECFDF5]/60 font-bold">

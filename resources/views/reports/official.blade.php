@@ -60,7 +60,7 @@
         {{-- Quick Summary Boxes (Screen & Print Friendly) --}}
         <div class="mt-5 sm:mt-6 grid grid-cols-1 min-[380px]:grid-cols-2 gap-2.5 sm:gap-3 sm:grid-cols-4">
             <div class="rounded-xl border border-[#E2ECE7] bg-[#F8FBF9] p-3">
-                <p class="text-[10px] font-bold uppercase tracking-wider text-[#64748B]">A. Saldo Bulan Lalu</p>
+                <p class="text-[10px] font-bold uppercase tracking-wider text-[#64748B]">A. Sisa Saldo</p>
                 <p class="mt-1 font-numeric text-sm sm:text-base font-bold text-[#0F172A]">{{ $billing->formatRupiah($official['opening_total']) }}</p>
             </div>
             <div class="rounded-xl border border-[#A7F3D0] bg-[#ECFDF5] p-3">
@@ -88,11 +88,11 @@
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-[#E2ECE7]">
-                    {{-- SECTION A: SALDO BULAN LALU --}}
+                    {{-- SECTION A: SISA SALDO --}}
                     <tr class="bg-[#F8FBF9]">
                         <th scope="row" class="px-3 py-2.5 font-numeric font-bold text-[#047857]">A</th>
                         <td colspan="2" class="px-3 py-2.5 font-bold uppercase tracking-wide text-[#0F172A]">
-                            Saldo Bulan Lalu ({{ $official['prev_month_label'] }})
+                            Sisa Saldo (s/d {{ $official['prev_month_label'] }})
                         </td>
                     </tr>
                     <tr>
@@ -107,7 +107,7 @@
                     </tr>
                     <tr class="bg-[#F4FAF7] font-bold">
                         <td class="px-3 py-2"></td>
-                        <td class="px-3 py-2 text-xs uppercase tracking-wider text-[#047857]">Total Saldo Bulan Lalu (A)</td>
+                        <td class="px-3 py-2 text-xs uppercase tracking-wider text-[#047857]">Total Sisa Saldo (A)</td>
                         <td class="px-3 py-2 text-right font-numeric text-[#047857]">{{ $billing->formatRupiah($official['opening_total']) }}</td>
                     </tr>
 

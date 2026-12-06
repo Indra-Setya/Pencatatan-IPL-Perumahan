@@ -600,7 +600,7 @@ class IplSystemTest extends TestCase
         $this->get(route('reports.index', ['month' => '2025-11']))
             ->assertOk()
             ->assertSee('Laporan Keuangan November 2025')
-            ->assertSee('Saldo Bulan Lalu')
+            ->assertSee('Sisa Saldo')
             ->assertSee('Pemasukan Bulan Ini')
             ->assertSee('Pengeluaran')
             ->assertSee('Saldo Akhir')

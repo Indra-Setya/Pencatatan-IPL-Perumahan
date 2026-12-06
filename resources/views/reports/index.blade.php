@@ -67,13 +67,13 @@
 
     {{-- 4 Summary Cards (Ringkasan Style — every card shows Kas & Bank breakdown!) --}}
     <section aria-label="Ringkasan posisi kas bulanan" class="mb-5 sm:mb-6 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
-        {{-- 1. Saldo Bulan Lalu --}}
+        {{-- 1. Sisa Saldo --}}
         <article data-reveal class="ledger-card ledger-card--interactive p-4 sm:p-5 flex flex-col justify-between">
             <div>
                 <div class="flex items-start justify-between gap-2">
                     <div>
-                        <span class="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-[#52606D]">Saldo Bulan Lalu</span>
-                        <span class="block text-[11px] text-[#64748B]">{{ $official['prev_month_label'] }}</span>
+                        <span class="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-[#52606D]">Sisa Saldo</span>
+                        <span class="block text-[11px] text-[#64748B]">s/d {{ $official['prev_month_label'] }}</span>
                     </div>
                     <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#F1F5F9] text-[#475569]">
                         <i data-lucide="wallet" class="h-4 w-4" aria-hidden="true"></i>

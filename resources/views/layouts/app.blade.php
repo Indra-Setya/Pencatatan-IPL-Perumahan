@@ -198,6 +198,8 @@
         >
             @csrf
 
+            <div id="pay-batch-feedback" hidden role="status" aria-live="polite" class="rounded-xl border px-3.5 py-2.5 text-xs"></div>
+
             <div>
                 <label for="pay-resident-search" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#475569]">
                     Warga / Unit Rumah <span class="text-[#DC2626]" aria-hidden="true">*</span>
@@ -355,13 +357,33 @@
                 <input type="text" id="pay-notes" name="notes" placeholder="Misal: Transfer BCA a.n..." class="field-input">
             </div>
 
-            <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 border-t border-[#E2ECE7] pt-4">
-                <button type="button" data-close-dialog class="w-full sm:w-auto rounded-xl border border-[#CBD8D2] bg-white px-4 py-2.5 min-h-[44px] text-sm font-semibold text-[#475569] hover:bg-[#F1F5F9] cursor-pointer">
+            <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2.5 border-t border-[#E2ECE7] pt-4">
+                <button
+                    type="button"
+                    id="pay-close-btn"
+                    data-close-dialog
+                    class="w-full sm:w-auto rounded-xl border border-[#CBD8D2] bg-white px-4 py-2.5 min-h-[44px] text-sm font-semibold text-[#475569] hover:bg-[#F1F5F9] cursor-pointer"
+                >
                     Batal
                 </button>
-                <button type="submit" id="pay-submit-btn" class="w-full sm:w-auto rounded-xl bg-[#059669] px-5 py-2.5 min-h-[44px] text-sm font-semibold text-white shadow-sm hover:bg-[#047857] cursor-pointer">
-                    Simpan Pembayaran
-                </button>
+                <div class="flex flex-col-reverse sm:flex-row sm:items-center gap-2">
+                    <button
+                        type="submit"
+                        id="pay-submit-btn"
+                        class="w-full sm:w-auto rounded-xl border border-[#A7F3D0] bg-[#ECFDF5] px-4 py-2.5 min-h-[44px] text-sm font-bold text-[#047857] hover:bg-[#D1FAE5] cursor-pointer"
+                    >
+                        Simpan &amp; Tutup
+                    </button>
+                    <button
+                        type="button"
+                        id="pay-save-continue-btn"
+                        title="Simpan tanpa menutup dialog (Ctrl+Enter) — cocok untuk input banyak warga beruntun"
+                        class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#059669] px-5 py-2.5 min-h-[44px] text-sm font-semibold text-white shadow-sm hover:bg-[#047857] cursor-pointer"
+                    >
+                        <i data-lucide="zap" class="h-4 w-4 text-[#D1FAE5]" aria-hidden="true"></i>
+                        <span id="pay-save-continue-label">Simpan &amp; Lanjut</span>
+                    </button>
+                </div>
             </div>
         </form>
     </dialog>

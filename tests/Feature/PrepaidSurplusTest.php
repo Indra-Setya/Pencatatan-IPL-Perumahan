@@ -127,4 +127,48 @@ class PrepaidSurplusTest extends TestCase
         $this->assertSame(2, $setting->promo_12m_free_months);
         $this->assertSame(5000000, $setting->operational_buffer_amount);
     }
+
+    public function test_payment_store_supports_json_mode_for_save_and_continue_batch_entry(): void
+    {
+        $currentMonth = now()->format('Y-m');
+        $nextMonth = now()->addMonth()->format('Y-m');
+        $currentDate = now()->format('Y-m-d');
+
+        $resident = Resident::factory()->create([
+            'unit_code' => 'B1-11',
+            'block' => 'Blok B1',
+            'name' => 'Pak Kam',
+            'monthly_fee' => 200000,
+            'start_billing_month' => $currentMonth,
+            'last_paid_month' => null,
+            'is_active' => true,
+        ]);
+
+        $this->postJson(route('payments.store'), [
+            'resident_id' => $resident->id,
+            'billing_month' => $currentMonth,
+            'months_count' => 1,
+            'amount' => '200.000',
+            'paid_at' => $currentDate,
+            'payment_method' => 'Transfer Bank',
+        ])
+            ->assertCreated()
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('total_amount', 200000)
+            ->assertJsonPath('resident.id', $resident->id)
+            ->assertJsonPath('resident.unpaid_count', 0)
+            ->assertJsonPath('resident.next_payable_month', $nextMonth);
+
+        // Second identical submission must return 422 JSON error inside the open modal
+        $this->postJson(route('payments.store'), [
+            'resident_id' => $resident->id,
+            'billing_month' => $currentMonth,
+            'months_count' => 1,
+            'amount' => '200.000',
+            'paid_at' => $currentDate,
+            'payment_method' => 'Transfer Bank',
+        ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['billing_month']);
+    }
 }

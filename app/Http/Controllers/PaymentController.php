@@ -7,6 +7,7 @@ use App\Http\Requests\UpdatePaymentRequest;
 use App\Models\IplPayment;
 use App\Models\Resident;
 use App\Services\IplBillingService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -86,7 +87,7 @@ class PaymentController extends Controller
         ]);
     }
 
-    public function store(StorePaymentRequest $request): RedirectResponse
+    public function store(StorePaymentRequest $request): RedirectResponse|JsonResponse
     {
         $validated = $request->validated();
         $resident = Resident::query()->findOrFail($validated['resident_id']);
@@ -104,7 +105,8 @@ class PaymentController extends Controller
             extraFundTotal: (int) ($validated['extra_fund_amount'] ?? 0),
         );
 
-        $totalPaid = $this->billingService->formatRupiah((int) $created->sum('amount'));
+        $totalAmountInt = (int) $created->sum('amount');
+        $totalPaid = $this->billingService->formatRupiah($totalAmountInt);
         $monthsCount = $created->count();
         $totalDiscount = (int) $created->sum('discount_amount');
         $totalExtra = (int) $created->sum('extra_fund_amount');
@@ -119,10 +121,31 @@ class PaymentController extends Controller
         }
 
         $suffix = count($suffixParts) > 0 ? ' ('.implode(', ', $suffixParts).')' : '';
+        $message = "Pembayaran IPL {$resident->unit_code} ({$resident->name}) untuk {$monthsCount} bulan sebesar {$totalPaid}{$suffix} berhasil dicatat.";
+
+        if ($request->expectsJson()) {
+            $freshSummary = $this->billingService->getResidentBillingSummary($resident->fresh('payments'));
+
+            return response()->json([
+                'ok' => true,
+                'message' => $message,
+                'total_amount' => $totalAmountInt,
+                'months_count' => $monthsCount,
+                'resident' => [
+                    'id' => $resident->id,
+                    'unit_code' => $resident->unit_code,
+                    'name' => $resident->name,
+                    'next_payable_month' => $freshSummary['next_payable_month'],
+                    'effective_last_paid_label' => $freshSummary['effective_last_paid_label'],
+                    'unpaid_count' => $freshSummary['unpaid_count'],
+                    'compact_arrears_badges' => $freshSummary['compact_arrears_badges'],
+                ],
+            ], 201);
+        }
 
         return redirect()
             ->back()
-            ->with('success', "Pembayaran IPL {$resident->unit_code} ({$resident->name}) untuk {$monthsCount} bulan sebesar {$totalPaid}{$suffix} berhasil dicatat.");
+            ->with('success', $message);
     }
 
     public function receipt(IplPayment $payment): View

@@ -478,19 +478,204 @@ function updatePaymentPreview() {
     }
 
     if (submitBtn) {
-        submitBtn.textContent = total > 0 ? `Simpan Pembayaran · ${formatRupiah(total)}` : 'Simpan Pembayaran';
+        submitBtn.textContent = 'Simpan & Tutup';
+    }
+    const saveContinueLabel = document.getElementById('pay-save-continue-label');
+    if (saveContinueLabel) {
+        saveContinueLabel.textContent = total > 0 ? `Simpan & Lanjut · ${formatRupiah(total)}` : 'Simpan & Lanjut';
     }
 }
 
 function initPaymentFormReactivity() {
+    const dialog = document.getElementById('modal-payment');
+    const form = document.getElementById('form-payment-create');
     const select = document.getElementById('pay-resident-id');
     const monthInput = document.getElementById('pay-billing-month');
     const amountInput = document.getElementById('pay-amount');
     const discountInput = document.getElementById('pay-discount');
     const extraFundInput = document.getElementById('pay-extra-fund');
+    const refInput = document.getElementById('pay-ref');
+    const notesInput = document.getElementById('pay-notes');
+    const saveContinueBtn = document.getElementById('pay-save-continue-btn');
+    const submitBtn = document.getElementById('pay-submit-btn');
+    const closeBtn = document.getElementById('pay-close-btn');
+    const feedbackBox = document.getElementById('pay-batch-feedback');
+    const residentHint = document.getElementById('pay-resident-hint');
 
     if (!select) {
         return;
+    }
+
+    let sessionSavedCount = 0;
+    let sessionSavedTotal = 0;
+    let isSubmittingBatch = false;
+
+    const showBatchFeedback = (type, headline, detail = '') => {
+        if (!feedbackBox) {
+            return;
+        }
+        const esc = (s) =>
+            String(s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+
+        feedbackBox.hidden = false;
+        if (type === 'error') {
+            feedbackBox.setAttribute('role', 'alert');
+            feedbackBox.className = 'rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2.5 text-xs text-[#B91C1C]';
+        } else {
+            feedbackBox.setAttribute('role', 'status');
+            feedbackBox.className = 'rounded-xl border border-[#A7F3D0] bg-[#ECFDF5] px-3.5 py-2.5 text-xs text-[#047857]';
+        }
+        feedbackBox.innerHTML = `<p class="font-bold">${esc(headline)}</p>${detail ? `<p class="mt-0.5 opacity-90">${esc(detail)}</p>` : ''}`;
+    };
+
+    const handleSaveAndContinue = async () => {
+        if (!form || isSubmittingBatch) {
+            return;
+        }
+        if (!select.value) {
+            showBatchFeedback('error', 'Pilih warga / unit rumah terlebih dahulu.', 'Ketik nomor rumah atau nama warga di kolom pencarian di bawah.');
+            const searchInput = document.getElementById('pay-resident-search');
+            if (searchInput) {
+                searchInput.focus();
+            }
+            return;
+        }
+        if (!form.reportValidity()) {
+            return;
+        }
+
+        isSubmittingBatch = true;
+        if (saveContinueBtn) {
+            saveContinueBtn.disabled = true;
+            saveContinueBtn.classList.add('opacity-70');
+        }
+        if (submitBtn) {
+            submitBtn.disabled = true;
+        }
+        const labelEl = document.getElementById('pay-save-continue-label');
+        const prevLabel = labelEl ? labelEl.textContent : '';
+        if (labelEl) {
+            labelEl.textContent = 'Menyimpan...';
+        }
+
+        try {
+            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+            const res = await fetch(form.action, {
+                method: 'POST',
+                headers: {
+                    Accept: 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-TOKEN': csrfToken,
+                },
+                body: new FormData(form),
+            });
+
+            const payload = await res.json().catch(() => ({}));
+
+            if (!res.ok) {
+                const firstErr = payload?.errors ? Object.values(payload.errors).flat()[0] : null;
+                showBatchFeedback('error', firstErr || payload?.message || 'Gagal menyimpan pembayaran. Periksa kembali isian formulir.');
+                return;
+            }
+
+            sessionSavedCount += 1;
+            sessionSavedTotal += Number(payload.total_amount || 0);
+
+            // Live-update resident option in searchable combobox so it immediately shows updated status
+            if (payload.resident) {
+                const opt = Array.from(select.options).find((o) => Number(o.value) === Number(payload.resident.id));
+                if (opt) {
+                    opt.setAttribute('data-next-month', payload.resident.next_payable_month || '');
+                    opt.setAttribute('data-last-paid', payload.resident.effective_last_paid_label || '');
+                    opt.setAttribute('data-unpaid-count', String(payload.resident.unpaid_count ?? 0));
+                    opt.setAttribute('data-unpaid-labels', (payload.resident.compact_arrears_badges || []).join(', '));
+                }
+                select.dispatchEvent(
+                    new CustomEvent('combobox:refresh-option', {
+                        detail: {
+                            value: String(payload.resident.id),
+                            unpaidCount: Number(payload.resident.unpaid_count ?? 0),
+                        },
+                    }),
+                );
+            }
+
+            showBatchFeedback(
+                'success',
+                `Tersimpan ${sessionSavedCount} warga · Total sesi ${formatRupiah(sessionSavedTotal)}`,
+                payload.message || 'Pembayaran berhasil dicatat. Silakan ketik nomor rumah berikutnya.',
+            );
+
+            if (closeBtn) {
+                closeBtn.textContent = `Selesai (${sessionSavedCount} tersimpan)`;
+            }
+
+            // Reset per-resident fields while keeping Tanggal Bayar & Metode Pembayaran sticky!
+            select.value = '';
+            select.dispatchEvent(new CustomEvent('combobox:sync'));
+            const firstMonthRadio = document.getElementById('pay-months-1');
+            if (firstMonthRadio) {
+                firstMonthRadio.checked = true;
+            }
+            if (discountInput) {
+                discountInput.value = '0';
+            }
+            if (extraFundInput) {
+                extraFundInput.value = '0';
+            }
+            if (refInput) {
+                refInput.value = '';
+            }
+            if (notesInput) {
+                notesInput.value = '';
+            }
+            if (residentHint) {
+                residentHint.textContent = 'Ketik nomor rumah atau nama warga berikutnya — Tanggal & Metode Bayar tetap tersimpan.';
+            }
+
+            updatePaymentPreview();
+
+            // Auto-focus resident search box for instant next entry
+            const searchInput = document.getElementById('pay-resident-search');
+            if (searchInput) {
+                searchInput.focus();
+            }
+        } catch {
+            showBatchFeedback('error', 'Koneksi terputus saat menyimpan pembayaran. Silakan coba lagi.');
+        } finally {
+            isSubmittingBatch = false;
+            if (saveContinueBtn) {
+                saveContinueBtn.disabled = false;
+                saveContinueBtn.classList.remove('opacity-70');
+            }
+            if (submitBtn) {
+                submitBtn.disabled = false;
+            }
+            if (labelEl && labelEl.textContent === 'Menyimpan...') {
+                labelEl.textContent = prevLabel || 'Simpan & Lanjut';
+            }
+        }
+    };
+
+    if (saveContinueBtn) {
+        saveContinueBtn.addEventListener('click', handleSaveAndContinue);
+    }
+
+    if (form) {
+        form.addEventListener('keydown', (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                e.preventDefault();
+                handleSaveAndContinue();
+            }
+        });
+    }
+
+    if (dialog) {
+        dialog.addEventListener('close', () => {
+            if (sessionSavedCount > 0) {
+                window.location.reload();
+            }
+        });
     }
 
     select.addEventListener('change', () => {
@@ -2109,6 +2294,16 @@ function initSearchableSelects() {
         });
 
         select.addEventListener('combobox:sync', syncFromSelect);
+        select.addEventListener('combobox:refresh-option', (e) => {
+            const detail = e.detail || {};
+            const target = options.find((o) => o.value === String(detail.value || ''));
+            if (target && typeof detail.unpaidCount === 'number') {
+                target.unpaidCount = detail.unpaidCount;
+                if (isOpen) {
+                    renderList();
+                }
+            }
+        });
         syncFromSelect();
     });
 }

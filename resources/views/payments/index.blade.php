@@ -38,7 +38,7 @@
         <div data-reveal class="ledger-card ledger-card--interactive p-4 sm:p-5 flex items-center justify-between">
             <div>
                 <p class="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-[#52606D]">Total Pemasukan (Filter Aktif)</p>
-                <p data-countup="{{ $filteredTotal }}" class="kpi-amount mt-1 font-bold text-[#047857]">{{ $billing->formatRupiah($filteredTotal) }}</p>
+                <p data-countup="{{ $filteredTotal }}" data-live-total-amount="{{ $filteredTotal }}" class="kpi-amount mt-1 font-bold text-[#047857]">{{ $billing->formatRupiah($filteredTotal) }}</p>
             </div>
             <div class="flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl bg-[#D1FAE5] text-[#059669]">
                 <i data-lucide="banknote" class="h-5 w-5" aria-hidden="true"></i>
@@ -48,8 +48,8 @@
             <div>
                 <p class="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-[#52606D]">Jumlah Transaksi Tercatat</p>
                 <p class="kpi-amount mt-1 font-bold text-[#0F172A]">
-                    {{ number_format($filteredTransferCount, 0, ',', '.') }}
-                    <span class="text-xs sm:text-sm font-sans font-medium text-[#52606D]">transaksi ({{ number_format($filteredCount, 0, ',', '.') }} bln IPL)</span>
+                    <span data-live-transfer-count="{{ $filteredTransferCount }}">{{ number_format($filteredTransferCount, 0, ',', '.') }}</span>
+                    <span class="text-xs sm:text-sm font-sans font-medium text-[#52606D]">transaksi (<span data-live-months-count="{{ $filteredCount }}">{{ number_format($filteredCount, 0, ',', '.') }}</span> bln IPL)</span>
                 </p>
             </div>
             <div class="flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl bg-[#EFF6F3] text-[#334155]">
@@ -108,16 +108,39 @@
     </div>
 
     {{-- Payments Table --}}
-    <section data-reveal data-tour="payments-table" class="ledger-card overflow-hidden">
-        <div class="border-b border-[#E2ECE7] px-4 sm:px-5 py-3.5 sm:py-4 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+    <section data-reveal data-tour="payments-table" data-bulk-container data-bulk-delete-action="{{ route('payments.bulk-destroy') }}" data-bulk-entity-label="transaksi pembayaran" class="ledger-card overflow-hidden">
+        <div class="border-b border-[#E2ECE7] px-4 sm:px-5 py-3.5 sm:py-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <h2 id="payments-table-title" class="text-sm font-bold text-[#0F172A]">Daftar Transaksi Pembayaran</h2>
-            <span class="text-xs text-[#52606D]">Menampilkan {{ $payments->count() }} dari {{ $payments->total() }} transaksi</span>
+            <div class="flex flex-wrap items-center justify-between sm:justify-end gap-2.5">
+                <span
+                    data-live-range-shown="{{ $payments->count() }}"
+                    data-live-range-total="{{ $payments->total() }}"
+                    data-live-range-label="transaksi"
+                    class="text-xs text-[#52606D]"
+                >Menampilkan {{ $payments->count() }} dari {{ $payments->total() }} transaksi</span>
+                <form action="{{ route('payments.index') }}" method="GET" data-auto-filter class="inline-flex items-center gap-1.5">
+                    @foreach (request()->except(['per_page', 'page']) as $qKey => $qVal)
+                        @if (is_string($qVal) && $qVal !== '')
+                            <input type="hidden" name="{{ $qKey }}" value="{{ $qVal }}">
+                        @endif
+                    @endforeach
+                    <label for="pay-per-page" class="text-[11px] font-semibold text-[#64748B]">Baris:</label>
+                    <select id="pay-per-page" name="per_page" class="field-select field-select--compact !min-h-[32px] !py-1 !text-xs font-numeric font-semibold">
+                        @foreach ([15, 25, 50, 100] as $optPerPage)
+                            <option value="{{ $optPerPage }}" @selected(($perPage ?? 15) === $optPerPage)>{{ $optPerPage }}</option>
+                        @endforeach
+                    </select>
+                </form>
+            </div>
         </div>
 
         <div tabindex="0" role="region" aria-labelledby="payments-table-title" class="table-wrapper">
             <table class="ledger-table ledger-table--stack">
                 <thead>
                     <tr>
+                        <th scope="col" class="w-10 !pr-0">
+                            <input type="checkbox" data-bulk-select-all aria-label="Pilih semua transaksi di halaman ini" class="h-4 w-4 rounded accent-[#059669] cursor-pointer">
+                        </th>
                         <th scope="col">No. Kwitansi</th>
                         <th scope="col">Unit &amp; Warga</th>
                         <th scope="col">Bulan Dibayar</th>
@@ -135,7 +158,16 @@
                             $res = $tx['resident'];
                             $monthsCount = $tx['months_count'];
                         @endphp
-                        <tr>
+                        <tr data-row-id="pay-{{ $primary->id }}" data-deletable-item>
+                            <td data-label="Pilih" class="w-10 sm:!pr-0">
+                                <input
+                                    type="checkbox"
+                                    value="{{ $primary->id }}"
+                                    data-bulk-item="{{ $primary->id }}"
+                                    aria-label="Pilih transaksi {{ $tx['receipt_number'] }} ({{ $res->unit_code }})"
+                                    class="h-4 w-4 rounded accent-[#059669] cursor-pointer"
+                                >
+                            </td>
                             <th scope="row" class="font-numeric text-xs font-semibold text-[#52606D]">
                                 <div>
                                     <p>{{ $tx['receipt_number'] }}</p>
@@ -251,7 +283,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="py-12 text-center text-sm text-[#52606D]">
+                            <td colspan="8" class="py-12 text-center text-sm text-[#52606D]">
                                 Belum ada transaksi pembayaran yang sesuai filter.
                             </td>
                         </tr>
@@ -266,6 +298,23 @@
             </div>
         @endif
     </section>
+
+    {{-- Floating Bulk Action Bar (Only visible when >= 1 row selected) --}}
+    <div data-bulk-bar hidden role="region" aria-label="Aksi massal pembayaran" class="bulk-action-bar no-print">
+        <div class="flex items-center gap-2.5">
+            <span class="inline-flex h-7 min-w-7 items-center justify-center rounded-full bg-[#059669] px-2 font-numeric text-xs font-bold text-white" data-bulk-count>0</span>
+            <span class="text-xs sm:text-sm font-semibold text-[#0F172A]">transaksi dipilih</span>
+        </div>
+        <div class="flex items-center gap-2">
+            <button type="button" data-bulk-clear class="rounded-xl border border-[#CBD8D2] bg-white px-3 py-2 min-h-[38px] text-xs font-semibold text-[#475569] hover:bg-[#F1F5F9] cursor-pointer">
+                Batal Pilih
+            </button>
+            <button type="button" data-bulk-delete-trigger class="inline-flex items-center gap-1.5 rounded-xl bg-[#DC2626] px-3.5 py-2 min-h-[38px] text-xs font-bold text-white shadow-xs hover:bg-[#B91C1C] cursor-pointer">
+                <i data-lucide="trash-2" class="h-3.5 w-3.5" aria-hidden="true"></i>
+                <span>Hapus Terpilih</span>
+            </button>
+        </div>
+    </div>
 
     {{-- Import PDF Native Dialog --}}
     <dialog id="modal-import-pdf" class="modal-lg" closedby="any" aria-labelledby="modal-import-pdf-title">

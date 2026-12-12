@@ -2011,6 +2011,178 @@ dialog::backdrop {
     }
 }
 
+/* Modern Web Guidance: Accessible Top-Layer Toast Notifications & Floating Bulk Bar */
+.toast-region {
+    position: fixed;
+    inset-block-end: calc(4.75rem + env(safe-area-inset-bottom, 0px));
+    inset-inline-end: 1rem;
+    z-index: 65;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.5rem;
+    max-width: min(calc(100dvw - 2rem), 26rem);
+    pointer-events: none;
+}
+
+@media (min-width: 1024px) {
+    .toast-region {
+        inset-block-end: 1.5rem;
+        inset-inline-end: 1.5rem;
+    }
+}
+
+.app-toast {
+    position: fixed;
+    inset: auto 1rem calc(4.75rem + env(safe-area-inset-bottom, 0px)) auto;
+    margin: 0;
+    padding: 0.75rem 0.9rem 0.75rem 1rem;
+    border: 1px solid rgba(167, 243, 208, 0.35);
+    border-radius: 0.95rem;
+    background-color: #065F46;
+    color: #FFFFFF;
+    box-shadow: 0 14px 36px -10px rgba(15, 23, 42, 0.32);
+    max-width: min(calc(100dvw - 2rem), 26rem);
+    display: flex;
+    align-items: flex-start;
+    gap: 0.65rem;
+    font-size: 0.84rem;
+    line-height: 1.4;
+    font-weight: 600;
+    pointer-events: auto;
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+    transition: opacity 200ms ease, transform 220ms cubic-bezier(0.16, 1, 0.3, 1), display 200ms, overlay 200ms;
+    transition-behavior: allow-discrete;
+}
+
+@media (min-width: 1024px) {
+    .app-toast {
+        inset: auto 1.5rem 1.5rem auto;
+    }
+}
+
+.app-toast:is(:popover-open, .is-open) {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+}
+
+@starting-style {
+    .app-toast:is(:popover-open, .is-open) {
+        opacity: 0;
+        transform: translate3d(0, 12px, 0);
+    }
+}
+
+.app-toast--error {
+    background-color: #991B1B;
+    border-color: rgba(254, 202, 202, 0.35);
+}
+
+.app-toast-close {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.65rem;
+    height: 1.65rem;
+    margin-inline-end: -0.25rem;
+    border-radius: 0.5rem;
+    border: 0;
+    background: rgba(255, 255, 255, 0.14);
+    color: #FFFFFF;
+    font-size: 1rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.app-toast-close:hover,
+.app-toast-close:focus-visible {
+    background: rgba(255, 255, 255, 0.26);
+    outline: 2px solid #FFFFFF;
+    outline-offset: 1px;
+}
+
+/* Floating Bulk Selection Action Bar */
+.bulk-action-bar {
+    position: fixed;
+    inset-inline-start: 50%;
+    inset-block-end: calc(4.75rem + env(safe-area-inset-bottom, 0px));
+    transform: translateX(-50%);
+    z-index: 45;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1.25rem;
+    width: min(calc(100dvw - 1.5rem), 34rem);
+    padding: 0.65rem 0.9rem;
+    border-radius: 1.15rem;
+    border: 1.5px solid #A7F3D0;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(12px);
+    box-shadow:
+        0 6px 20px -6px rgba(15, 23, 42, 0.16),
+        0 20px 44px -16px rgba(5, 150, 105, 0.28);
+}
+
+.bulk-action-bar[hidden] {
+    display: none;
+}
+
+@media (min-width: 1024px) {
+    .bulk-action-bar {
+        inset-block-end: 1.5rem;
+    }
+}
+
+/* Zero-Jump Row Exit & Post-Edit Highlight Pulse */
+[data-deletable-item].is-removing {
+    opacity: 0;
+    transform: translate3d(12px, 0, 0);
+    transition: opacity 180ms ease, transform 180ms ease;
+    pointer-events: none;
+}
+
+@keyframes row-updated-pulse {
+    0% {
+        background-color: rgba(16, 185, 129, 0.22);
+    }
+    100% {
+        background-color: transparent;
+    }
+}
+
+.row-highlight-pulse {
+    animation: row-updated-pulse 1.6s ease-out 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .app-toast,
+    [data-deletable-item].is-removing,
+    .row-highlight-pulse {
+        transition: none !important;
+        animation: none !important;
+        transform: none !important;
+    }
+}
+
+@media screen {
+    :root:has(> head > meta[name='color-scheme'][content='dark']) .bulk-action-bar {
+        background: rgba(16, 28, 24, 0.96);
+        border-color: rgba(52, 211, 153, 0.35);
+        box-shadow: 0 18px 42px -12px rgba(0, 0, 0, 0.65);
+    }
+}
+
+@media screen and (prefers-color-scheme: dark) {
+    :root:not(:has(> head > meta[name='color-scheme'][content='light'])) .bulk-action-bar {
+        background: rgba(16, 28, 24, 0.96);
+        border-color: rgba(52, 211, 153, 0.35);
+        box-shadow: 0 18px 42px -12px rgba(0, 0, 0, 0.65);
+    }
+}
+
 @media print {
     @page {
         size: A4 portrait;

@@ -113,9 +113,29 @@
 
     {{-- Residents Roster Table --}}
     <section data-reveal data-tour="residents-table" class="ledger-card overflow-hidden">
-        <div class="border-b border-[#E2ECE7] px-4 sm:px-5 py-3.5 sm:py-4 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+        <div class="border-b border-[#E2ECE7] px-4 sm:px-5 py-3.5 sm:py-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <h2 id="residents-table-title" class="text-sm font-bold text-[#0F172A]">Daftar Unit &amp; Kontrol Pembayaran Terakhir</h2>
-            <span class="text-xs text-[#52606D]">Menampilkan {{ $summaries->count() }} dari {{ $summaries->total() }} unit terdaftar</span>
+            <div class="flex flex-wrap items-center justify-between sm:justify-end gap-2.5">
+                <span
+                    data-live-range-shown="{{ $summaries->count() }}"
+                    data-live-range-total="{{ $summaries->total() }}"
+                    data-live-range-label="unit terdaftar"
+                    class="text-xs text-[#52606D]"
+                >Menampilkan {{ $summaries->count() }} dari {{ $summaries->total() }} unit terdaftar</span>
+                <form action="{{ route('residents.index') }}" method="GET" data-auto-filter class="inline-flex items-center gap-1.5">
+                    @foreach (request()->except(['per_page', 'page']) as $qKey => $qVal)
+                        @if (is_string($qVal) && $qVal !== '')
+                            <input type="hidden" name="{{ $qKey }}" value="{{ $qVal }}">
+                        @endif
+                    @endforeach
+                    <label for="res-per-page" class="text-[11px] font-semibold text-[#64748B]">Baris:</label>
+                    <select id="res-per-page" name="per_page" class="field-select field-select--compact !min-h-[32px] !py-1 !text-xs font-numeric font-semibold">
+                        @foreach ([25, 50, 100] as $optPerPage)
+                            <option value="{{ $optPerPage }}" @selected(($perPage ?? 25) === $optPerPage)>{{ $optPerPage }}</option>
+                        @endforeach
+                    </select>
+                </form>
+            </div>
         </div>
 
         <div tabindex="0" role="region" aria-labelledby="residents-table-title" class="table-wrapper">
@@ -132,7 +152,7 @@
                 <tbody>
                     @forelse ($summaries as $item)
                         @php $res = $item['resident']; @endphp
-                        <tr>
+                        <tr data-row-id="res-{{ $res->id }}" data-deletable-item>
                             <th scope="row">
                                 <div class="flex items-center gap-2.5">
                                     <span class="inline-flex rounded-md px-2 py-0.5 font-numeric text-xs font-bold {{ $res->is_active ? 'bg-[#059669] text-white' : 'bg-[#E2E8F0] text-[#475569]' }}">
@@ -371,8 +391,10 @@
             </button>
         </div>
 
-        <form action="{{ route('residents.store') }}" method="POST" class="overflow-y-auto px-5 sm:px-6 py-5 space-y-4">
+        <form id="form-resident-create" action="{{ route('residents.store') }}" method="POST" class="overflow-y-auto px-5 sm:px-6 py-5 space-y-4">
             @csrf
+
+            <div id="res-batch-feedback" hidden role="status" aria-live="polite" class="rounded-xl border px-3.5 py-2.5 text-xs"></div>
 
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <div>
@@ -425,13 +447,24 @@
                 <input type="text" id="new-res-notes" name="notes" placeholder="Opsional" class="field-input">
             </div>
 
-            <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 border-t border-[#E2ECE7] pt-4">
-                <button type="button" data-close-dialog class="w-full sm:w-auto rounded-xl border border-[#CBD8D2] bg-white px-4 py-2.5 min-h-[44px] text-sm font-semibold text-[#475569] hover:bg-[#F1F5F9] cursor-pointer">
+            <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2.5 border-t border-[#E2ECE7] pt-4">
+                <button type="button" id="res-close-btn" data-close-dialog class="w-full sm:w-auto rounded-xl border border-[#CBD8D2] bg-white px-4 py-2.5 min-h-[44px] text-sm font-semibold text-[#475569] hover:bg-[#F1F5F9] cursor-pointer">
                     Batal
                 </button>
-                <button type="submit" class="w-full sm:w-auto rounded-xl bg-[#059669] px-5 py-2.5 min-h-[44px] text-sm font-semibold text-white hover:bg-[#047857] cursor-pointer">
-                    Simpan Unit Warga
-                </button>
+                <div class="flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-2">
+                    <button type="submit" id="res-submit-btn" class="w-full sm:w-auto rounded-xl border border-[#A7F3D0] bg-[#ECFDF5] px-4 py-2.5 min-h-[44px] text-sm font-semibold text-[#047857] hover:bg-[#D1FAE5] cursor-pointer">
+                        Simpan &amp; Tutup
+                    </button>
+                    <button
+                        type="button"
+                        id="res-save-continue-btn"
+                        title="Simpan unit warga ini tanpa menutup menu agar cepat input unit berikutnya (Ctrl+Enter)"
+                        class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#059669] px-5 py-2.5 min-h-[44px] text-sm font-semibold text-white shadow-sm hover:bg-[#047857] cursor-pointer"
+                    >
+                        <i data-lucide="zap" class="h-4 w-4 text-[#D1FAE5]" aria-hidden="true"></i>
+                        <span id="res-save-continue-label">Simpan &amp; Lanjut</span>
+                    </button>
+                </div>
             </div>
         </form>
     </dialog>

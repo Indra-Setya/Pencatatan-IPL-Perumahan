@@ -96,9 +96,24 @@
 
     {{-- Arrears Table --}}
     <section data-reveal data-tour="arrears-table" class="ledger-card overflow-hidden">
-        <div class="border-b border-[#E2ECE7] px-4 sm:px-5 py-3.5 sm:py-4 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+        <div class="border-b border-[#E2ECE7] px-4 sm:px-5 py-3.5 sm:py-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <h2 id="arrears-table-title" class="text-sm font-bold text-[#0F172A]">Daftar Status Tagihan &amp; Tunggakan Unit</h2>
-            <span class="text-xs font-semibold text-[#52606D]">Menampilkan {{ $items->count() }} dari {{ $items->total() }} unit</span>
+            <div class="flex flex-wrap items-center justify-between sm:justify-end gap-2.5">
+                <span class="text-xs font-semibold text-[#52606D]">Menampilkan {{ $items->count() }} dari {{ $items->total() }} unit</span>
+                <form action="{{ route('arrears.index') }}" method="GET" data-auto-filter class="inline-flex items-center gap-1.5">
+                    @foreach (request()->except(['per_page', 'page']) as $qKey => $qVal)
+                        @if (is_string($qVal) && $qVal !== '')
+                            <input type="hidden" name="{{ $qKey }}" value="{{ $qVal }}">
+                        @endif
+                    @endforeach
+                    <label for="arr-per-page" class="text-[11px] font-semibold text-[#64748B]">Baris:</label>
+                    <select id="arr-per-page" name="per_page" class="field-select field-select--compact !min-h-[32px] !py-1 !text-xs font-numeric font-semibold">
+                        @foreach ([25, 50, 100] as $optPerPage)
+                            <option value="{{ $optPerPage }}" @selected(($perPage ?? 25) === $optPerPage)>{{ $optPerPage }}</option>
+                        @endforeach
+                    </select>
+                </form>
+            </div>
         </div>
 
         <div tabindex="0" role="region" aria-labelledby="arrears-table-title" class="table-wrapper">
@@ -125,7 +140,7 @@
                                 ." ({$item['unpaid_count']} bulan) dengan total {$billing->formatRupiah($item['total_arrears'])}. Mohon konfirmasi apabila sudah melakukan pembayaran.{$payNote}\n\nTerima kasih.";
                             $waUrl = $billing->buildWhatsAppUrl($item['resident']->phone, $waText);
                         @endphp
-                        <tr>
+                        <tr data-row-id="arr-{{ $item['resident']->id }}">
                             <th scope="row">
                                 <div class="flex items-center gap-2.5">
                                     <span class="inline-flex rounded-md px-2 py-0.5 font-numeric text-xs font-bold {{ $item['unpaid_count'] >= 2 ? 'bg-[#FEE2E2] text-[#B91C1C]' : ($item['unpaid_count'] === 1 ? 'bg-[#FEF3C7] text-[#B45309]' : 'bg-[#D1FAE5] text-[#047857]') }}">

@@ -47,8 +47,8 @@
     <div class="mb-5 grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <div data-reveal class="ledger-card ledger-card--interactive p-4 border-[#FED7AA] bg-gradient-to-br from-white to-[#FFF7ED]">
             <p class="text-[11px] font-bold uppercase tracking-wider text-[#C2410C]">Total Pengeluaran (Filter)</p>
-            <p data-countup="{{ $filteredTotal }}" class="kpi-amount mt-1.5 font-bold text-[#EA580C]">{{ $billing->formatRupiah($filteredTotal) }}</p>
-            <p class="mt-1 text-xs text-[#52606D]">{{ $filteredCount }} transaksi tercatat</p>
+            <p data-countup="{{ $filteredTotal }}" data-live-total-amount="{{ $filteredTotal }}" class="kpi-amount mt-1.5 font-bold text-[#EA580C]">{{ $billing->formatRupiah($filteredTotal) }}</p>
+            <p class="mt-1 text-xs text-[#52606D]"><span data-live-total-count="{{ $filteredCount }}">{{ $filteredCount }}</span> transaksi tercatat</p>
         </div>
 
         @foreach ($categories->take(3) as $cat)
@@ -107,16 +107,39 @@
     </div>
 
     {{-- Expenses Table --}}
-    <section data-reveal class="ledger-card overflow-hidden">
-        <div class="border-b border-[#E2ECE7] px-4 sm:px-5 py-3.5 sm:py-4 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+    <section data-reveal data-bulk-container data-bulk-delete-action="{{ route('expenses.bulk-destroy') }}" data-bulk-entity-label="catatan pengeluaran" class="ledger-card overflow-hidden">
+        <div class="border-b border-[#E2ECE7] px-4 sm:px-5 py-3.5 sm:py-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <h2 id="expenses-table-title" class="text-sm font-bold text-[#0F172A]">Daftar Pengeluaran Kas</h2>
-            <span class="text-xs text-[#52606D]">Menampilkan {{ $expenses->count() }} dari {{ $expenses->total() }} data</span>
+            <div class="flex flex-wrap items-center justify-between sm:justify-end gap-2.5">
+                <span
+                    data-live-range-shown="{{ $expenses->count() }}"
+                    data-live-range-total="{{ $expenses->total() }}"
+                    data-live-range-label="data"
+                    class="text-xs text-[#52606D]"
+                >Menampilkan {{ $expenses->count() }} dari {{ $expenses->total() }} data</span>
+                <form action="{{ route('expenses.index') }}" method="GET" data-auto-filter class="inline-flex items-center gap-1.5">
+                    @foreach (request()->except(['per_page', 'page']) as $qKey => $qVal)
+                        @if (is_string($qVal) && $qVal !== '')
+                            <input type="hidden" name="{{ $qKey }}" value="{{ $qVal }}">
+                        @endif
+                    @endforeach
+                    <label for="exp-per-page" class="text-[11px] font-semibold text-[#64748B]">Baris:</label>
+                    <select id="exp-per-page" name="per_page" class="field-select field-select--compact !min-h-[32px] !py-1 !text-xs font-numeric font-semibold">
+                        @foreach ([15, 25, 50, 100] as $optPerPage)
+                            <option value="{{ $optPerPage }}" @selected(($perPage ?? 15) === $optPerPage)>{{ $optPerPage }}</option>
+                        @endforeach
+                    </select>
+                </form>
+            </div>
         </div>
 
         <div tabindex="0" role="region" aria-labelledby="expenses-table-title" class="table-wrapper">
             <table class="ledger-table ledger-table--stack">
                 <thead>
                     <tr>
+                        <th scope="col" class="w-10 !pr-0">
+                            <input type="checkbox" data-bulk-select-all aria-label="Pilih semua pengeluaran di halaman ini" class="h-4 w-4 rounded accent-[#EA580C] cursor-pointer">
+                        </th>
                         <th scope="col">No. Ref</th>
                         <th scope="col">Uraian Pengeluaran</th>
                         <th scope="col">Kategori</th>
@@ -128,7 +151,16 @@
                 </thead>
                 <tbody>
                     @forelse ($expenses as $expense)
-                        <tr>
+                        <tr data-row-id="exp-{{ $expense->id }}" data-deletable-item>
+                            <td data-label="Pilih" class="w-10 sm:!pr-0">
+                                <input
+                                    type="checkbox"
+                                    value="{{ $expense->id }}"
+                                    data-bulk-item="{{ $expense->id }}"
+                                    aria-label="Pilih pengeluaran {{ $expense->title }}"
+                                    class="h-4 w-4 rounded accent-[#EA580C] cursor-pointer"
+                                >
+                            </td>
                             <th scope="row" class="font-numeric text-xs font-semibold text-[#5D655E]">
                                 {{ $expense->reference_number }}
                             </th>
@@ -190,7 +222,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="py-12 text-center text-sm text-[#5D655E]">
+                            <td colspan="8" class="py-12 text-center text-sm text-[#5D655E]">
                                 Belum ada data pengeluaran yang sesuai filter.
                             </td>
                         </tr>
@@ -205,6 +237,23 @@
             </div>
         @endif
     </section>
+
+    {{-- Floating Bulk Action Bar (Only visible when >= 1 row selected) --}}
+    <div data-bulk-bar hidden role="region" aria-label="Aksi massal pengeluaran" class="bulk-action-bar no-print">
+        <div class="flex items-center gap-2.5">
+            <span class="inline-flex h-7 min-w-7 items-center justify-center rounded-full bg-[#EA580C] px-2 font-numeric text-xs font-bold text-white" data-bulk-count>0</span>
+            <span class="text-xs sm:text-sm font-semibold text-[#0F172A]">pengeluaran dipilih</span>
+        </div>
+        <div class="flex items-center gap-2">
+            <button type="button" data-bulk-clear class="rounded-xl border border-[#CBD8D2] bg-white px-3 py-2 min-h-[38px] text-xs font-semibold text-[#475569] hover:bg-[#F1F5F9] cursor-pointer">
+                Batal Pilih
+            </button>
+            <button type="button" data-bulk-delete-trigger class="inline-flex items-center gap-1.5 rounded-xl bg-[#DC2626] px-3.5 py-2 min-h-[38px] text-xs font-bold text-white shadow-xs hover:bg-[#B91C1C] cursor-pointer">
+                <i data-lucide="trash-2" class="h-3.5 w-3.5" aria-hidden="true"></i>
+                <span>Hapus Terpilih</span>
+            </button>
+        </div>
+    </div>
 
     {{-- Edit Expense Native Dialog (Bottom-sheet on mobile) --}}
     <dialog id="modal-edit-expense" closedby="any" aria-labelledby="modal-edit-expense-title">
@@ -340,7 +389,7 @@
                 <h2 class="mb-2.5 text-xs font-bold uppercase tracking-wider text-[#52606D]">Daftar Kategori Saat Ini ({{ $categories->count() }})</h2>
                 <ul class="divide-y divide-[#EEF4F1] rounded-xl border border-[#E2ECE7] bg-white">
                     @foreach ($categories as $cat)
-                        <li class="px-3.5 py-2.5">
+                        <li data-deletable-item class="px-3.5 py-2.5">
                             <div class="flex items-center justify-between gap-2">
                                 <div class="flex items-center gap-2 min-w-0">
                                     <span class="h-3 w-3 shrink-0 rounded-full" style="background-color: {{ $cat->color }}"></span>

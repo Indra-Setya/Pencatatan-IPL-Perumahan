@@ -768,7 +768,7 @@
                 </div>
                 <div class="divide-y divide-[#EEF4F1]">
                     @foreach ($official['internal_transfers'] as $trf)
-                        <div class="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
+                        <div data-deletable-item class="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
                             <div class="min-w-0">
                                 <p class="truncate text-xs sm:text-sm font-semibold text-[#0F172A]">{{ $trf->directionLabel() }}</p>
                                 <p class="truncate text-[11px] text-[#52606D]">{{ $trf->notes ?: 'Pemindahan saldo antar Kas Tunai & Bank' }} · {{ $trf->transferred_at->format('d/m/Y') }}</p>

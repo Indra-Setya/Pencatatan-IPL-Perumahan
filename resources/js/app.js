@@ -206,23 +206,200 @@ function addMonthsToYm(ym, offset) {
     return `${y}-${m}`;
 }
 
-function showToast(message) {
-    let toast = document.getElementById('app-toast');
-    if (!toast) {
-        toast = document.createElement('div');
-        toast.id = 'app-toast';
-        toast.setAttribute('role', 'status');
-        toast.setAttribute('aria-live', 'polite');
-        toast.className = 'fixed bottom-20 lg:bottom-6 right-5 z-50 rounded-xl bg-[#047857] px-4 py-3 text-sm font-semibold text-white shadow-xl transition-opacity duration-200';
-        document.body.appendChild(toast);
+function announceStatus(message) {
+    if (typeof document.ariaNotify === 'function') {
+        try {
+            document.ariaNotify(message);
+            return;
+        } catch {
+            // Fall back to live region
+        }
     }
-    toast.textContent = message;
-    toast.style.opacity = '1';
-    window.clearTimeout(toast._timer);
-    toast._timer = window.setTimeout(() => {
-        toast.style.opacity = '0';
-    }, 3000);
+    const announcer = document.getElementById('sr-announcer');
+    if (announcer) {
+        announcer.textContent = '';
+        window.requestAnimationFrame(() => {
+            announcer.textContent = message;
+        });
+    }
 }
+
+function showToast(message, tone = 'success') {
+    if (!message || document.querySelector('dialog[open]')) {
+        return;
+    }
+
+    const region = document.getElementById('toast-region') || document.body;
+    const supportsPopover = Object.hasOwn(HTMLElement.prototype, 'popover');
+    const prevToast = document.getElementById('app-toast');
+    if (prevToast) {
+        window.clearTimeout(prevToast._timer);
+        if (supportsPopover && prevToast.matches(':popover-open')) {
+            try {
+                prevToast.hidePopover();
+            } catch {
+                // Ignore
+            }
+        }
+        prevToast.remove();
+    }
+
+    const toast = document.createElement('div');
+    toast.id = 'app-toast';
+    toast.className = `app-toast${tone === 'error' ? ' app-toast--error' : ''}`;
+    if (supportsPopover) {
+        toast.setAttribute('popover', 'manual');
+    }
+
+    const text = document.createElement('span');
+    text.className = 'flex-1';
+    text.textContent = message;
+
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'app-toast-close';
+    closeBtn.setAttribute('aria-label', 'Tutup notifikasi');
+    closeBtn.textContent = '×';
+    if (supportsPopover) {
+        closeBtn.setAttribute('popovertarget', 'app-toast');
+        closeBtn.setAttribute('popovertargetaction', 'hide');
+    }
+
+    const dismissToast = () => {
+        window.clearTimeout(toast._timer);
+        if (supportsPopover) {
+            try {
+                if (toast.matches(':popover-open')) {
+                    toast.hidePopover();
+                }
+            } catch {
+                // Ignore
+            }
+        }
+        toast.classList.remove('is-open');
+        window.setTimeout(() => toast.remove(), 220);
+    };
+
+    closeBtn.addEventListener('click', dismissToast);
+    toast.appendChild(text);
+    toast.appendChild(closeBtn);
+    region.appendChild(toast);
+
+    if (supportsPopover) {
+        try {
+            toast.showPopover();
+        } catch {
+            toast.classList.add('is-open');
+        }
+    } else {
+        window.requestAnimationFrame(() => toast.classList.add('is-open'));
+    }
+
+    announceStatus(message);
+
+    const scheduleDismiss = (ms = 4200) => {
+        window.clearTimeout(toast._timer);
+        toast._timer = window.setTimeout(() => {
+            if (toast.contains(document.activeElement) || toast.matches(':hover')) {
+                scheduleDismiss(2000);
+                return;
+            }
+            dismissToast();
+        }, ms);
+    };
+
+    toast.addEventListener('mouseenter', () => window.clearTimeout(toast._timer));
+    toast.addEventListener('mouseleave', () => scheduleDismiss(2200));
+    toast.addEventListener('focusin', () => window.clearTimeout(toast._timer));
+    toast.addEventListener('focusout', () => scheduleDismiss(2200));
+
+    scheduleDismiss(4200);
+}
+
+const SCROLL_MEMORY_KEY = 'lokaipl:scroll-restore';
+let lastInteractedRowId = null;
+
+function saveScrollState(rowId = null) {
+    try {
+        sessionStorage.setItem(
+            SCROLL_MEMORY_KEY,
+            JSON.stringify({
+                path: window.location.pathname,
+                scrollY: Math.round(window.scrollY || 0),
+                rowId: rowId || lastInteractedRowId || null,
+                ts: Date.now(),
+            }),
+        );
+    } catch {
+        // Ignore storage errors
+    }
+}
+
+function initScrollAndRowMemory() {
+    document.addEventListener(
+        'click',
+        (e) => {
+            const row = e.target.closest('[data-row-id]');
+            if (row) {
+                lastInteractedRowId = row.getAttribute('data-row-id');
+            }
+        },
+        true,
+    );
+
+    document.addEventListener('submit', (e) => {
+        const form = e.target;
+        if (!(form instanceof HTMLFormElement)) {
+            return;
+        }
+        const method = (form.getAttribute('method') || 'GET').toUpperCase();
+        if (method === 'GET' || form.id === 'form-confirm-delete') {
+            return;
+        }
+        const row = form.closest('[data-row-id]');
+        saveScrollState(row ? row.getAttribute('data-row-id') : lastInteractedRowId);
+    });
+
+    try {
+        const raw = sessionStorage.getItem(SCROLL_MEMORY_KEY);
+        if (!raw) {
+            return;
+        }
+        sessionStorage.removeItem(SCROLL_MEMORY_KEY);
+        const saved = JSON.parse(raw);
+        if (!saved || saved.path !== window.location.pathname || Date.now() - Number(saved.ts || 0) > 20000) {
+            return;
+        }
+
+        const restore = () => {
+            if (Number.isFinite(saved.scrollY) && saved.scrollY > 0) {
+                window.scrollTo({ top: saved.scrollY, behavior: 'instant' });
+            }
+            if (saved.rowId) {
+                const targetRow = document.querySelector(`[data-row-id="${CSS.escape(saved.rowId)}"]`);
+                if (targetRow) {
+                    const rect = targetRow.getBoundingClientRect();
+                    if (rect.top < 72 || rect.bottom > window.innerHeight - 60) {
+                        targetRow.scrollIntoView({ behavior: 'instant', block: 'center' });
+                    }
+                    targetRow.classList.add('row-highlight-pulse');
+                    window.setTimeout(() => targetRow.classList.remove('row-highlight-pulse'), 1800);
+                }
+            }
+        };
+
+        window.requestAnimationFrame(() => window.requestAnimationFrame(restore));
+    } catch {
+        // Ignore parse/storage errors
+    }
+}
+
+const activeDeleteContext = {
+    rows: [],
+    returnToDialog: null,
+    bulkContainer: null,
+    extraIds: [],
+};
 
 function initDialogs() {
     const supportsClosedBy = 'closedBy' in HTMLDialogElement.prototype;
@@ -298,14 +475,530 @@ function initDialogs() {
 function populateConfirmDeleteModal(trigger) {
     const form = document.getElementById('form-confirm-delete');
     const desc = document.getElementById('confirm-delete-desc');
+    const errBox = document.getElementById('confirm-delete-error');
+    const extraInputs = document.getElementById('confirm-delete-extra-inputs');
     if (!form) {
         return;
     }
+
+    if (errBox) {
+        errBox.hidden = true;
+        errBox.textContent = '';
+    }
+    if (extraInputs) {
+        extraInputs.innerHTML = '';
+    }
+
+    const rowEl = trigger.closest('[data-deletable-item], tr');
+    activeDeleteContext.rows = rowEl ? [rowEl] : [];
+    activeDeleteContext.returnToDialog = trigger.closest('dialog');
+    activeDeleteContext.bulkContainer = null;
+    activeDeleteContext.extraIds = [];
+
     form.action = trigger.getAttribute('data-delete-action') || '';
     const itemName = trigger.getAttribute('data-delete-label') || 'data ini';
     if (desc) {
         desc.textContent = `Apakah Anda yakin ingin menghapus ${itemName}? Tindakan ini tidak dapat dibatalkan.`;
     }
+}
+
+function openBulkConfirmDelete({ action, label, rows, ids, container }) {
+    const dialog = document.getElementById('modal-confirm-delete');
+    const form = document.getElementById('form-confirm-delete');
+    const desc = document.getElementById('confirm-delete-desc');
+    const errBox = document.getElementById('confirm-delete-error');
+    const extraInputs = document.getElementById('confirm-delete-extra-inputs');
+    if (!dialog || !form) {
+        return;
+    }
+
+    if (errBox) {
+        errBox.hidden = true;
+        errBox.textContent = '';
+    }
+    if (extraInputs) {
+        extraInputs.innerHTML = '';
+        ids.forEach((id) => {
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = 'ids[]';
+            input.value = String(id);
+            extraInputs.appendChild(input);
+        });
+    }
+
+    activeDeleteContext.rows = rows;
+    activeDeleteContext.returnToDialog = null;
+    activeDeleteContext.bulkContainer = container;
+    activeDeleteContext.extraIds = ids;
+
+    form.action = action;
+    if (desc) {
+        desc.textContent = `Apakah Anda yakin ingin menghapus ${label}? Tindakan ini tidak dapat dibatalkan.`;
+    }
+    dialog.showModal();
+}
+
+function updateLiveStatCounters(data) {
+    const deletedCount = Number(data.deleted_count || 0);
+    const deletedAmount = Number(data.deleted_amount || 0);
+    const deletedMonths = Number(data.deleted_months_count || 0);
+
+    if (deletedAmount > 0) {
+        document.querySelectorAll('[data-live-total-amount]').forEach((el) => {
+            const cur = Number(el.getAttribute('data-live-total-amount') || 0);
+            const next = Math.max(0, cur - deletedAmount);
+            el.setAttribute('data-live-total-amount', String(next));
+            el.textContent = formatRupiah(next);
+        });
+    }
+
+    if (deletedCount > 0) {
+        document.querySelectorAll('[data-live-transfer-count], [data-live-total-count]').forEach((el) => {
+            const attr = el.hasAttribute('data-live-transfer-count')
+                ? 'data-live-transfer-count'
+                : 'data-live-total-count';
+            const cur = Number(el.getAttribute(attr) || 0);
+            const next = Math.max(0, cur - deletedCount);
+            el.setAttribute(attr, String(next));
+            el.textContent = new Intl.NumberFormat('id-ID').format(next);
+        });
+
+        document.querySelectorAll('[data-live-range-shown]').forEach((el) => {
+            const curShown = Number(el.getAttribute('data-live-range-shown') || 0);
+            const curTotal = Number(el.getAttribute('data-live-range-total') || 0);
+            const nextShown = Math.max(0, curShown - deletedCount);
+            const nextTotal = Math.max(0, curTotal - deletedCount);
+            const label = el.getAttribute('data-live-range-label') || 'data';
+            el.setAttribute('data-live-range-shown', String(nextShown));
+            el.setAttribute('data-live-range-total', String(nextTotal));
+            el.textContent = `Menampilkan ${nextShown} dari ${nextTotal} ${label}`;
+        });
+    }
+
+    if (deletedMonths > 0) {
+        document.querySelectorAll('[data-live-months-count]').forEach((el) => {
+            const cur = Number(el.getAttribute('data-live-months-count') || 0);
+            const next = Math.max(0, cur - deletedMonths);
+            el.setAttribute('data-live-months-count', String(next));
+            el.textContent = new Intl.NumberFormat('id-ID').format(next);
+        });
+    }
+}
+
+function initAjaxConfirmDelete() {
+    const dialog = document.getElementById('modal-confirm-delete');
+    const form = document.getElementById('form-confirm-delete');
+    const submitBtn = document.getElementById('confirm-delete-submit');
+    const submitLabel = document.getElementById('confirm-delete-submit-label');
+    const errBox = document.getElementById('confirm-delete-error');
+    if (!dialog || !form) {
+        return;
+    }
+
+    let isDeleting = false;
+
+    form.addEventListener('submit', async (e) => {
+        if (activeDeleteContext.rows.length === 0) {
+            return;
+        }
+        e.preventDefault();
+        if (isDeleting) {
+            return;
+        }
+
+        isDeleting = true;
+        if (submitBtn) {
+            submitBtn.disabled = true;
+        }
+        if (submitLabel) {
+            submitLabel.textContent = 'Menghapus...';
+        }
+        if (errBox) {
+            errBox.hidden = true;
+            errBox.textContent = '';
+        }
+
+        try {
+            const response = await fetch(form.action, {
+                method: 'POST',
+                headers: {
+                    Accept: 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+                body: new FormData(form),
+            });
+
+            const contentType = response.headers.get('content-type') || '';
+            if (!contentType.includes('application/json')) {
+                // Server returned non-JSON redirect fallback — reload preserving scroll
+                saveScrollState();
+                window.location.reload();
+                return;
+            }
+
+            const data = await response.json();
+            if (!response.ok || data.ok === false) {
+                const msg = data.message || 'Gagal menghapus data. Silakan coba lagi.';
+                if (errBox) {
+                    errBox.textContent = msg;
+                    errBox.hidden = false;
+                }
+                return;
+            }
+
+            const rowsToRemove = activeDeleteContext.rows.filter((el) => el && el.isConnected);
+            const returnDialog = activeDeleteContext.returnToDialog;
+            const bulkContainer = activeDeleteContext.bulkContainer;
+            const firstRow = rowsToRemove[0] || null;
+            const tbody = firstRow && firstRow.tagName === 'TR' ? firstRow.closest('tbody') : null;
+
+            // Find smart next/previous focus target BEFORE removing rows so user stays right at row #49/#48!
+            let nextFocusTarget = null;
+            if (firstRow && !returnDialog) {
+                const rowSet = new Set(rowsToRemove);
+                let cursor = firstRow.nextElementSibling;
+                while (cursor && rowSet.has(cursor)) {
+                    cursor = cursor.nextElementSibling;
+                }
+                if (!cursor) {
+                    cursor = firstRow.previousElementSibling;
+                    while (cursor && rowSet.has(cursor)) {
+                        cursor = cursor.previousElementSibling;
+                    }
+                }
+                if (cursor) {
+                    nextFocusTarget = cursor.querySelector('button, a, input');
+                }
+            }
+
+            dialog.close();
+
+            rowsToRemove.forEach((row) => row.classList.add('is-removing'));
+            updateLiveStatCounters(data);
+
+            const finishRemoval = () => {
+                rowsToRemove.forEach((row) => row.remove());
+
+                if (bulkContainer) {
+                    bulkContainer.dispatchEvent(new CustomEvent('bulk:sync'));
+                } else {
+                    document.querySelectorAll('[data-bulk-container]').forEach((c) => c.dispatchEvent(new CustomEvent('bulk:sync')));
+                }
+
+                // If paginated table now has 0 rows on page > 1, step back cleanly to previous page keeping filters
+                if (tbody) {
+                    const remainingRows = tbody.querySelectorAll('tr[data-deletable-item]').length;
+                    if (remainingRows === 0) {
+                        const url = new URL(window.location.href);
+                        const page = Number(url.searchParams.get('page') || 1);
+                        if (page > 1) {
+                            url.searchParams.set('page', String(page - 1));
+                            window.location.href = url.toString();
+                            return;
+                        }
+                        const colCount = tbody.closest('table')?.querySelectorAll('thead th').length || 6;
+                        const emptyRow = document.createElement('tr');
+                        emptyRow.innerHTML = `<td colspan="${colCount}" class="py-12 text-center text-sm text-[#52606D]">Semua data pada tampilan ini telah dihapus.</td>`;
+                        tbody.appendChild(emptyRow);
+                    }
+                }
+
+                if (returnDialog && !returnDialog.open) {
+                    returnDialog.showModal();
+                } else if (nextFocusTarget && nextFocusTarget.isConnected) {
+                    nextFocusTarget.focus({ preventScroll: true });
+                }
+
+                showToast(data.message || 'Data berhasil dihapus.', 'success');
+            };
+
+            const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            window.setTimeout(finishRemoval, prefersReduced ? 0 : 170);
+        } catch {
+            if (errBox) {
+                errBox.textContent = 'Koneksi terputus saat menghapus data. Periksa jaringan lalu coba lagi.';
+                errBox.hidden = false;
+            }
+        } finally {
+            isDeleting = false;
+            if (submitBtn) {
+                submitBtn.disabled = false;
+            }
+            if (submitLabel) {
+                submitLabel.textContent = 'Ya, Hapus';
+            }
+        }
+    });
+}
+
+function initBulkSelection() {
+    document.querySelectorAll('[data-bulk-container]').forEach((container) => {
+        const selectAll = container.querySelector('[data-bulk-select-all]');
+        const bar = document.querySelector('[data-bulk-bar]');
+        const countEl = bar ? bar.querySelector('[data-bulk-count]') : null;
+        const clearBtn = bar ? bar.querySelector('[data-bulk-clear]') : null;
+        const deleteTrigger = bar ? bar.querySelector('[data-bulk-delete-trigger]') : null;
+        const action = container.getAttribute('data-bulk-delete-action') || '';
+        const entityLabel = container.getAttribute('data-bulk-entity-label') || 'data';
+
+        if (!bar || !action) {
+            return;
+        }
+
+        let lastCheckedIdx = null;
+        const getCheckboxes = () => Array.from(container.querySelectorAll('input[data-bulk-item]'));
+
+        const syncBar = () => {
+            const boxes = getCheckboxes();
+            const checked = boxes.filter((b) => b.checked);
+            if (countEl) {
+                countEl.textContent = String(checked.length);
+            }
+            bar.hidden = checked.length === 0;
+            if (selectAll) {
+                selectAll.checked = boxes.length > 0 && checked.length === boxes.length;
+                selectAll.indeterminate = checked.length > 0 && checked.length < boxes.length;
+            }
+        };
+
+        container.addEventListener('change', (e) => {
+            const target = e.target;
+            if (!(target instanceof HTMLInputElement)) {
+                return;
+            }
+            if (target === selectAll) {
+                getCheckboxes().forEach((b) => {
+                    b.checked = selectAll.checked;
+                });
+                syncBar();
+            } else if (target.hasAttribute('data-bulk-item')) {
+                syncBar();
+            }
+        });
+
+        // Support Shift+Click range selection for power-user bulk cleanup!
+        container.addEventListener('click', (e) => {
+            const target = e.target;
+            if (!(target instanceof HTMLInputElement) || !target.hasAttribute('data-bulk-item')) {
+                return;
+            }
+            const boxes = getCheckboxes();
+            const idx = boxes.indexOf(target);
+            if (e.shiftKey && lastCheckedIdx !== null && lastCheckedIdx !== idx && idx !== -1) {
+                const [start, end] = idx > lastCheckedIdx ? [lastCheckedIdx, idx] : [idx, lastCheckedIdx];
+                for (let i = start; i <= end; i++) {
+                    boxes[i].checked = target.checked;
+                }
+                syncBar();
+            }
+            lastCheckedIdx = idx;
+        });
+
+        if (clearBtn) {
+            clearBtn.addEventListener('click', () => {
+                getCheckboxes().forEach((b) => {
+                    b.checked = false;
+                });
+                lastCheckedIdx = null;
+                syncBar();
+            });
+        }
+
+        if (deleteTrigger) {
+            deleteTrigger.addEventListener('click', () => {
+                const checked = getCheckboxes().filter((b) => b.checked);
+                if (checked.length === 0) {
+                    return;
+                }
+                const ids = checked.map((b) => b.value);
+                const rows = checked.map((b) => b.closest('tr[data-deletable-item]')).filter(Boolean);
+                openBulkConfirmDelete({
+                    action,
+                    label: `${ids.length} ${entityLabel} terpilih`,
+                    rows,
+                    ids,
+                    container,
+                });
+            });
+        }
+
+        container.addEventListener('bulk:sync', syncBar);
+        syncBar();
+    });
+}
+
+function initQuickBatchForms() {
+    const configs = [
+        {
+            dialogId: 'modal-expense',
+            formId: 'form-expense-create',
+            saveBtnId: 'exp-save-continue-btn',
+            saveLabelId: 'exp-save-continue-label',
+            submitBtnId: 'exp-submit-btn',
+            closeBtnId: 'exp-close-btn',
+            feedbackId: 'exp-batch-feedback',
+            clearFields: ['exp-title', 'exp-amount', 'exp-vendor', 'exp-notes'],
+            focusField: 'exp-title',
+            itemUnitLabel: 'pengeluaran',
+            getAmount: (data) => Number(data?.expense?.amount || 0),
+        },
+        {
+            dialogId: 'modal-create-resident',
+            formId: 'form-resident-create',
+            saveBtnId: 'res-save-continue-btn',
+            saveLabelId: 'res-save-continue-label',
+            submitBtnId: 'res-submit-btn',
+            closeBtnId: 'res-close-btn',
+            feedbackId: 'res-batch-feedback',
+            clearFields: ['new-res-unit', 'new-res-payment-code', 'new-res-name', 'new-res-phone', 'new-res-notes'],
+            focusField: 'new-res-unit',
+            itemUnitLabel: 'unit warga',
+            getAmount: () => 0,
+        },
+        {
+            dialogId: 'modal-internal-transfer',
+            formId: 'form-internal-transfer-create',
+            saveBtnId: 'trf-save-continue-btn',
+            saveLabelId: 'trf-save-continue-label',
+            submitBtnId: 'trf-submit-btn',
+            closeBtnId: 'trf-close-btn',
+            feedbackId: 'trf-batch-feedback',
+            clearFields: ['trf-amount', 'trf-notes'],
+            focusField: 'trf-amount',
+            itemUnitLabel: 'mutasi internal',
+            getAmount: (data) => Number(data?.transfer?.amount || 0),
+        },
+    ];
+
+    configs.forEach((cfg) => {
+        const dialog = document.getElementById(cfg.dialogId);
+        const form = document.getElementById(cfg.formId);
+        const saveBtn = document.getElementById(cfg.saveBtnId);
+        const saveLabel = document.getElementById(cfg.saveLabelId);
+        const submitBtn = document.getElementById(cfg.submitBtnId);
+        const closeBtn = document.getElementById(cfg.closeBtnId);
+        const feedbackBox = document.getElementById(cfg.feedbackId);
+
+        if (!dialog || !form || !saveBtn) {
+            return;
+        }
+
+        let sessionCount = 0;
+        let sessionTotal = 0;
+        let isSubmitting = false;
+
+        const showFeedback = (type, title, detail = '') => {
+            if (!feedbackBox) {
+                return;
+            }
+            feedbackBox.hidden = false;
+            feedbackBox.className =
+                type === 'error'
+                    ? 'rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2.5 text-xs text-[#B91C1C]'
+                    : 'rounded-xl border border-[#A7F3D0] bg-[#ECFDF5] px-3.5 py-2.5 text-xs text-[#047857]';
+            feedbackBox.textContent = '';
+            const titleP = document.createElement('p');
+            titleP.className = 'font-bold';
+            titleP.textContent = title;
+            feedbackBox.appendChild(titleP);
+            if (detail) {
+                const detailP = document.createElement('p');
+                detailP.className = 'mt-0.5 opacity-90';
+                detailP.textContent = detail;
+                feedbackBox.appendChild(detailP);
+            }
+        };
+
+        const handleBatchSave = async () => {
+            if (isSubmitting) {
+                return;
+            }
+            if (!form.reportValidity()) {
+                return;
+            }
+
+            isSubmitting = true;
+            saveBtn.disabled = true;
+            if (submitBtn) {
+                submitBtn.disabled = true;
+            }
+            if (saveLabel) {
+                saveLabel.textContent = 'Menyimpan...';
+            }
+
+            try {
+                const response = await fetch(form.action, {
+                    method: 'POST',
+                    headers: {
+                        Accept: 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+                    body: new FormData(form),
+                });
+
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok) {
+                    const firstErr = data?.errors ? Object.values(data.errors).flat()[0] : data?.message;
+                    showFeedback('error', 'Gagal menyimpan data.', firstErr || 'Periksa kembali isian formulir.');
+                    return;
+                }
+
+                sessionCount += 1;
+                sessionTotal += cfg.getAmount(data);
+
+                const summaryDetail =
+                    sessionTotal > 0
+                        ? `Total sesi ini: ${sessionCount} ${cfg.itemUnitLabel} (${formatRupiah(sessionTotal)}). Lanjut input data berikutnya atau klik "Selesai (${sessionCount})".`
+                        : `Total sesi ini: ${sessionCount} ${cfg.itemUnitLabel} tersimpan. Lanjut input data berikutnya atau klik "Selesai (${sessionCount})".`;
+
+                showFeedback('success', data.message || 'Data berhasil disimpan.', summaryDetail);
+
+                if (closeBtn) {
+                    closeBtn.textContent = `Selesai (${sessionCount})`;
+                }
+
+                // Clear only per-item fields; keep date/category/block/fee sticky for fast bulk entry!
+                cfg.clearFields.forEach((fieldId) => {
+                    const input = document.getElementById(fieldId);
+                    if (input) {
+                        input.value = '';
+                    }
+                });
+
+                const nextFocus = document.getElementById(cfg.focusField);
+                if (nextFocus) {
+                    nextFocus.focus();
+                }
+            } catch {
+                showFeedback('error', 'Koneksi terputus saat menyimpan.', 'Pastikan koneksi internet aktif lalu coba lagi.');
+            } finally {
+                isSubmitting = false;
+                saveBtn.disabled = false;
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                }
+                if (saveLabel) {
+                    saveLabel.textContent = 'Simpan & Lanjut';
+                }
+            }
+        };
+
+        saveBtn.addEventListener('click', handleBatchSave);
+        form.addEventListener('keydown', (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                e.preventDefault();
+                handleBatchSave();
+            }
+        });
+
+        dialog.addEventListener('close', () => {
+            if (sessionCount > 0) {
+                saveScrollState();
+                window.location.reload();
+            }
+        });
+    });
 }
 
 function computeSuggestedPromoDiscount(monthsCount, amountPerMonth) {
@@ -716,6 +1409,7 @@ function initPaymentFormReactivity() {
     if (dialog) {
         dialog.addEventListener('close', () => {
             if (sessionSavedCount > 0) {
+                saveScrollState();
                 window.location.reload();
             }
         });
@@ -1911,9 +2605,13 @@ initTabViewTransitions();
 
 document.addEventListener('DOMContentLoaded', () => {
     createIcons({ icons: appIcons });
+    initScrollAndRowMemory();
     initThemeToggle();
     initRupiahInputs();
     initDialogs();
+    initAjaxConfirmDelete();
+    initBulkSelection();
+    initQuickBatchForms();
     initPaymentFormReactivity();
     initEditPaymentFormReactivity();
     initSearchableSelects();

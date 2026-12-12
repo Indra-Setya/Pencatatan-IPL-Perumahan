@@ -550,8 +550,10 @@
             </button>
         </div>
 
-        <form action="{{ route('expenses.store') }}" method="POST" class="overflow-y-auto px-5 sm:px-6 py-5 space-y-4">
+        <form id="form-expense-create" action="{{ route('expenses.store') }}" method="POST" class="overflow-y-auto px-5 sm:px-6 py-5 space-y-4">
             @csrf
+
+            <div id="exp-batch-feedback" hidden role="status" aria-live="polite" class="rounded-xl border px-3.5 py-2.5 text-xs"></div>
 
             <div>
                 <label for="exp-category" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#475569]">
@@ -613,13 +615,28 @@
                 </div>
             </div>
 
-            <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 border-t border-[#E2ECE7] pt-4">
-                <button type="button" data-close-dialog class="w-full sm:w-auto rounded-xl border border-[#CBD8D2] bg-white px-4 py-2.5 min-h-[44px] text-sm font-semibold text-[#475569] hover:bg-[#F1F5F9] cursor-pointer">
+            <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2.5 border-t border-[#E2ECE7] pt-4">
+                <button type="button" id="exp-close-btn" data-close-dialog class="w-full sm:w-auto rounded-xl border border-[#CBD8D2] bg-white px-4 py-2.5 min-h-[44px] text-sm font-semibold text-[#475569] hover:bg-[#F1F5F9] cursor-pointer">
                     Batal
                 </button>
-                <button type="submit" class="w-full sm:w-auto rounded-xl bg-[#EA580C] px-5 py-2.5 min-h-[44px] text-sm font-semibold text-white shadow-sm hover:bg-[#C2410C] cursor-pointer">
-                    Simpan Pengeluaran
-                </button>
+                <div class="flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-2">
+                    <button
+                        type="submit"
+                        id="exp-submit-btn"
+                        class="w-full sm:w-auto rounded-xl border border-[#FED7AA] bg-[#FFF7ED] px-4 py-2.5 min-h-[44px] text-sm font-semibold text-[#C2410C] hover:bg-[#FFEDD5] cursor-pointer"
+                    >
+                        Simpan &amp; Tutup
+                    </button>
+                    <button
+                        type="button"
+                        id="exp-save-continue-btn"
+                        title="Simpan pengeluaran ini tanpa menutup menu agar cepat input nota berikutnya (Ctrl+Enter)"
+                        class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#EA580C] px-5 py-2.5 min-h-[44px] text-sm font-semibold text-white shadow-sm hover:bg-[#C2410C] cursor-pointer"
+                    >
+                        <i data-lucide="zap" class="h-4 w-4 text-[#FFEDD5]" aria-hidden="true"></i>
+                        <span id="exp-save-continue-label">Simpan &amp; Lanjut</span>
+                    </button>
+                </div>
             </div>
         </form>
     </dialog>
@@ -640,9 +657,12 @@
                 </div>
             </div>
 
+            <div id="confirm-delete-error" hidden role="alert" class="mt-4 rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2.5 text-xs font-medium text-[#B91C1C]"></div>
+
             <form id="form-confirm-delete" action="" method="POST" class="mt-6 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5">
                 @csrf
                 @method('DELETE')
+                <div id="confirm-delete-extra-inputs" class="hidden" aria-hidden="true"></div>
                 <button
                     type="button"
                     data-close-dialog
@@ -653,10 +673,11 @@
                 </button>
                 <button
                     type="submit"
+                    id="confirm-delete-submit"
                     class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#DC2626] px-4 py-2.5 min-h-[44px] text-sm font-semibold text-white shadow-sm hover:bg-[#B91C1C] cursor-pointer"
                 >
                     <i data-lucide="trash-2" class="h-4 w-4" aria-hidden="true"></i>
-                    <span>Ya, Hapus</span>
+                    <span id="confirm-delete-submit-label">Ya, Hapus</span>
                 </button>
             </form>
         </div>
@@ -957,8 +978,10 @@
             </button>
         </div>
 
-        <form action="{{ route('internal-transfers.store') }}" method="POST" class="overflow-y-auto px-5 sm:px-6 py-5 space-y-4">
+        <form id="form-internal-transfer-create" action="{{ route('internal-transfers.store') }}" method="POST" class="overflow-y-auto px-5 sm:px-6 py-5 space-y-4">
             @csrf
+
+            <div id="trf-batch-feedback" hidden role="status" aria-live="polite" class="rounded-xl border px-3.5 py-2.5 text-xs"></div>
 
             <fieldset>
                 <legend class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#475569]">Arah Pemindahan Saldo <span class="text-[#DC2626]" aria-hidden="true">*</span></legend>
@@ -1010,13 +1033,24 @@
                 <strong>Info Akuntansi:</strong> Mutasi internal tidak dihitung sebagai pemasukan atau pengeluaran baru—hanya memindahkan posisi saldo antara <strong>Saldo Bank</strong> dan <strong>Saldo Kas (Tunai)</strong>.
             </div>
 
-            <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 border-t border-[#E2ECE7] pt-4">
-                <button type="button" data-close-dialog class="w-full sm:w-auto rounded-xl border border-[#CBD8D2] bg-white px-4 py-2.5 min-h-[44px] text-sm font-semibold text-[#475569] hover:bg-[#F1F5F9] cursor-pointer">
+            <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2.5 border-t border-[#E2ECE7] pt-4">
+                <button type="button" id="trf-close-btn" data-close-dialog class="w-full sm:w-auto rounded-xl border border-[#CBD8D2] bg-white px-4 py-2.5 min-h-[44px] text-sm font-semibold text-[#475569] hover:bg-[#F1F5F9] cursor-pointer">
                     Batal
                 </button>
-                <button type="submit" class="w-full sm:w-auto rounded-xl bg-[#0284C7] px-5 py-2.5 min-h-[44px] text-sm font-semibold text-white shadow-sm hover:bg-[#0369A1] cursor-pointer">
-                    Simpan Mutasi Internal
-                </button>
+                <div class="flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-2">
+                    <button type="submit" id="trf-submit-btn" class="w-full sm:w-auto rounded-xl border border-[#BAE6FD] bg-[#F0F9FF] px-4 py-2.5 min-h-[44px] text-sm font-semibold text-[#0369A1] hover:bg-[#E0F2FE] cursor-pointer">
+                        Simpan &amp; Tutup
+                    </button>
+                    <button
+                        type="button"
+                        id="trf-save-continue-btn"
+                        title="Simpan mutasi ini tanpa menutup menu (Ctrl+Enter)"
+                        class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#0284C7] px-5 py-2.5 min-h-[44px] text-sm font-semibold text-white shadow-sm hover:bg-[#0369A1] cursor-pointer"
+                    >
+                        <i data-lucide="zap" class="h-4 w-4 text-[#E0F2FE]" aria-hidden="true"></i>
+                        <span id="trf-save-continue-label">Simpan &amp; Lanjut</span>
+                    </button>
+                </div>
             </div>
         </form>
     </dialog>
@@ -1096,5 +1130,8 @@
             </div>
         </div>
     </dialog>
+    {{-- Accessible Top-Layer Toast Container & Screen-Reader Live Region --}}
+    <div id="toast-region" role="region" aria-label="Notifikasi" class="toast-region no-print"></div>
+    <div id="sr-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 </body>
 </html>

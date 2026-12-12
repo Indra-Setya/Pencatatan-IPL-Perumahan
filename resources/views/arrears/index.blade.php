@@ -55,7 +55,7 @@
     </div>
 
     {{-- Filter Bar (Auto-Filter) --}}
-    <div class="ledger-card p-4 mb-5">
+    <div data-tour="arrears-filter" class="ledger-card p-4 mb-5">
         <search>
             <form action="{{ route('arrears.index') }}" method="GET" data-auto-filter class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12 items-end">
                 <div class="{{ ($filters['q'] || $filters['block'] || $filters['severity'] !== 'all') ? 'lg:col-span-5' : 'lg:col-span-6' }}">
@@ -95,7 +95,7 @@
     </div>
 
     {{-- Arrears Table --}}
-    <section data-reveal class="ledger-card overflow-hidden">
+    <section data-reveal data-tour="arrears-table" class="ledger-card overflow-hidden">
         <div class="border-b border-[#E2ECE7] px-4 sm:px-5 py-3.5 sm:py-4 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
             <h2 id="arrears-table-title" class="text-sm font-bold text-[#0F172A]">Daftar Status Tagihan &amp; Tunggakan Unit</h2>
             <span class="text-xs font-semibold text-[#52606D]">Menampilkan {{ $items->count() }} dari {{ $items->total() }} unit</span>

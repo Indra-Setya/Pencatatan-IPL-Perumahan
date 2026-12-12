@@ -14,7 +14,7 @@
             </p>
         </div>
 
-        <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
+        <div data-tour="residents-actions" class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
             <button
                 type="button"
                 data-open-dialog="modal-bulk-fee"
@@ -50,7 +50,7 @@
     </div>
 
     {{-- Migration / Baseline Setup Card --}}
-    <section data-reveal aria-labelledby="setup-baseline-title" class="mb-6 rounded-2xl border border-[#A7F3D0] bg-gradient-to-r from-[#ECFDF5] via-[#F4FDF9] to-white p-5 sm:p-6 shadow-2xs">
+    <section data-reveal data-tour="residents-baseline" aria-labelledby="setup-baseline-title" class="mb-6 rounded-2xl border border-[#A7F3D0] bg-gradient-to-r from-[#ECFDF5] via-[#F4FDF9] to-white p-5 sm:p-6 shadow-2xs">
         <div class="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
             <div class="max-w-2xl">
                 <div class="inline-flex items-center gap-1.5 rounded-full bg-[#059669] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-white">
@@ -112,7 +112,7 @@
     </div>
 
     {{-- Residents Roster Table --}}
-    <section data-reveal class="ledger-card overflow-hidden">
+    <section data-reveal data-tour="residents-table" class="ledger-card overflow-hidden">
         <div class="border-b border-[#E2ECE7] px-4 sm:px-5 py-3.5 sm:py-4 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
             <h2 id="residents-table-title" class="text-sm font-bold text-[#0F172A]">Daftar Unit &amp; Kontrol Pembayaran Terakhir</h2>
             <span class="text-xs text-[#52606D]">Menampilkan {{ $summaries->count() }} dari {{ $summaries->total() }} unit terdaftar</span>
@@ -241,12 +241,12 @@
     {{-- Modal: Ubah Tarif Massal (Seluruh Warga Aktif atau Per Blok) --}}
     <dialog id="modal-bulk-fee" closedby="any" aria-labelledby="modal-bulk-fee-title">
         <div class="sm:hidden mx-auto mt-2.5 h-1.5 w-11 rounded-full bg-[#CBD8D2]" aria-hidden="true"></div>
-        <div class="flex items-center justify-between border-b border-[#E2ECE7] px-5 sm:px-6 py-4">
-            <div>
+        <div class="flex items-center justify-between gap-3 border-b border-[#E2ECE7] px-5 sm:px-6 py-4">
+            <div class="min-w-0">
                 <h1 id="modal-bulk-fee-title" class="text-lg font-bold text-[#0369A1]">Ubah Tarif IPL Massal</h1>
                 <p class="text-xs text-[#52606D]">Perbarui tarif bulanan untuk seluruh unit aktif atau blok tertentu dalam 1 klik.</p>
             </div>
-            <button type="button" data-close-dialog aria-label="Tutup dialog" class="flex h-9 w-9 items-center justify-center rounded-xl text-[#52606D] hover:bg-[#F1F5F9] cursor-pointer">
+            <button type="button" data-close-dialog aria-label="Tutup dialog" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[#52606D] hover:bg-[#F1F5F9] cursor-pointer">
                 <i data-lucide="x" class="h-5 w-5" aria-hidden="true"></i>
             </button>
         </div>
@@ -296,14 +296,14 @@
     </dialog>
 
     {{-- Modal: Impor Daftar Warga dari CSV / Excel --}}
-    <dialog id="modal-import-residents" closedby="any" aria-labelledby="modal-import-residents-title">
+    <dialog id="modal-import-residents" class="modal-lg" closedby="any" aria-labelledby="modal-import-residents-title">
         <div class="sm:hidden mx-auto mt-2.5 h-1.5 w-11 rounded-full bg-[#CBD8D2]" aria-hidden="true"></div>
-        <div class="flex items-center justify-between border-b border-[#E2ECE7] px-5 sm:px-6 py-4">
-            <div>
+        <div class="flex items-center justify-between gap-3 border-b border-[#E2ECE7] px-5 sm:px-6 py-4">
+            <div class="min-w-0">
                 <h1 id="modal-import-residents-title" class="text-lg font-bold text-[#047857]">Impor Daftar Warga (CSV / Excel)</h1>
                 <p class="text-xs text-[#52606D]">Tambahkan puluhan unit warga sekaligus tanpa mengetik satu per satu.</p>
             </div>
-            <button type="button" data-close-dialog aria-label="Tutup dialog" class="flex h-9 w-9 items-center justify-center rounded-xl text-[#52606D] hover:bg-[#F1F5F9] cursor-pointer">
+            <button type="button" data-close-dialog aria-label="Tutup dialog" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[#52606D] hover:bg-[#F1F5F9] cursor-pointer">
                 <i data-lucide="x" class="h-5 w-5" aria-hidden="true"></i>
             </button>
         </div>
@@ -359,14 +359,14 @@
     </dialog>
 
     {{-- Modal: Tambah Warga Baru --}}
-    <dialog id="modal-create-resident" closedby="any" aria-labelledby="modal-create-resident-title">
+    <dialog id="modal-create-resident" class="modal-lg" closedby="any" aria-labelledby="modal-create-resident-title">
         <div class="sm:hidden mx-auto mt-2.5 h-1.5 w-11 rounded-full bg-[#CBD8D2]" aria-hidden="true"></div>
-        <div class="flex items-center justify-between border-b border-[#E2ECE7] px-5 sm:px-6 py-4">
-            <div>
+        <div class="flex items-center justify-between gap-3 border-b border-[#E2ECE7] px-5 sm:px-6 py-4">
+            <div class="min-w-0">
                 <h1 id="modal-create-resident-title" class="text-lg font-bold text-[#047857]">Tambah Unit Warga</h1>
                 <p class="text-xs text-[#52606D]">Default pembayaran terakhir disiapkan s/d bulan lalu ({{ $previousMonthLabel }}).</p>
             </div>
-            <button type="button" data-close-dialog aria-label="Tutup dialog" class="flex h-9 w-9 items-center justify-center rounded-xl text-[#52606D] hover:bg-[#F1F5F9] cursor-pointer">
+            <button type="button" data-close-dialog aria-label="Tutup dialog" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[#52606D] hover:bg-[#F1F5F9] cursor-pointer">
                 <i data-lucide="x" class="h-5 w-5" aria-hidden="true"></i>
             </button>
         </div>
@@ -437,11 +437,11 @@
     </dialog>
 
     {{-- Modal: Edit Warga --}}
-    <dialog id="modal-edit-resident" closedby="any" aria-labelledby="modal-edit-resident-title">
+    <dialog id="modal-edit-resident" class="modal-lg" closedby="any" aria-labelledby="modal-edit-resident-title">
         <div class="sm:hidden mx-auto mt-2.5 h-1.5 w-11 rounded-full bg-[#CBD8D2]" aria-hidden="true"></div>
-        <div class="flex items-center justify-between border-b border-[#E2ECE7] px-5 sm:px-6 py-4">
+        <div class="flex items-center justify-between gap-3 border-b border-[#E2ECE7] px-5 sm:px-6 py-4">
             <h1 id="modal-edit-resident-title" class="text-lg font-bold text-[#047857]">Edit Data Warga</h1>
-            <button type="button" data-close-dialog aria-label="Tutup dialog" class="flex h-9 w-9 items-center justify-center rounded-xl text-[#52606D] hover:bg-[#F1F5F9] cursor-pointer">
+            <button type="button" data-close-dialog aria-label="Tutup dialog" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[#52606D] hover:bg-[#F1F5F9] cursor-pointer">
                 <i data-lucide="x" class="h-5 w-5" aria-hidden="true"></i>
             </button>
         </div>
@@ -500,10 +500,10 @@
                 <input type="text" id="edit-res-notes" name="notes" class="field-input">
             </div>
 
-            <div class="flex items-center gap-2.5 pt-1">
+            <label for="edit-res-active" class="inline-flex min-h-[44px] items-center gap-2.5 cursor-pointer select-none">
                 <input type="checkbox" id="edit-res-active" name="is_active" value="1" class="h-4 w-4 rounded accent-[#059669]">
-                <label for="edit-res-active" class="text-sm font-medium text-[#0F172A]">Unit aktif (wajib iuran bulanan)</label>
-            </div>
+                <span class="text-sm font-medium text-[#0F172A]">Unit aktif (wajib iuran bulanan)</span>
+            </label>
 
             <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 border-t border-[#E2ECE7] pt-4">
                 <button type="button" data-close-dialog class="w-full sm:w-auto rounded-xl border border-[#CBD8D2] bg-white px-4 py-2.5 min-h-[44px] text-sm font-semibold text-[#475569] hover:bg-[#F1F5F9] cursor-pointer">

@@ -14,7 +14,7 @@
             </p>
         </div>
 
-        <div class="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
+        <div data-tour="payments-actions" class="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
             <button
                 type="button"
                 data-open-dialog="modal-import-pdf"
@@ -59,7 +59,7 @@
     </div>
 
     {{-- Filter Bar (Auto-Filter) --}}
-    <div class="ledger-card p-4 mb-5">
+    <div data-tour="payments-filter" class="ledger-card p-4 mb-5">
         <search>
             <form action="{{ route('payments.index') }}" method="GET" data-auto-filter class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12 items-end">
                 <div class="{{ ($filters['q'] || $filters['month'] || $filters['block'] || $filters['method']) ? 'lg:col-span-5' : 'lg:col-span-6' }}">
@@ -108,7 +108,7 @@
     </div>
 
     {{-- Payments Table --}}
-    <section data-reveal class="ledger-card overflow-hidden">
+    <section data-reveal data-tour="payments-table" class="ledger-card overflow-hidden">
         <div class="border-b border-[#E2ECE7] px-4 sm:px-5 py-3.5 sm:py-4 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
             <h2 id="payments-table-title" class="text-sm font-bold text-[#0F172A]">Daftar Transaksi Pembayaran</h2>
             <span class="text-xs text-[#52606D]">Menampilkan {{ $payments->count() }} dari {{ $payments->total() }} transaksi</span>
@@ -266,14 +266,14 @@
     </section>
 
     {{-- Import PDF Native Dialog --}}
-    <dialog id="modal-import-pdf" closedby="any" aria-labelledby="modal-import-pdf-title">
+    <dialog id="modal-import-pdf" class="modal-lg" closedby="any" aria-labelledby="modal-import-pdf-title">
         <div class="sm:hidden mx-auto mt-2.5 h-1.5 w-11 rounded-full bg-[#CBD8D2]" aria-hidden="true"></div>
-        <div class="flex items-center justify-between border-b border-[#E2ECE7] px-5 sm:px-6 py-4">
-            <div>
+        <div class="flex items-center justify-between gap-3 border-b border-[#E2ECE7] px-5 sm:px-6 py-4">
+            <div class="min-w-0">
                 <h1 id="modal-import-pdf-title" class="text-lg font-bold text-[#047857]">Impor Pembayaran IPL dari PDF</h1>
                 <p class="text-xs text-[#52606D]">Unggah PDF laporan pemasukan bulanan (format Excel-to-PDF Cluster) lalu pratinjau sebelum disimpan.</p>
             </div>
-            <button type="button" data-close-dialog aria-label="Tutup dialog" class="flex h-9 w-9 items-center justify-center rounded-xl text-[#52606D] hover:bg-[#F1F5F9] cursor-pointer">
+            <button type="button" data-close-dialog aria-label="Tutup dialog" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[#52606D] hover:bg-[#F1F5F9] cursor-pointer">
                 <i data-lucide="x" class="h-5 w-5" aria-hidden="true"></i>
             </button>
         </div>
@@ -321,12 +321,12 @@
     {{-- Edit Payment Native Dialog --}}
     <dialog id="modal-edit-payment" closedby="any" aria-labelledby="modal-edit-payment-title">
         <div class="sm:hidden mx-auto mt-2.5 h-1.5 w-11 rounded-full bg-[#CBD8D2]" aria-hidden="true"></div>
-        <div class="flex items-center justify-between border-b border-[#E2ECE7] px-5 sm:px-6 py-4">
-            <div>
+        <div class="flex items-center justify-between gap-3 border-b border-[#E2ECE7] px-5 sm:px-6 py-4">
+            <div class="min-w-0">
                 <h1 id="modal-edit-payment-title" class="text-lg font-bold text-[#047857]">Ubah Catatan Pembayaran IPL</h1>
                 <p class="text-xs text-[#52606D]" id="edit-pay-period-label"></p>
             </div>
-            <button type="button" data-close-dialog aria-label="Tutup dialog" class="flex h-9 w-9 items-center justify-center rounded-xl text-[#52606D] hover:bg-[#F1F5F9] cursor-pointer">
+            <button type="button" data-close-dialog aria-label="Tutup dialog" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[#52606D] hover:bg-[#F1F5F9] cursor-pointer">
                 <i data-lucide="x" class="h-5 w-5" aria-hidden="true"></i>
             </button>
         </div>

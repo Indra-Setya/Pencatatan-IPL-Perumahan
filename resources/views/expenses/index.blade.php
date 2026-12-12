@@ -18,6 +18,7 @@
             <button
                 type="button"
                 data-open-dialog="modal-categories"
+                data-tour="expenses-categories"
                 class="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#CBD8D2] bg-white px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-[#334155] shadow-2xs hover:bg-[#F1F5F9] cursor-pointer"
             >
                 <i data-lucide="tag" class="h-4 w-4 shrink-0 text-[#059669]" aria-hidden="true"></i>
@@ -33,6 +34,7 @@
             <button
                 type="button"
                 data-open-dialog="modal-expense"
+                data-tour="expenses-add-mobile"
                 class="col-span-2 sm:hidden inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#EA580C] px-4 py-2.5 text-xs font-semibold text-white shadow-sm shadow-[#EA580C]/25 hover:bg-[#C2410C] cursor-pointer"
             >
                 <i data-lucide="plus-circle" class="h-4 w-4 shrink-0 text-[#FFEDD5]" aria-hidden="true"></i>
@@ -65,7 +67,7 @@
     </div>
 
     {{-- Filter Bar (Auto-Filter) --}}
-    <div class="ledger-card p-4 mb-5">
+    <div data-tour="expenses-filter" class="ledger-card p-4 mb-5">
         <search>
             <form action="{{ route('expenses.index') }}" method="GET" data-auto-filter class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12 items-end">
                 <div class="{{ ($filters['q'] || $filters['month'] || $filters['category']) ? 'lg:col-span-5' : 'lg:col-span-6' }}">
@@ -207,19 +209,19 @@
     {{-- Edit Expense Native Dialog (Bottom-sheet on mobile) --}}
     <dialog id="modal-edit-expense" closedby="any" aria-labelledby="modal-edit-expense-title">
         <div class="sm:hidden mx-auto mt-2.5 h-1.5 w-11 rounded-full bg-[#CBD8D2]" aria-hidden="true"></div>
-        <div class="flex items-center justify-between border-b border-[#E2ECE7] px-5 sm:px-6 py-4">
-            <h1 id="modal-edit-expense-title" class="text-lg font-bold text-[#171B17]">Ubah Data Pengeluaran</h1>
-            <button type="button" data-close-dialog aria-label="Tutup dialog" class="flex h-9 w-9 items-center justify-center rounded-xl text-[#5D655E] hover:bg-[#F2EFE8] cursor-pointer">
+        <div class="flex items-center justify-between gap-3 border-b border-[#E2ECE7] px-5 sm:px-6 py-4">
+            <h1 id="modal-edit-expense-title" class="text-lg font-bold text-[#C2410C]">Ubah Data Pengeluaran</h1>
+            <button type="button" data-close-dialog aria-label="Tutup dialog" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[#52606D] hover:bg-[#F1F5F9] cursor-pointer">
                 <i data-lucide="x" class="h-5 w-5" aria-hidden="true"></i>
             </button>
         </div>
 
-        <form id="form-edit-expense" action="" method="POST" class="overflow-y-auto px-6 py-5 space-y-4">
+        <form id="form-edit-expense" action="" method="POST" class="overflow-y-auto px-5 sm:px-6 py-5 space-y-4">
             @csrf
             @method('PUT')
 
             <div>
-                <label for="edit-exp-category" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#4B544C]">Kategori</label>
+                <label for="edit-exp-category" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#475569]">Kategori</label>
                 <select id="edit-exp-category" name="expense_category_id" required class="field-select">
                     @foreach ($categories as $cat)
                         <option value="{{ $cat->id }}">{{ $cat->name }}</option>
@@ -228,7 +230,7 @@
             </div>
 
             <div>
-                <label for="edit-exp-title" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#4B544C]">Uraian</label>
+                <label for="edit-exp-title" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#475569]">Uraian</label>
                 <input type="text" id="edit-exp-title" name="title" required class="field-input">
             </div>
 
@@ -241,15 +243,15 @@
                     </div>
                 </div>
                 <div>
-                    <label for="edit-exp-date" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#4B544C]">Tanggal</label>
+                    <label for="edit-exp-date" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#475569]">Tanggal</label>
                     <input type="date" id="edit-exp-date" name="spent_at" required class="field-input font-numeric">
                 </div>
             </div>
 
             <fieldset>
-                <legend class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#4B544C]">Metode</legend>
-                <div class="grid grid-cols-3 gap-2">
-                    @foreach (['Transfer Bank', 'QRIS', 'Kas Tunai'] as $idx => $method)
+                <legend class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#475569]">Metode</legend>
+                <div class="grid grid-cols-1 min-[380px]:grid-cols-3 gap-2">
+                    @foreach (['Kas Tunai', 'Transfer Bank', 'QRIS'] as $idx => $method)
                         <div class="radio-pill">
                             <input type="radio" id="edit-exp-method-{{ $idx }}" name="payment_method" value="{{ $method }}">
                             <label for="edit-exp-method-{{ $idx }}">{{ $method }}</label>
@@ -260,17 +262,17 @@
 
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                    <label for="edit-exp-vendor" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#4B544C]">Toko / Penyedia</label>
+                    <label for="edit-exp-vendor" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#475569]">Toko / Penyedia</label>
                     <input type="text" id="edit-exp-vendor" name="vendor" class="field-input">
                 </div>
                 <div>
-                    <label for="edit-exp-notes" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#4B544C]">Catatan</label>
+                    <label for="edit-exp-notes" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#475569]">Catatan</label>
                     <input type="text" id="edit-exp-notes" name="notes" class="field-input">
                 </div>
             </div>
 
-            <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 border-t border-[#EAE5DA] pt-4">
-                <button type="button" data-close-dialog class="w-full sm:w-auto rounded-xl border border-[#DCD6C8] bg-white px-4 py-2.5 min-h-[44px] text-sm font-semibold text-[#4B544C] hover:bg-[#F5F2EB] cursor-pointer">
+            <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 border-t border-[#E2ECE7] pt-4">
+                <button type="button" data-close-dialog class="w-full sm:w-auto rounded-xl border border-[#CBD8D2] bg-white px-4 py-2.5 min-h-[44px] text-sm font-semibold text-[#475569] hover:bg-[#F1F5F9] cursor-pointer">
                     Batal
                 </button>
                 <button type="submit" class="w-full sm:w-auto rounded-xl bg-[#059669] px-5 py-2.5 min-h-[44px] text-sm font-semibold text-white hover:bg-[#047857] cursor-pointer">
@@ -281,19 +283,19 @@
     </dialog>
 
     {{-- Manage Expense Categories Native Dialog (Bottom-sheet on mobile) --}}
-    <dialog id="modal-categories" closedby="any" aria-labelledby="modal-categories-title">
+    <dialog id="modal-categories" class="modal-lg" closedby="any" aria-labelledby="modal-categories-title">
         <div class="sm:hidden mx-auto mt-2.5 h-1.5 w-11 rounded-full bg-[#CBD8D2]" aria-hidden="true"></div>
-        <div class="flex items-center justify-between border-b border-[#E2ECE7] px-5 sm:px-6 py-4">
-            <div>
+        <div class="flex items-center justify-between gap-3 border-b border-[#E2ECE7] px-5 sm:px-6 py-4">
+            <div class="min-w-0">
                 <h1 id="modal-categories-title" class="text-lg font-bold text-[#0F172A]">Kelola Kategori Pengeluaran</h1>
                 <p class="text-xs text-[#52606D]">Tambah, ubah nama/warna/klasifikasi, atau hapus kategori yang belum dipakai transaksi.</p>
             </div>
-            <button type="button" data-close-dialog aria-label="Tutup dialog" class="flex h-9 w-9 items-center justify-center rounded-xl text-[#52606D] hover:bg-[#F1F5F9] cursor-pointer">
+            <button type="button" data-close-dialog aria-label="Tutup dialog" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[#52606D] hover:bg-[#F1F5F9] cursor-pointer">
                 <i data-lucide="x" class="h-5 w-5" aria-hidden="true"></i>
             </button>
         </div>
 
-        <div class="overflow-y-auto px-5 sm:px-6 py-5 space-y-5">
+        <div class="modal-scroll-body overflow-y-auto px-5 sm:px-6 py-5 space-y-5">
             <form action="{{ route('expense-categories.store') }}" method="POST" class="rounded-xl border border-[#CBE7DA] bg-[#F4FDF9] p-4 space-y-3">
                 @csrf
                 <div>

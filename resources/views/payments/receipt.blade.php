@@ -4,18 +4,21 @@
 
 @section('content')
     @php
-        $periodLong = $billing->formatMonthLong($payment->billing_month);
-        $amountFormatted = $billing->formatRupiah($payment->amount);
-        $discountAmt = (int) ($payment->discount_amount ?? 0);
-        $extraFundAmt = (int) ($payment->extra_fund_amount ?? 0);
-        $grossIplAmt = max(0, (int) $payment->amount - $extraFundAmt + $discountAmt);
+        $monthsCount = $group['months_count'] ?? 1;
+        $periodLong = $group['period_long_label'] ?? $billing->formatMonthLong($payment->billing_month);
+        $totalPaidInt = $group['total_amount'] ?? (int) $payment->amount;
+        $amountFormatted = $billing->formatRupiah($totalPaidInt);
+        $discountAmt = (int) ($group['total_discount'] ?? ($payment->discount_amount ?? 0));
+        $extraFundAmt = (int) ($group['total_extra_fund'] ?? ($payment->extra_fund_amount ?? 0));
+        $grossIplAmt = max(0, $totalPaidInt - $extraFundAmt + $discountAmt);
         $paidDateFormatted = $payment->paid_at->format('d/m/Y');
+        $adminTitle = $setting->admin_title ?: 'Admin IPL';
         $waReceiptText = "*KWITANSI PEMBAYARAN IPL - {$setting->cluster_name}*\n"
             ."No. Kwitansi: {$payment->receipt_number}\n"
             ."Status: LUNAS\n\n"
             ."Unit / Blok: {$payment->resident->unit_code} ({$payment->resident->block})\n"
             ."Nama Warga: {$payment->resident->name}\n"
-            ."Periode IPL: {$periodLong}\n"
+            ."Periode IPL: {$periodLong}".($monthsCount > 1 && ! str_contains($periodLong, 'Bulan') ? " ({$monthsCount} Bulan)" : '')."\n"
             .($discountAmt > 0 ? "Diskon Bayar di Muka: -{$billing->formatRupiah($discountAmt)}\n" : '')
             .($extraFundAmt > 0 ? "Dana Pengembangan: +{$billing->formatRupiah($extraFundAmt)}\n" : '')
             ."Jumlah Bayar: {$amountFormatted}\n"
@@ -23,8 +26,9 @@
             ."Metode: {$payment->payment_method}"
             .($payment->reference_code ? "\nNo. Referensi: {$payment->reference_code}" : '')
             .($payment->notes ? "\nCatatan: {$payment->notes}" : '')
+            .($setting->payment_instruction ? "\n\nInfo Pembayaran:\n{$setting->payment_instruction}" : '')
             ."\n\nTerima kasih atas pembayaran iuran tepat waktu.\n"
-            ."— ".($setting->admin_name ?: 'Admin IPL')." ({$setting->cluster_name})";
+            ."— ".($setting->admin_name ?: $adminTitle)." ({$setting->cluster_name})";
         $waReceiptUrl = $billing->buildWhatsAppUrl($payment->resident->phone, $waReceiptText);
     @endphp
 
@@ -181,8 +185,8 @@
                     <div class="text-left sm:text-center min-w-[180px]">
                         <p class="text-xs text-[#52606D]">Diterima oleh,</p>
                         <div class="my-5 border-b border-[#94A3B8]"></div>
-                        <p class="text-sm font-bold text-[#0F172A]">{{ $setting->admin_name ?: 'Admin IPL' }}</p>
-                        <p class="text-[11px] text-[#64748B]">Pengelola Kas {{ $setting->cluster_name }}</p>
+                        <p class="text-sm font-bold text-[#0F172A]">{{ $setting->admin_name ?: $adminTitle }}</p>
+                        <p class="text-[11px] text-[#64748B]">{{ $adminTitle }} · {{ $setting->cluster_name }}</p>
                     </div>
                 </div>
             </div>

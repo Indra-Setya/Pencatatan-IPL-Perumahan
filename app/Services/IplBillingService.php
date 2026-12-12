@@ -391,6 +391,8 @@ class IplBillingService
         $baseDiscount = intdiv($clampedDiscount, $monthsCount);
         $remDiscount = $clampedDiscount - ($baseDiscount * $monthsCount);
 
+        $recordedAt = now();
+
         return DB::transaction(function () use (
             $resident,
             $targetMonths,
@@ -403,6 +405,7 @@ class IplBillingService
             $baseDiscount,
             $remDiscount,
             $clampedExtra,
+            $recordedAt,
         ): Collection {
             $created = collect();
 
@@ -423,6 +426,8 @@ class IplBillingService
                     'reference_code' => $referenceCode,
                     'is_initial_sync' => false,
                     'notes' => $notes,
+                    'created_at' => $recordedAt,
+                    'updated_at' => $recordedAt,
                 ]);
 
                 $created->push($payment);
@@ -432,6 +437,107 @@ class IplBillingService
 
             return $created;
         });
+    }
+
+    /**
+     * Build a deterministic transfer-group key so multi-month payments submitted together
+     * appear as 1 transfer row matching the real bank transfer / cash receipt nominal.
+     */
+    public function paymentGroupKey(IplPayment $payment): string
+    {
+        return implode('|', [
+            (string) $payment->resident_id,
+            $payment->paid_at->format('Y-m-d'),
+            $payment->payment_method,
+            (string) ($payment->reference_code ?? ''),
+            $payment->created_at?->format('Y-m-d H:i') ?? '',
+        ]);
+    }
+
+    /**
+     * Find all sibling IplPayment rows belonging to the same transfer submission as $payment.
+     *
+     * @return Collection<int, IplPayment>
+     */
+    public function findTransferSiblings(IplPayment $payment): Collection
+    {
+        $targetKey = $this->paymentGroupKey($payment);
+
+        $candidates = IplPayment::query()
+            ->with('resident')
+            ->where('resident_id', $payment->resident_id)
+            ->whereDate('paid_at', $payment->paid_at->toDateString())
+            ->where('payment_method', $payment->payment_method)
+            ->when(
+                $payment->reference_code === null || $payment->reference_code === '',
+                fn ($q) => $q->where(fn ($sub) => $sub->whereNull('reference_code')->orWhere('reference_code', '')),
+                fn ($q) => $q->where('reference_code', $payment->reference_code),
+            )
+            ->orderBy('billing_month')
+            ->orderBy('id')
+            ->get();
+
+        $matched = $candidates
+            ->filter(fn (IplPayment $item): bool => $this->paymentGroupKey($item) === $targetKey)
+            ->values();
+
+        return $matched->isNotEmpty() ? $matched : collect([$payment->loadMissing('resident')]);
+    }
+
+    /**
+     * Group per-month IplPayment rows into transfer-level records sorted newest first.
+     *
+     * @param  Collection<int, IplPayment>  $payments
+     * @return Collection<int, array<string, mixed>>
+     */
+    public function groupPaymentsIntoTransfers(Collection $payments): Collection
+    {
+        return $payments
+            ->groupBy(fn (IplPayment $p): string => $this->paymentGroupKey($p))
+            ->map(function (Collection $group): array {
+                /** @var Collection<int, IplPayment> $sorted */
+                $sorted = $group->sortBy('billing_month')->values();
+                /** @var IplPayment $primary */
+                $primary = $sorted->first();
+                $months = $sorted->pluck('billing_month')->values()->all();
+                $shortLabels = array_map(fn (string $m): string => $this->formatMonthShort($m), $months);
+                $longLabels = array_map(fn (string $m): string => $this->formatMonthLong($m), $months);
+                $count = count($months);
+
+                $periodLabel = $count <= 4
+                    ? implode(', ', $shortLabels)
+                    : $shortLabels[0].' – '.$shortLabels[$count - 1]." ({$count} bln)";
+
+                $periodLongLabel = $count <= 3
+                    ? implode(', ', $longLabels)
+                    : $longLabels[0].' – '.$longLabels[$count - 1]." ({$count} Bulan)";
+
+                $firstNote = $sorted->first(fn (IplPayment $p): bool => filled($p->notes))?->notes;
+
+                return [
+                    'primary' => $primary,
+                    'payments' => $sorted,
+                    'resident' => $primary->resident,
+                    'receipt_number' => $primary->receipt_number,
+                    'reference_code' => $primary->reference_code,
+                    'paid_at' => $primary->paid_at,
+                    'payment_method' => $primary->payment_method,
+                    'notes' => $firstNote,
+                    'is_initial_sync' => (bool) $primary->is_initial_sync,
+                    'months' => $months,
+                    'month_short_labels' => $shortLabels,
+                    'month_long_labels' => $longLabels,
+                    'period_label' => $periodLabel,
+                    'period_long_label' => $periodLongLabel,
+                    'months_count' => $count,
+                    'total_amount' => (int) $sorted->sum('amount'),
+                    'total_discount' => (int) $sorted->sum('discount_amount'),
+                    'total_extra_fund' => (int) $sorted->sum('extra_fund_amount'),
+                    'max_id' => (int) $sorted->max('id'),
+                ];
+            })
+            ->sortByDesc(fn (array $tx): string => $tx['paid_at']->format('Y-m-d').'-'.str_pad((string) $tx['max_id'], 10, '0', STR_PAD_LEFT))
+            ->values();
     }
 
     public function advanceLastPaidMonthContiguously(Resident $resident): void
@@ -1224,20 +1330,23 @@ class IplBillingService
             ->sortByDesc('total_arrears')
             ->values();
 
-        $monthRecentPayments = IplPayment::query()
+        $rawMonthPayments = IplPayment::query()
             ->with('resident')
             ->whereBetween('paid_at', [$monthStart->toDateString(), $monthEnd->toDateString()])
             ->orderByDesc('paid_at')
             ->orderByDesc('id')
-            ->limit(6)
-            ->get()
-            ->map(fn (IplPayment $p): array => [
+            ->limit(60)
+            ->get();
+
+        $monthRecentPayments = $this->groupPaymentsIntoTransfers($rawMonthPayments)
+            ->take(6)
+            ->map(fn (array $tx): array => [
                 'type' => 'income',
-                'title' => "IPL {$p->resident->unit_code} · {$p->resident->name}",
-                'subtitle' => 'Periode '.$this->formatMonthShort($p->billing_month).' · '.$p->payment_method,
-                'amount' => $p->amount,
-                'date' => $p->paid_at,
-                'reference' => $p->receipt_number,
+                'title' => "IPL {$tx['resident']->unit_code} · {$tx['resident']->name}",
+                'subtitle' => $tx['period_label'].' · '.$tx['payment_method'],
+                'amount' => $tx['total_amount'],
+                'date' => $tx['paid_at'],
+                'reference' => $tx['receipt_number'],
                 'delete_url' => null,
             ]);
 

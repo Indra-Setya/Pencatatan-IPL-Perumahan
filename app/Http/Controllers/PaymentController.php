@@ -10,6 +10,8 @@ use App\Services\IplBillingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -62,9 +64,27 @@ class PaymentController extends Controller
             });
         }
 
-        $filteredTotal = (int) (clone $query)->sum('amount');
-        $filteredCount = (clone $query)->count();
-        $payments = $query->paginate(15)->withQueryString();
+        $allFilteredPayments = $query->get();
+        $filteredTotal = (int) $allFilteredPayments->sum('amount');
+        $filteredCount = $allFilteredPayments->count();
+
+        $groupedTransfers = $this->billingService->groupPaymentsIntoTransfers($allFilteredPayments);
+        $filteredTransferCount = $groupedTransfers->count();
+
+        $perPage = 15;
+        $currentPage = LengthAwarePaginator::resolveCurrentPage();
+        $pageItems = $groupedTransfers->slice(($currentPage - 1) * $perPage, $perPage)->values();
+
+        $payments = new LengthAwarePaginator(
+            $pageItems,
+            $filteredTransferCount,
+            $perPage,
+            $currentPage,
+            [
+                'path' => $request->url(),
+                'query' => $request->query(),
+            ],
+        );
 
         $blocks = Resident::query()->distinct()->orderBy('block')->pluck('block');
         $availableMonths = IplPayment::query()
@@ -76,6 +96,7 @@ class PaymentController extends Controller
             'payments' => $payments,
             'filteredTotal' => $filteredTotal,
             'filteredCount' => $filteredCount,
+            'filteredTransferCount' => $filteredTransferCount,
             'blocks' => $blocks,
             'availableMonths' => $availableMonths,
             'filters' => [
@@ -152,9 +173,12 @@ class PaymentController extends Controller
     public function receipt(IplPayment $payment): View
     {
         $payment->load('resident');
+        $siblings = $this->billingService->findTransferSiblings($payment);
+        $transferGroup = $this->billingService->groupPaymentsIntoTransfers($siblings)->first();
 
         return view('payments.receipt', [
             'payment' => $payment,
+            'group' => $transferGroup,
             'setting' => $this->billingService->getClusterSetting(),
             'billing' => $this->billingService,
         ]);
@@ -203,10 +227,10 @@ class PaymentController extends Controller
             });
         }
 
-        $payments = $query->get();
+        $groupedTransfers = $this->billingService->groupPaymentsIntoTransfers($query->get());
         $filename = 'riwayat-pembayaran-ipl-'.now()->format('Ymd').'.csv';
 
-        return response()->streamDownload(function () use ($payments): void {
+        return response()->streamDownload(function () use ($groupedTransfers): void {
             $handle = fopen('php://output', 'w');
 
             if ($handle === false) {
@@ -220,25 +244,31 @@ class PaymentController extends Controller
                 'Blok',
                 'Nama Warga',
                 'Periode IPL',
+                'Jumlah Bulan',
                 'Tanggal Bayar',
                 'Metode',
-                'Nominal (Rp)',
+                'Nominal Transfer (Rp)',
+                'Diskon (Rp)',
+                'Dana Pengembangan (Rp)',
                 'No. Referensi',
                 'Catatan',
             ]);
 
-            foreach ($payments as $p) {
+            foreach ($groupedTransfers as $tx) {
                 fputcsv($handle, [
-                    $p->receipt_number,
-                    $p->resident?->unit_code ?? '-',
-                    $p->resident?->block ?? '-',
-                    $p->resident?->name ?? '-',
-                    $this->billingService->formatMonthLong($p->billing_month),
-                    $p->paid_at->format('Y-m-d'),
-                    $p->payment_method,
-                    $p->amount,
-                    $p->reference_code ?? '',
-                    $p->notes ?? '',
+                    $tx['receipt_number'],
+                    $tx['resident']?->unit_code ?? '-',
+                    $tx['resident']?->block ?? '-',
+                    $tx['resident']?->name ?? '-',
+                    $tx['period_label'],
+                    $tx['months_count'],
+                    $tx['paid_at']->format('Y-m-d'),
+                    $tx['payment_method'],
+                    $tx['total_amount'],
+                    $tx['total_discount'],
+                    $tx['total_extra_fund'],
+                    $tx['reference_code'] ?? '',
+                    $tx['notes'] ?? '',
                 ]);
             }
 
@@ -251,8 +281,36 @@ class PaymentController extends Controller
     public function update(UpdatePaymentRequest $request, IplPayment $payment): RedirectResponse
     {
         $payment->load('resident');
-        $payment->update($request->validated());
+        $validated = $request->validated();
         $unitCode = $payment->resident?->unit_code ?? '-';
+
+        if ($request->boolean('apply_group')) {
+            $siblings = $this->billingService->findTransferSiblings($payment);
+            $count = max(1, $siblings->count());
+            $totalAmount = (int) $validated['amount'];
+            $base = intdiv($totalAmount, $count);
+            $rem = $totalAmount - ($base * $count);
+
+            DB::transaction(function () use ($siblings, $validated, $base, $rem): void {
+                foreach ($siblings->values() as $idx => $row) {
+                    $row->update([
+                        'amount' => $base + ($idx === 0 ? $rem : 0),
+                        'paid_at' => $validated['paid_at'],
+                        'payment_method' => $validated['payment_method'],
+                        'reference_code' => $validated['reference_code'] ?? null,
+                        'notes' => $validated['notes'] ?? null,
+                    ]);
+                }
+            });
+
+            $label = $count > 1 ? "{$count} bulan" : $this->billingService->formatMonthShort($payment->billing_month);
+
+            return redirect()
+                ->back()
+                ->with('success', "Transaksi pembayaran {$unitCode} ({$label}) berhasil diperbarui.");
+        }
+
+        $payment->update($validated);
         $monthLabel = $this->billingService->formatMonthShort($payment->billing_month);
 
         return redirect()
@@ -260,10 +318,34 @@ class PaymentController extends Controller
             ->with('success', "Catatan pembayaran {$unitCode} periode {$monthLabel} berhasil diperbarui.");
     }
 
-    public function destroy(IplPayment $payment): RedirectResponse
+    public function destroy(Request $request, IplPayment $payment): RedirectResponse
     {
         $payment->load('resident');
-        $unitCode = $payment->resident?->unit_code ?? '-';
+        $resident = $payment->resident;
+        $unitCode = $resident?->unit_code ?? '-';
+
+        if ($request->boolean('apply_group')) {
+            $siblings = $this->billingService->findTransferSiblings($payment);
+            $count = $siblings->count();
+            $periodLabel = $this->billingService->groupPaymentsIntoTransfers($siblings)->first()['period_label']
+                ?? $this->billingService->formatMonthShort($payment->billing_month);
+
+            DB::transaction(function () use ($siblings, $resident): void {
+                foreach ($siblings as $row) {
+                    $row->delete();
+                }
+
+                if ($resident !== null) {
+                    $resident->update(['last_paid_month' => null]);
+                    $this->billingService->advanceLastPaidMonthContiguously($resident);
+                }
+            });
+
+            return redirect()
+                ->back()
+                ->with('success', "Transaksi pembayaran {$unitCode} ({$periodLabel}, {$count} bln) telah dihapus.");
+        }
+
         $monthLabel = $this->billingService->formatMonthShort($payment->billing_month);
 
         $payment->delete();

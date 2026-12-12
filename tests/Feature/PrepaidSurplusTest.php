@@ -171,4 +171,67 @@ class PrepaidSurplusTest extends TestCase
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['billing_month']);
     }
+
+    public function test_multi_month_payment_displays_as_single_grouped_transfer_row_with_months_and_total(): void
+    {
+        $resident = Resident::factory()->create([
+            'unit_code' => 'B6-5',
+            'block' => 'Blok 6',
+            'name' => 'Bpk. Susilo Budi & Ibu Sri',
+            'monthly_fee' => 200000,
+            'start_billing_month' => '2026-06',
+            'last_paid_month' => null,
+            'is_active' => true,
+        ]);
+
+        // Pay 3 months (Jun, Jul, Agu 2026) in 1 transfer of Rp 600.000
+        $this->post(route('payments.store'), [
+            'resident_id' => $resident->id,
+            'billing_month' => '2026-06',
+            'months_count' => 3,
+            'amount' => '200.000',
+            'paid_at' => '2026-11-04',
+            'payment_method' => 'Tunai',
+        ])->assertRedirect();
+
+        $this->assertSame(3, IplPayment::query()->count());
+
+        // /pembayaran shows 1 grouped transfer row with all 3 month pills & exact Rp 600.000 transfer total
+        $this->get(route('payments.index'))
+            ->assertOk()
+            ->assertSee('Menampilkan 1 dari 1 transaksi')
+            ->assertSee('Jun 2026')
+            ->assertSee('Jul 2026')
+            ->assertSee('Agu 2026')
+            ->assertSee('+Rp 600.000')
+            ->assertSee('3 bulan (1 transfer)');
+
+        $firstPayment = IplPayment::query()->orderBy('billing_month')->firstOrFail();
+
+        // Digital receipt also shows the combined 3-month transfer total
+        $this->get(route('payments.receipt', $firstPayment))
+            ->assertOk()
+            ->assertSee('Juni 2026, Juli 2026, Agustus 2026')
+            ->assertSee('Rp 600.000');
+
+        // Updating with apply_group=1 redistributes new total across all 3 rows
+        $this->put(route('payments.update', $firstPayment), [
+            'apply_group' => '1',
+            'amount' => '660.000',
+            'paid_at' => '2026-11-04',
+            'payment_method' => 'Transfer Bank',
+            'reference_code' => 'TRF-660',
+            'notes' => 'Koreksi transfer',
+        ])->assertRedirect();
+
+        $this->assertSame(660000, (int) IplPayment::query()->sum('amount'));
+        $this->assertSame(3, IplPayment::query()->where('payment_method', 'Transfer Bank')->count());
+
+        // Deleting with apply_group=1 removes all 3 rows and recalculates last_paid_month
+        $this->delete(route('payments.destroy', ['payment' => $firstPayment, 'apply_group' => 1]))
+            ->assertRedirect();
+
+        $this->assertSame(0, IplPayment::query()->count());
+        $this->assertNull($resident->fresh()->last_paid_month);
+    }
 }

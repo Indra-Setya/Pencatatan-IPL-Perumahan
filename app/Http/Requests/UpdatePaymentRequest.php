@@ -25,7 +25,7 @@ class UpdatePaymentRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'amount' => ['required', 'integer', 'min:1000', 'max:100000000'],
+            'amount' => ['required', 'integer', 'min:1000', 'max:1000000000'],
             'paid_at' => ['required', 'date'],
             'payment_method' => ['required', 'string', 'in:Transfer Bank,Virtual Account,QRIS,Tunai,E-Wallet'],
             'reference_code' => ['nullable', 'string', 'max:80'],

@@ -47,7 +47,10 @@
         <div data-reveal class="ledger-card ledger-card--interactive p-4 sm:p-5 flex items-center justify-between">
             <div>
                 <p class="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-[#52606D]">Jumlah Transaksi Tercatat</p>
-                <p class="kpi-amount mt-1 font-bold text-[#0F172A]">{{ number_format($filteredCount, 0, ',', '.') }} <span class="text-xs sm:text-sm font-sans font-medium text-[#52606D]">bulan iuran</span></p>
+                <p class="kpi-amount mt-1 font-bold text-[#0F172A]">
+                    {{ number_format($filteredTransferCount, 0, ',', '.') }}
+                    <span class="text-xs sm:text-sm font-sans font-medium text-[#52606D]">transaksi ({{ number_format($filteredCount, 0, ',', '.') }} bln IPL)</span>
+                </p>
             </div>
             <div class="flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl bg-[#EFF6F3] text-[#334155]">
                 <i data-lucide="receipt" class="h-5 w-5" aria-hidden="true"></i>
@@ -106,9 +109,9 @@
 
     {{-- Payments Table --}}
     <section data-reveal class="ledger-card overflow-hidden">
-        <div class="border-b border-[#E2ECE7] px-5 py-4 flex items-center justify-between">
+        <div class="border-b border-[#E2ECE7] px-4 sm:px-5 py-3.5 sm:py-4 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
             <h2 id="payments-table-title" class="text-sm font-bold text-[#0F172A]">Daftar Transaksi Pembayaran</h2>
-            <span class="text-xs text-[#52606D]">Menampilkan {{ $payments->count() }} dari {{ $payments->total() }} data</span>
+            <span class="text-xs text-[#52606D]">Menampilkan {{ $payments->count() }} dari {{ $payments->total() }} transaksi</span>
         </div>
 
         <div tabindex="0" role="region" aria-labelledby="payments-table-title" class="table-wrapper">
@@ -117,62 +120,99 @@
                     <tr>
                         <th scope="col">No. Kwitansi</th>
                         <th scope="col">Unit &amp; Warga</th>
-                        <th scope="col">Periode IPL</th>
+                        <th scope="col">Bulan Dibayar</th>
                         <th scope="col">Tanggal Bayar</th>
                         <th scope="col">Metode</th>
-                        <th scope="col" class="text-right">Nominal</th>
+                        <th scope="col" class="text-right">Nominal Transfer</th>
                         <th scope="col" class="text-right">Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
-                    @forelse ($payments as $payment)
+                    @forelse ($payments as $tx)
+                        @php
+                            /** @var \App\Models\IplPayment $primary */
+                            $primary = $tx['primary'];
+                            $res = $tx['resident'];
+                            $monthsCount = $tx['months_count'];
+                        @endphp
                         <tr>
                             <th scope="row" class="font-numeric text-xs font-semibold text-[#52606D]">
                                 <div>
-                                    <p>{{ $payment->receipt_number }}</p>
-                                    @if ($payment->reference_code)
-                                        <p class="text-[10px] font-normal text-[#64748B]">Ref: {{ $payment->reference_code }}</p>
+                                    <p>{{ $tx['receipt_number'] }}</p>
+                                    @if ($tx['reference_code'])
+                                        <p class="text-[10px] font-normal text-[#64748B]">Ref: {{ $tx['reference_code'] }}</p>
+                                    @endif
+                                    @if ($monthsCount > 1)
+                                        <p class="text-[10px] font-semibold text-[#059669]">{{ $monthsCount }} bulan (1 transfer)</p>
                                     @endif
                                 </div>
                             </th>
                             <td data-label="Unit & Warga">
                                 <div class="flex items-center gap-2">
                                     <span class="inline-flex rounded-md bg-[#D1FAE5] px-2 py-0.5 font-numeric text-xs font-bold text-[#047857]">
-                                        {{ $payment->resident->unit_code }}
+                                        {{ $res->unit_code }}
                                     </span>
                                     <div class="text-left">
-                                        <p class="font-semibold text-[#0F172A]">{{ $payment->resident->name }}</p>
-                                        <p class="text-xs text-[#64748B]">{{ $payment->resident->block }}</p>
+                                        <div class="flex flex-wrap items-center gap-1.5">
+                                            <p class="font-semibold text-[#0F172A]">{{ $res->name }}</p>
+                                            @if ($res->payment_code)
+                                                <span class="inline-flex rounded-md border border-[#BAE6FD] bg-[#F0F9FF] px-1.5 py-0.5 font-numeric text-[10px] font-bold text-[#0369A1]">#{{ $res->payment_code }}</span>
+                                            @endif
+                                        </div>
+                                        <p class="text-xs text-[#64748B]">{{ $res->block }}</p>
                                     </div>
                                 </div>
                             </td>
-                            <td data-label="Periode IPL">
-                                <span class="inline-flex items-center gap-1 rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-2.5 py-0.5 text-xs font-bold text-[#047857]">
-                                    <i data-lucide="check-circle-2" class="h-3 w-3 text-[#059669]" aria-hidden="true"></i>
-                                    {{ $billing->formatMonthShort($payment->billing_month) }}
-                                </span>
-                                @if ($payment->is_initial_sync)
-                                    <span class="ml-1 rounded bg-[#EFF6F3] px-1.5 py-0.5 text-[10px] font-semibold text-[#52606D]">Awal</span>
-                                @endif
+                            <td data-label="Bulan Dibayar">
+                                <div class="flex flex-wrap items-center justify-end sm:justify-start gap-1 max-w-full sm:max-w-[260px]">
+                                    @if ($monthsCount <= 4)
+                                        @foreach ($tx['month_short_labels'] as $mLabel)
+                                            <span class="inline-flex items-center gap-1 rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-2.5 py-0.5 text-xs font-bold text-[#047857]">
+                                                <i data-lucide="check-circle-2" class="h-3 w-3 text-[#059669]" aria-hidden="true"></i>
+                                                {{ $mLabel }}
+                                            </span>
+                                        @endforeach
+                                    @else
+                                        <span
+                                            title="{{ implode(', ', $tx['month_short_labels']) }}"
+                                            class="inline-flex items-center gap-1 rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-2.5 py-0.5 text-xs font-bold text-[#047857]"
+                                        >
+                                            <i data-lucide="check-circle-2" class="h-3 w-3 text-[#059669]" aria-hidden="true"></i>
+                                            {{ $tx['month_short_labels'][0] }} – {{ $tx['month_short_labels'][$monthsCount - 1] }}
+                                        </span>
+                                        <span class="inline-flex rounded-full bg-[#059669] px-2 py-0.5 font-numeric text-[10px] font-bold text-white">
+                                            {{ $monthsCount }} bln
+                                        </span>
+                                    @endif
+                                    @if ($tx['is_initial_sync'])
+                                        <span class="rounded bg-[#EFF6F3] px-1.5 py-0.5 text-[10px] font-semibold text-[#52606D]">Awal</span>
+                                    @endif
+                                </div>
                             </td>
                             <td data-label="Tanggal Bayar" class="font-numeric text-xs text-[#334155]">
-                                {{ $payment->paid_at->format('d/m/Y') }}
+                                {{ $tx['paid_at']->format('d/m/Y') }}
                             </td>
                             <td data-label="Metode">
                                 <span class="inline-flex rounded-lg bg-[#EFF6F3] px-2.5 py-1 text-xs font-semibold text-[#334155]">
-                                    {{ $payment->payment_method }}
+                                    {{ $tx['payment_method'] }}
                                 </span>
-                                @if ($payment->notes)
-                                    <p class="mt-0.5 text-[11px] text-[#64748B] max-w-[180px] truncate" title="{{ $payment->notes }}">{{ $payment->notes }}</p>
+                                @if ($tx['notes'])
+                                    <p class="mt-0.5 text-[11px] text-[#64748B] max-w-full sm:max-w-[180px] truncate" title="{{ $tx['notes'] }}">{{ $tx['notes'] }}</p>
                                 @endif
                             </td>
-                            <td data-label="Nominal" class="text-right font-numeric font-bold text-[#047857]">
-                                +{{ $billing->formatRupiah($payment->amount) }}
+                            <td data-label="Nominal Transfer" class="text-right">
+                                <p class="font-numeric font-bold text-[#047857]">+{{ $billing->formatRupiah($tx['total_amount']) }}</p>
+                                @if ($tx['total_discount'] > 0)
+                                    <p class="font-numeric text-[10px] font-semibold text-[#059669]">Diskon -{{ $billing->formatRupiah($tx['total_discount']) }}</p>
+                                @endif
+                                @if ($tx['total_extra_fund'] > 0)
+                                    <p class="font-numeric text-[10px] font-semibold text-[#0369A1]">+Dana Pengemb. {{ $billing->formatRupiah($tx['total_extra_fund']) }}</p>
+                                @endif
                             </td>
                             <td data-label="Aksi" class="mobile-cell-stack text-right">
                                 <div class="flex flex-wrap lg:flex-nowrap items-center justify-end gap-1.5">
                                     <a
-                                        href="{{ route('payments.receipt', $payment) }}"
+                                        href="{{ route('payments.receipt', $primary) }}"
                                         class="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-[#A7F3D0] bg-[#ECFDF5] px-2.5 py-1.5 text-xs font-semibold text-[#047857] hover:bg-[#D1FAE5]"
                                     >
                                         <i data-lucide="file-check-2" class="h-3.5 w-3.5" aria-hidden="true"></i>
@@ -181,13 +221,14 @@
                                     <button
                                         type="button"
                                         data-open-dialog="modal-edit-payment"
-                                        data-action="{{ route('payments.update', $payment) }}"
-                                        data-period-label="{{ $payment->resident->unit_code }} · {{ $payment->resident->name }} ({{ $billing->formatMonthLong($payment->billing_month) }})"
-                                        data-amount="{{ $payment->amount }}"
-                                        data-date="{{ $payment->paid_at->toDateString() }}"
-                                        data-method="{{ $payment->payment_method }}"
-                                        data-ref="{{ $payment->reference_code }}"
-                                        data-notes="{{ $payment->notes }}"
+                                        data-action="{{ route('payments.update', $primary) }}"
+                                        data-apply-group="{{ $monthsCount > 1 ? '1' : '0' }}"
+                                        data-period-label="{{ $res->unit_code }} · {{ $res->name }} ({{ $tx['period_label'] }})"
+                                        data-amount="{{ $tx['total_amount'] }}"
+                                        data-date="{{ $tx['paid_at']->toDateString() }}"
+                                        data-method="{{ $tx['payment_method'] }}"
+                                        data-ref="{{ $tx['reference_code'] }}"
+                                        data-notes="{{ $tx['notes'] }}"
                                         class="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-[#CBD8D2] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#334155] hover:bg-[#F1F5F9] cursor-pointer"
                                     >
                                         <i data-lucide="pencil" class="h-3.5 w-3.5" aria-hidden="true"></i>
@@ -196,10 +237,10 @@
                                     <button
                                         type="button"
                                         data-open-dialog="modal-confirm-delete"
-                                        data-delete-action="{{ route('payments.destroy', $payment) }}"
-                                        data-delete-label="pembayaran IPL {{ $payment->resident->unit_code }} periode {{ $billing->formatMonthShort($payment->billing_month) }} ({{ $billing->formatRupiah($payment->amount) }})"
+                                        data-delete-action="{{ route('payments.destroy', ['payment' => $primary, 'apply_group' => $monthsCount > 1 ? 1 : 0]) }}"
+                                        data-delete-label="transaksi pembayaran IPL {{ $res->unit_code }} periode {{ $tx['period_label'] }} ({{ $billing->formatRupiah($tx['total_amount']) }})"
                                         class="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg border border-[#FECACA] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#DC2626] hover:bg-[#FEF2F2] cursor-pointer"
-                                        aria-label="Hapus pembayaran {{ $payment->receipt_number }}"
+                                        aria-label="Hapus transaksi {{ $tx['receipt_number'] }}"
                                     >
                                         <i data-lucide="trash-2" class="h-3.5 w-3.5" aria-hidden="true"></i>
                                     </button>
@@ -293,10 +334,11 @@
         <form id="form-edit-payment" action="" method="POST" class="overflow-y-auto px-5 sm:px-6 py-5 space-y-4">
             @csrf
             @method('PUT')
+            <input type="hidden" id="edit-pay-apply-group" name="apply_group" value="0">
 
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                    <label for="edit-pay-amount" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#475569]">Nominal IPL</label>
+                    <label for="edit-pay-amount" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#475569]">Total Nominal Transfer</label>
                     <div class="input-group">
                         <span class="input-prefix" aria-hidden="true">Rp</span>
                         <input type="text" id="edit-pay-amount" name="amount" inputmode="numeric" data-rupiah-input required class="field-input field-input--with-prefix font-numeric">

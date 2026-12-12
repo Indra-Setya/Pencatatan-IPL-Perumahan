@@ -8,6 +8,7 @@ use App\Models\Resident;
 use App\Services\IplBillingService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -47,10 +48,27 @@ class ResidentController extends Controller
             return true;
         })->values();
 
+        $totalFilteredCount = $filtered->count();
+        $perPage = 25;
+        $currentPage = LengthAwarePaginator::resolveCurrentPage();
+        $pageItems = $filtered->slice(($currentPage - 1) * $perPage, $perPage)->values();
+
+        $paginatedSummaries = new LengthAwarePaginator(
+            $pageItems,
+            $totalFilteredCount,
+            $perPage,
+            $currentPage,
+            [
+                'path' => $request->url(),
+                'query' => $request->query(),
+            ],
+        );
+
         $blocks = Resident::query()->distinct()->orderBy('block')->pluck('block');
 
         return view('residents.index', [
-            'summaries' => $filtered,
+            'summaries' => $paginatedSummaries,
+            'totalFilteredCount' => $totalFilteredCount,
             'blocks' => $blocks,
             'previousMonth' => $this->billingService->previousMonth(),
             'previousMonthLabel' => $this->billingService->formatMonthLong($this->billingService->previousMonth()),
@@ -60,6 +78,7 @@ class ResidentController extends Controller
                 'block' => $selectedBlock,
                 'q' => $search,
             ],
+            'setting' => $this->billingService->getClusterSetting(),
             'billing' => $this->billingService,
         ]);
     }
@@ -140,6 +159,35 @@ class ResidentController extends Controller
             ->with('success', "{$updatedCount} unit warga berhasil disinkronkan lunas sampai dengan {$label}. Bulan berikutnya akan otomatis terpantau di menu Tunggakan.");
     }
 
+    public function bulkUpdateFee(Request $request): RedirectResponse
+    {
+        $rawFee = preg_replace('/[^\d]/', '', (string) $request->input('monthly_fee', ''));
+        $request->merge(['monthly_fee' => $rawFee !== '' ? (int) $rawFee : null]);
+
+        $validated = $request->validate([
+            'monthly_fee' => ['required', 'integer', 'min:10000', 'max:10000000'],
+            'block' => ['nullable', 'string', 'max:64'],
+        ], [
+            'monthly_fee.required' => 'Tarif IPL baru wajib diisi.',
+            'monthly_fee.min' => 'Tarif minimal Rp 10.000.',
+        ]);
+
+        $block = trim((string) ($validated['block'] ?? ''));
+        $query = Resident::query()->where('is_active', true);
+
+        if ($block !== '') {
+            $query->where('block', $block);
+        }
+
+        $affected = $query->update(['monthly_fee' => (int) $validated['monthly_fee']]);
+        $scopeLabel = $block !== '' ? "warga aktif {$block}" : 'seluruh warga aktif';
+        $feeFormatted = $this->billingService->formatRupiah((int) $validated['monthly_fee']);
+
+        return redirect()
+            ->route('residents.index')
+            ->with('success', "Tarif bulanan untuk {$affected} unit ({$scopeLabel}) berhasil diubah menjadi {$feeFormatted}/bln.");
+    }
+
     public function destroy(Resident $resident): RedirectResponse
     {
         $label = "{$resident->unit_code} ({$resident->name})";
@@ -152,10 +200,11 @@ class ResidentController extends Controller
 
     public function downloadTemplate(): StreamedResponse
     {
-        $startDefault = now()->startOfMonth()->subMonths(5)->format('Y-m');
+        $startDefault = now()->startOfMonth()->format('Y-m');
         $prevDefault = $this->billingService->previousMonth();
+        $defaultFee = (string) ($this->billingService->getClusterSetting()->default_monthly_fee ?: 200000);
 
-        return response()->streamDownload(function () use ($startDefault, $prevDefault): void {
+        return response()->streamDownload(function () use ($startDefault, $prevDefault, $defaultFee): void {
             $handle = fopen('php://output', 'w');
 
             if ($handle === false) {
@@ -183,7 +232,7 @@ class ResidentController extends Controller
                 'Blok E',
                 'Andi Gunawan',
                 '081234567890',
-                '200000',
+                $defaultFee,
                 $startDefault,
                 $prevDefault,
                 'Warga baru',
@@ -243,7 +292,8 @@ class ResidentController extends Controller
             str_getcsv($headerLine, $delimiter),
         );
 
-        $defaultStartMonth = now()->startOfMonth()->subMonths(5)->format('Y-m');
+        $defaultStartMonth = now()->startOfMonth()->format('Y-m');
+        $defaultMonthlyFee = (int) ($this->billingService->getClusterSetting()->default_monthly_fee ?: 200000);
         $createdCount = 0;
         $updatedCount = 0;
         $skippedCount = 0;
@@ -278,7 +328,7 @@ class ResidentController extends Controller
 
             $phone = $row['no_hp'] ?? $row['hp'] ?? $row['telepon'] ?? $row['phone'] ?? $row['whatsapp'] ?? null;
             $feeRaw = preg_replace('/[^\d]/', '', $row['tarif_ipl'] ?? $row['tarif'] ?? $row['iuran'] ?? $row['monthly_fee'] ?? '');
-            $monthlyFee = ($feeRaw !== '' && (int) $feeRaw >= 1000) ? (int) $feeRaw : 200000;
+            $monthlyFee = ($feeRaw !== '' && (int) $feeRaw >= 1000) ? (int) $feeRaw : $defaultMonthlyFee;
 
             $startMonth = $row['mulai_ipl'] ?? $row['start_billing_month'] ?? $row['mulai'] ?? '';
 

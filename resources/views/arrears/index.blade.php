@@ -62,7 +62,7 @@
                     <label for="arr-q" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#52606D]">Cari Unit / Nama Warga</label>
                     <div class="input-group">
                         <i data-lucide="search" class="input-icon" aria-hidden="true"></i>
-                        <input type="search" id="arr-q" name="q" value="{{ $filters['q'] }}" placeholder="Ketik nomor unit atau nama warga..." class="field-input field-input--with-icon">
+                        <input type="search" id="arr-q" name="q" value="{{ $filters['q'] }}" placeholder="Ketik nomor unit, kode bayar (010), atau nama warga..." class="field-input field-input--with-icon">
                     </div>
                 </div>
                 <div class="lg:col-span-3">
@@ -96,9 +96,9 @@
 
     {{-- Arrears Table --}}
     <section data-reveal class="ledger-card overflow-hidden">
-        <div class="border-b border-[#E2ECE7] px-5 py-4 flex items-center justify-between">
+        <div class="border-b border-[#E2ECE7] px-4 sm:px-5 py-3.5 sm:py-4 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
             <h2 id="arrears-table-title" class="text-sm font-bold text-[#0F172A]">Daftar Status Tagihan &amp; Tunggakan Unit</h2>
-            <span class="text-xs font-semibold text-[#52606D]">{{ $items->count() }} unit ditampilkan</span>
+            <span class="text-xs font-semibold text-[#52606D]">Menampilkan {{ $items->count() }} dari {{ $items->total() }} unit</span>
         </div>
 
         <div tabindex="0" role="region" aria-labelledby="arrears-table-title" class="table-wrapper">
@@ -116,9 +116,13 @@
                 <tbody>
                     @forelse ($items as $item)
                         @php
-                            $waText = "Yth. Bapak/Ibu {$item['resident']->name} (Unit {$item['resident']->unit_code}), menginformasikan tagihan IPL yang belum terbayar untuk periode: "
+                            $payNote = filled($setting->payment_instruction ?? null)
+                                ? "\n\nInfo Pembayaran:\n".$setting->payment_instruction
+                                : '';
+                            $codeHint = $item['resident']->payment_code ? " (Kode Bayar: {$item['resident']->payment_code})" : '';
+                            $waText = "Yth. Bapak/Ibu {$item['resident']->name} (Unit {$item['resident']->unit_code}{$codeHint}), menginformasikan tagihan IPL yang belum terbayar untuk periode: "
                                 .implode(', ', $item['compact_arrears_badges'])
-                                ." ({$item['unpaid_count']} bulan) dengan total {$billing->formatRupiah($item['total_arrears'])}. Mohon konfirmasi apabila sudah melakukan pembayaran. Terima kasih.";
+                                ." ({$item['unpaid_count']} bulan) dengan total {$billing->formatRupiah($item['total_arrears'])}. Mohon konfirmasi apabila sudah melakukan pembayaran.{$payNote}\n\nTerima kasih.";
                             $waUrl = $billing->buildWhatsAppUrl($item['resident']->phone, $waText);
                         @endphp
                         <tr>
@@ -128,7 +132,12 @@
                                         {{ $item['resident']->unit_code }}
                                     </span>
                                     <div class="text-left">
-                                        <p class="font-semibold text-[#0F172A]">{{ $item['resident']->name }}</p>
+                                        <div class="flex flex-wrap items-center gap-1.5">
+                                            <p class="font-semibold text-[#0F172A]">{{ $item['resident']->name }}</p>
+                                            @if ($item['resident']->payment_code)
+                                                <span class="inline-flex rounded-md border border-[#BAE6FD] bg-[#F0F9FF] px-1.5 py-0.5 font-numeric text-[10px] font-bold text-[#0369A1]">#{{ $item['resident']->payment_code }}</span>
+                                            @endif
+                                        </div>
                                         <p class="text-xs text-[#64748B]">{{ $item['resident']->block }}{{ $item['resident']->phone ? ' · '.$item['resident']->phone : '' }}</p>
                                     </div>
                                 </div>
@@ -195,7 +204,7 @@
                                             data-resident-id="{{ $item['resident']->id }}"
                                             data-start-month="{{ $item['next_payable_month'] }}"
                                             data-fee="{{ $item['resident']->monthly_fee }}"
-                                            data-months-count="{{ min(12, $item['unpaid_count']) }}"
+                                            data-months-count="{{ min(60, $item['unpaid_count']) }}"
                                             class="inline-flex min-h-[38px] items-center gap-1 rounded-lg bg-[#059669] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#047857] cursor-pointer"
                                         >
                                             <i data-lucide="zap" class="h-3.5 w-3.5 text-[#D1FAE5]" aria-hidden="true"></i>
@@ -227,5 +236,11 @@
                 </tbody>
             </table>
         </div>
+
+        @if ($items->hasPages())
+            <div class="border-t border-[#E2ECE7] bg-[#FAFDFB] px-5 py-4">
+                {{ $items->links() }}
+            </div>
+        @endif
     </section>
 @endsection

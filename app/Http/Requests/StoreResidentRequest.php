@@ -21,6 +21,10 @@ class StoreResidentRequest extends FormRequest
         if ($this->input('last_paid_month') === '') {
             $this->merge(['last_paid_month' => null]);
         }
+
+        if (trim((string) $this->input('start_billing_month', '')) === '') {
+            $this->merge(['start_billing_month' => now()->startOfMonth()->format('Y-m')]);
+        }
     }
 
     /**

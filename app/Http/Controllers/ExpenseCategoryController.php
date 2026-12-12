@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\ExpenseCategory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class ExpenseCategoryController extends Controller
 {
@@ -30,6 +31,29 @@ class ExpenseCategoryController extends Controller
         return redirect()
             ->back()
             ->with('success', "Kategori pengeluaran \"{$category->name}\" berhasil ditambahkan.");
+    }
+
+    public function update(Request $request, ExpenseCategory $expenseCategory): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:80', Rule::unique('expense_categories', 'name')->ignore($expenseCategory->id)],
+            'color' => ['required', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+            'group_type' => ['required', 'string', 'in:rutin,non_rutin'],
+        ], [
+            'name.required' => 'Nama kategori wajib diisi.',
+            'name.unique' => 'Nama kategori ini sudah dipakai kategori lain.',
+            'color.regex' => 'Pilih warna kategori yang valid.',
+        ]);
+
+        $expenseCategory->update([
+            'name' => trim($validated['name']),
+            'color' => strtoupper($validated['color']),
+            'group_type' => $validated['group_type'],
+        ]);
+
+        return redirect()
+            ->back()
+            ->with('success', "Kategori pengeluaran \"{$expenseCategory->name}\" berhasil diperbarui.");
     }
 
     public function destroy(ExpenseCategory $expenseCategory): RedirectResponse

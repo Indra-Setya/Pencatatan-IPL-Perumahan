@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Resident;
 use App\Services\IplBillingService;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -51,7 +52,13 @@ class ArrearsController extends Controller
 
             if ($search !== '') {
                 $needle = mb_strtolower($search);
-                $haystack = mb_strtolower($summary['resident']->name.' '.$summary['resident']->unit_code.' '.$summary['resident']->block);
+                $haystack = mb_strtolower(
+                    $summary['resident']->name.' '
+                    .$summary['resident']->unit_code.' '
+                    .($summary['resident']->payment_code ?? '').' '
+                    .$summary['resident']->block.' '
+                    .($summary['resident']->phone ?? '')
+                );
 
                 if (! str_contains($haystack, $needle)) {
                     return false;
@@ -63,10 +70,27 @@ class ArrearsController extends Controller
             ->sortByDesc('total_arrears')
             ->values();
 
+        $totalFilteredCount = $filtered->count();
+        $perPage = 25;
+        $currentPage = LengthAwarePaginator::resolveCurrentPage();
+        $pageItems = $filtered->slice(($currentPage - 1) * $perPage, $perPage)->values();
+
+        $paginatedItems = new LengthAwarePaginator(
+            $pageItems,
+            $totalFilteredCount,
+            $perPage,
+            $currentPage,
+            [
+                'path' => $request->url(),
+                'query' => $request->query(),
+            ],
+        );
+
         $blocks = Resident::query()->distinct()->orderBy('block')->pluck('block');
 
         return view('arrears.index', [
-            'items' => $filtered,
+            'items' => $paginatedItems,
+            'totalFilteredCount' => $totalFilteredCount,
             'stats' => [
                 'total_arrears' => $totalArrearsAll,
                 'total_unpaid_months' => $totalUnpaidMonthsAll,
@@ -81,6 +105,7 @@ class ArrearsController extends Controller
                 'severity' => $selectedSeverity,
                 'q' => $search,
             ],
+            'setting' => $this->billingService->getClusterSetting(),
             'billing' => $this->billingService,
         ]);
     }
@@ -116,7 +141,13 @@ class ArrearsController extends Controller
 
             if ($search !== '') {
                 $needle = mb_strtolower($search);
-                $haystack = mb_strtolower($summary['resident']->name.' '.$summary['resident']->unit_code.' '.$summary['resident']->block);
+                $haystack = mb_strtolower(
+                    $summary['resident']->name.' '
+                    .$summary['resident']->unit_code.' '
+                    .($summary['resident']->payment_code ?? '').' '
+                    .$summary['resident']->block.' '
+                    .($summary['resident']->phone ?? '')
+                );
 
                 if (! str_contains($haystack, $needle)) {
                     return false;

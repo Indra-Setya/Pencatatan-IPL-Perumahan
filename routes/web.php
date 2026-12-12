@@ -42,6 +42,7 @@ Route::middleware('ipl.access')->group(function (): void {
 
     Route::prefix('kategori-pengeluaran')->name('expense-categories.')->group(function (): void {
         Route::post('/', [ExpenseCategoryController::class, 'store'])->name('store');
+        Route::put('/{expenseCategory}', [ExpenseCategoryController::class, 'update'])->name('update');
         Route::delete('/{expenseCategory}', [ExpenseCategoryController::class, 'destroy'])->name('destroy');
     });
 
@@ -57,6 +58,7 @@ Route::middleware('ipl.access')->group(function (): void {
         Route::put('/{resident}', [ResidentController::class, 'update'])->name('update');
         Route::patch('/{resident}/last-paid', [ResidentController::class, 'updateLastPaid'])->name('last-paid');
         Route::post('/bulk-last-paid', [ResidentController::class, 'bulkSetLastPaid'])->name('bulk-last-paid');
+        Route::post('/bulk-tarif', [ResidentController::class, 'bulkUpdateFee'])->name('bulk-fee');
         Route::delete('/{resident}', [ResidentController::class, 'destroy'])->name('destroy');
     });
 
@@ -72,4 +74,6 @@ Route::middleware('ipl.access')->group(function (): void {
     Route::delete('/mutasi-internal/{internalTransfer}', [InternalTransferController::class, 'destroy'])->name('internal-transfers.destroy');
 
     Route::put('/pengaturan-kas', [ClusterSettingController::class, 'update'])->name('cluster-settings.update');
+    Route::post('/pengaturan-kas/acak-token', [ClusterSettingController::class, 'regeneratePublicToken'])->name('cluster-settings.regenerate-token');
+    Route::get('/pengaturan-kas/backup-json', [ClusterSettingController::class, 'downloadBackup'])->name('cluster-settings.backup');
 });

@@ -14,7 +14,15 @@
             </p>
         </div>
 
-        <div class="grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
+        <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
+            <button
+                type="button"
+                data-open-dialog="modal-bulk-fee"
+                class="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#BAE6FD] bg-[#F0F9FF] px-3 py-2.5 text-xs sm:text-sm font-bold text-[#0369A1] shadow-2xs hover:bg-[#E0F2FE] cursor-pointer"
+            >
+                <i data-lucide="banknote" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
+                <span>Ubah Tarif Massal</span>
+            </button>
             <a
                 href="{{ route('residents.export-csv', request()->only('block')) }}"
                 class="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#CBD8D2] bg-white px-3 py-2.5 text-xs sm:text-sm font-semibold text-[#334155] shadow-2xs hover:bg-[#F1F5F9]"
@@ -80,7 +88,7 @@
                     <label for="res-q" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#52606D]">Cari Unit / Nama Warga</label>
                     <div class="input-group">
                         <i data-lucide="search" class="input-icon" aria-hidden="true"></i>
-                        <input type="search" id="res-q" name="q" value="{{ $filters['q'] }}" placeholder="Ketik nama kepala keluarga atau nomor rumah..." class="field-input field-input--with-icon">
+                        <input type="search" id="res-q" name="q" value="{{ $filters['q'] }}" placeholder="Ketik nama warga, nomor rumah, kode bayar (010), atau no. HP..." class="field-input field-input--with-icon">
                     </div>
                 </div>
                 <div class="sm:col-span-4">
@@ -105,9 +113,9 @@
 
     {{-- Residents Roster Table --}}
     <section data-reveal class="ledger-card overflow-hidden">
-        <div class="border-b border-[#E2ECE7] px-5 py-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div class="border-b border-[#E2ECE7] px-4 sm:px-5 py-3.5 sm:py-4 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
             <h2 id="residents-table-title" class="text-sm font-bold text-[#0F172A]">Daftar Unit &amp; Kontrol Pembayaran Terakhir</h2>
-            <span class="text-xs text-[#52606D]">Total {{ $summaries->count() }} unit terdaftar</span>
+            <span class="text-xs text-[#52606D]">Menampilkan {{ $summaries->count() }} dari {{ $summaries->total() }} unit terdaftar</span>
         </div>
 
         <div tabindex="0" role="region" aria-labelledby="residents-table-title" class="table-wrapper">
@@ -171,9 +179,9 @@
                                         id="last-paid-{{ $res->id }}"
                                         name="last_paid_month"
                                         value="{{ $item['effective_last_paid_month'] ?? '' }}"
-                                        class="field-input flex-1 sm:flex-none sm:!w-auto !min-h-[38px] !py-1 !px-2.5 font-numeric !text-xs min-w-0"
+                                        class="field-input flex-1 sm:flex-none sm:!w-auto sm:!min-h-[38px] sm:!py-1 sm:!px-2.5 font-numeric sm:!text-xs min-w-0"
                                     >
-                                    <button type="submit" class="shrink-0 min-h-[38px] rounded-lg border border-[#A7F3D0] bg-[#ECFDF5] px-3 py-1.5 text-xs font-bold text-[#047857] hover:bg-[#D1FAE5] cursor-pointer">
+                                    <button type="submit" class="shrink-0 min-h-[44px] sm:min-h-[38px] rounded-lg border border-[#A7F3D0] bg-[#ECFDF5] px-3 py-1.5 text-xs font-bold text-[#047857] hover:bg-[#D1FAE5] cursor-pointer">
                                         Simpan
                                     </button>
                                 </form>
@@ -222,7 +230,70 @@
                 </tbody>
             </table>
         </div>
+
+        @if ($summaries->hasPages())
+            <div class="border-t border-[#E2ECE7] bg-[#FAFDFB] px-5 py-4">
+                {{ $summaries->links() }}
+            </div>
+        @endif
     </section>
+
+    {{-- Modal: Ubah Tarif Massal (Seluruh Warga Aktif atau Per Blok) --}}
+    <dialog id="modal-bulk-fee" closedby="any" aria-labelledby="modal-bulk-fee-title">
+        <div class="sm:hidden mx-auto mt-2.5 h-1.5 w-11 rounded-full bg-[#CBD8D2]" aria-hidden="true"></div>
+        <div class="flex items-center justify-between border-b border-[#E2ECE7] px-5 sm:px-6 py-4">
+            <div>
+                <h1 id="modal-bulk-fee-title" class="text-lg font-bold text-[#0369A1]">Ubah Tarif IPL Massal</h1>
+                <p class="text-xs text-[#52606D]">Perbarui tarif bulanan untuk seluruh unit aktif atau blok tertentu dalam 1 klik.</p>
+            </div>
+            <button type="button" data-close-dialog aria-label="Tutup dialog" class="flex h-9 w-9 items-center justify-center rounded-xl text-[#52606D] hover:bg-[#F1F5F9] cursor-pointer">
+                <i data-lucide="x" class="h-5 w-5" aria-hidden="true"></i>
+            </button>
+        </div>
+
+        <form action="{{ route('residents.bulk-fee') }}" method="POST" class="overflow-y-auto px-5 sm:px-6 py-5 space-y-4">
+            @csrf
+
+            <div>
+                <label for="bulk-fee-block" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#475569]">Target Blok</label>
+                <select id="bulk-fee-block" name="block" class="field-select">
+                    <option value="">Seluruh Unit Aktif (Semua Blok)</option>
+                    @foreach ($blocks as $block)
+                        <option value="{{ $block }}">{{ $block }}</option>
+                    @endforeach
+                </select>
+            </div>
+
+            <div>
+                <label for="bulk-fee-amount" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#475569]">
+                    Tarif IPL Baru per Bulan <span class="text-[#DC2626]" aria-hidden="true">*</span>
+                </label>
+                <div class="input-group">
+                    <span class="input-prefix" aria-hidden="true">Rp</span>
+                    <input
+                        type="text"
+                        id="bulk-fee-amount"
+                        name="monthly_fee"
+                        inputmode="numeric"
+                        data-rupiah-input
+                        value="{{ number_format((int) ($setting->default_monthly_fee ?? 200000), 0, ',', '.') }}"
+                        required
+                        class="field-input field-input--with-prefix font-numeric"
+                    >
+                </div>
+                <p class="mt-1 text-[11px] text-[#64748B]">Tidak mengubah riwayat pembayaran yang sudah tercatat sebelumnya—hanya berlaku untuk perhitungan tagihan &amp; input baru.</p>
+            </div>
+
+            <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 border-t border-[#E2ECE7] pt-4">
+                <button type="button" data-close-dialog class="w-full sm:w-auto rounded-xl border border-[#CBD8D2] bg-white px-4 py-2.5 min-h-[44px] text-sm font-semibold text-[#475569] hover:bg-[#F1F5F9] cursor-pointer">
+                    Batal
+                </button>
+                <button type="submit" class="w-full sm:w-auto rounded-xl bg-[#0284C7] px-5 py-2.5 min-h-[44px] text-sm font-semibold text-white shadow-sm hover:bg-[#0369A1] cursor-pointer">
+                    Terapkan Tarif Baru
+                </button>
+            </div>
+        </form>
+    </dialog>
 
     {{-- Modal: Impor Daftar Warga dari CSV / Excel --}}
     <dialog id="modal-import-residents" closedby="any" aria-labelledby="modal-import-residents-title">
@@ -332,7 +403,7 @@
                     <label for="new-res-fee" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#475569]">Tarif IPL / Bulan <span class="text-[#DC2626]">*</span></label>
                     <div class="input-group">
                         <span class="input-prefix" aria-hidden="true">Rp</span>
-                        <input type="text" id="new-res-fee" name="monthly_fee" inputmode="numeric" data-rupiah-input value="200.000" required class="field-input field-input--with-prefix font-numeric">
+                        <input type="text" id="new-res-fee" name="monthly_fee" inputmode="numeric" data-rupiah-input value="{{ number_format((int) ($setting->default_monthly_fee ?? 200000), 0, ',', '.') }}" required class="field-input field-input--with-prefix font-numeric">
                     </div>
                 </div>
             </div>
@@ -340,7 +411,7 @@
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                     <label for="new-res-start" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#475569]">Mulai Wajib IPL <span class="text-[#DC2626]">*</span></label>
-                    <input type="month" id="new-res-start" name="start_billing_month" value="{{ now()->subMonths(5)->format('Y-m') }}" required class="field-input font-numeric">
+                    <input type="month" id="new-res-start" name="start_billing_month" value="{{ now()->format('Y-m') }}" required class="field-input font-numeric">
                 </div>
                 <div>
                     <label for="new-res-last-paid" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#475569]">Pembayaran Terakhir s/d</label>

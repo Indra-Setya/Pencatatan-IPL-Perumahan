@@ -18,7 +18,8 @@
     <link rel="icon" type="image/svg+xml" href="/icons/icon.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
@@ -84,15 +85,15 @@
                     </p>
                 </div>
 
-                <form action="{{ route('public.transparency', $setting->public_token) }}" method="GET" data-auto-filter class="no-print flex flex-wrap items-center gap-2">
+                <form action="{{ route('public.transparency', $setting->public_token) }}" method="GET" data-auto-filter class="no-print grid grid-cols-2 sm:flex w-full sm:w-auto items-center gap-2">
                     <label for="pub-month" class="sr-only">Bulan</label>
-                    <select id="pub-month" name="month" class="field-select field-select--compact !w-auto font-semibold text-[#0F172A]">
+                    <select id="pub-month" name="month" class="field-select field-select--compact !w-full sm:!w-auto font-semibold text-[#0F172A]">
                         @foreach ($official['month_options'] as $optYm => $optLabel)
                             <option value="{{ $optYm }}" @selected($official['month'] === $optYm)>{{ $optLabel }}</option>
                         @endforeach
                     </select>
                     <label for="pub-block" class="sr-only">Blok</label>
-                    <select id="pub-block" name="block" class="field-select field-select--compact !w-auto font-semibold text-[#0F172A]">
+                    <select id="pub-block" name="block" class="field-select field-select--compact !w-full sm:!w-auto font-semibold text-[#0F172A]">
                         <option value="">Semua Blok</option>
                         @foreach ($blocks as $block)
                             <option value="{{ $block }}" @selected($selectedBlock === $block)>{{ $block }}</option>

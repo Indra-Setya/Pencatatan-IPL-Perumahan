@@ -25,7 +25,69 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
+
+    {{-- Modern Web Guidance: Ensure main landmark is parsed before cross-document View Transition snapshots --}}
+    <link rel="expect" href="#page-main" blocking="render">
+
+    {{-- Inline zero-latency View Transition & Fallback Direction Boot (runs before pagereveal even on slow mobile networks) --}}
+    <script>
+        (function () {
+            const TAB_ORDER = { '/': 0, '/laporan': 0, '/pembayaran': 1, '/pengeluaran': 2, '/tunggakan': 3, '/warga': 4 };
+            const getIdx = (u) => {
+                try {
+                    const p = new URL(u, location.origin).pathname.replace(/\/+$/, '') || '/';
+                    return Object.prototype.hasOwnProperty.call(TAB_ORDER, p) ? TAB_ORDER[p] : -1;
+                } catch {
+                    return -1;
+                }
+            };
+            const getDir = (a, b) => {
+                const i = getIdx(a), j = getIdx(b);
+                return (i === -1 || j === -1 || i === j) ? null : (j > i ? 'forward' : 'backward');
+            };
+            window.__lokaiplUsedVT = false;
+            if ('onpageswap' in window) {
+                window.addEventListener('pageswap', (e) => {
+                    if (!e.viewTransition) return;
+                    const dir = getDir(e.activation?.from?.url || location.href, e.activation?.entry?.url || '');
+                    if (dir) e.viewTransition.types.add(dir);
+                });
+            }
+            if ('onpagereveal' in window) {
+                window.addEventListener('pagereveal', (e) => {
+                    let dir = getDir(window.navigation?.activation?.from?.url || '', window.navigation?.activation?.entry?.url || location.href);
+                    try {
+                        if (!dir) dir = sessionStorage.getItem('lokaipl_nav_dir');
+                        sessionStorage.removeItem('lokaipl_nav_dir');
+                    } catch {}
+                    if (e.viewTransition) {
+                        window.__lokaiplUsedVT = true;
+                        if (dir === 'forward' || dir === 'backward') {
+                            e.viewTransition.types.add(dir);
+                        }
+                    } else if (dir === 'forward' || dir === 'backward') {
+                        const main = document.getElementById('page-main');
+                        if (main) main.setAttribute('data-enter-dir', dir);
+                    }
+                });
+            }
+        })();
+    </script>
+
+    {{-- Speculation Rules: Prefetch main nav tabs on hover/touchstart so Vercel responses arrive fast enough for smooth transitions --}}
+    <script type="speculationrules">
+        {
+            "prefetch": [
+                {
+                    "source": "list",
+                    "urls": ["/laporan", "/pembayaran", "/pengeluaran", "/tunggakan", "/warga"],
+                    "eagerness": "moderate"
+                }
+            ]
+        }
+    </script>
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
@@ -34,14 +96,14 @@
 
     {{-- Top Navigation Shell (Bright Editorial Cluster Treasury Header) --}}
     <header class="app-header no-print sticky top-0 z-30 border-b border-[#DCE9E2]/90 bg-[#F7FAF9]/92 backdrop-blur-md">
-        <div class="mx-auto flex w-full max-w-[1760px] items-center justify-between gap-2 sm:gap-4 px-3 py-2.5 sm:px-6 sm:py-3 lg:px-8 2xl:px-10">
-            <a href="{{ route('dashboard') }}" class="flex min-w-0 sm:shrink-0 items-center gap-2 sm:gap-3 group focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#10B981] rounded-xl">
+        <div class="mx-auto flex w-full max-w-[1760px] items-center justify-between gap-1.5 sm:gap-4 px-3 py-2.5 sm:px-6 sm:py-3 lg:px-8 2xl:px-10">
+            <a href="{{ route('dashboard') }}" class="flex min-w-0 flex-1 sm:flex-none sm:shrink-0 items-center gap-2 sm:gap-3 group focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#10B981] rounded-xl">
                 <div class="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#059669] to-[#10B981] text-white shadow-sm shadow-[#10B981]/30 transition-transform duration-150 group-hover:scale-[1.03]">
                     <i data-lucide="landmark" class="h-4.5 w-4.5 sm:h-5 sm:w-5" aria-hidden="true"></i>
                 </div>
                 <div class="min-w-0 leading-tight">
                     <span class="block whitespace-nowrap font-['Fraunces',serif] text-base sm:text-lg font-bold tracking-tight text-[#047857]">LokaIPL</span>
-                    <span class="block text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.09em] text-[#52606D] max-w-[115px] min-[400px]:max-w-[155px] sm:max-w-[200px] lg:max-w-[150px] xl:max-w-none truncate">{{ $quickClusterSetting->cluster_name ?? 'Admin Kas & Iuran IPL' }}</span>
+                    <span class="block text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.09em] text-[#52606D] sm:max-w-[200px] lg:max-w-[150px] xl:max-w-none truncate">{{ $quickClusterSetting->cluster_name ?? 'Admin Kas & Iuran IPL' }}</span>
                 </div>
             </a>
 
@@ -74,7 +136,7 @@
                 @endforeach
             </nav>
 
-            <div class="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <div class="flex shrink-0 items-center gap-1 sm:gap-2">
                 <button
                     type="button"
                     data-open-dialog="modal-expense"
@@ -136,7 +198,7 @@
         </div>
     </header>
 
-    <main class="page-content mx-auto w-full max-w-[1760px] px-3.5 pt-4 pb-28 sm:px-6 sm:pt-7 lg:px-8 lg:pt-8 lg:pb-10 2xl:px-10">
+    <main id="page-main" class="page-content mx-auto w-full max-w-[1760px] px-3.5 pt-4 pb-28 sm:px-6 sm:pt-7 lg:px-8 lg:pt-8 lg:pb-10 2xl:px-10">
         @if (session('success'))
             <div role="status" aria-live="polite" class="no-print mb-5 flex items-start gap-3 rounded-2xl border border-[#A7F3D0] bg-[#ECFDF5] px-4 py-3.5 text-sm text-[#047857]">
                 <i data-lucide="check-circle-2" class="mt-0.5 h-5 w-5 shrink-0 text-[#059669]" aria-hidden="true"></i>
@@ -279,7 +341,7 @@
                             name="amount"
                             inputmode="numeric"
                             data-rupiah-input
-                            value="200.000"
+                            value="{{ number_format((int) ($quickClusterSetting->default_monthly_fee ?? 200000), 0, ',', '.') }}"
                             required
                             class="field-input field-input--with-prefix font-numeric"
                         >
@@ -287,28 +349,75 @@
                 </div>
             </div>
 
-            <fieldset>
-                <legend class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#475569]">Paket Bulan Dibayar Sekaligus</legend>
+            <div>
+                <div class="mb-1.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
+                    <label for="pay-months-count" class="block text-xs font-bold uppercase tracking-wider text-[#475569]">
+                        Jumlah Bulan Dibayar <span class="text-[#DC2626]" aria-hidden="true">*</span>
+                    </label>
+                    <span class="text-[11px] text-[#64748B]">Bebas 1–60 bln (ketik atau pilih cepat)</span>
+                </div>
+
                 @php
                     $promo6Pct = (int) ($quickClusterSetting->promo_6m_discount_percent ?? 5);
                     $promo12Free = (int) ($quickClusterSetting->promo_12m_free_months ?? 1);
-                    $monthOptions = [
+                    $monthPresets = [
                         1 => '1 Bln',
+                        2 => '2 Bln',
                         3 => '3 Bln',
+                        4 => '4 Bln',
                         6 => $promo6Pct > 0 ? "6 Bln (-{$promo6Pct}%)" : '6 Bln',
-                        12 => $promo12Free > 0 ? "12 Bln (Gratis {$promo12Free})" : '12 Bln (1 Thn)',
-                        24 => $promo12Free > 0 ? '24 Bln (Gratis '.($promo12Free * 2).')' : '24 Bln (2 Thn)',
+                        12 => $promo12Free > 0 ? "12 Bln (Gratis {$promo12Free})" : '12 Bln',
+                        24 => $promo12Free > 0 ? '24 Bln (Gratis '.($promo12Free * 2).')' : '24 Bln',
                     ];
                 @endphp
-                <div class="grid grid-cols-2 gap-2 sm:grid-cols-5">
-                    @foreach ($monthOptions as $count => $label)
-                        <div class="radio-pill">
-                            <input type="radio" id="pay-months-{{ $count }}" name="months_count" value="{{ $count }}" @checked($count === 1)>
-                            <label for="pay-months-{{ $count }}" class="!text-[11px] sm:!text-xs">{{ $label }}</label>
-                        </div>
+
+                <div class="flex items-stretch gap-2">
+                    <button
+                        type="button"
+                        data-months-step="-1"
+                        aria-label="Kurangi 1 bulan"
+                        class="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl border border-[#CBD8D2] bg-white text-lg font-bold text-[#334155] hover:border-[#10B981] hover:text-[#047857] cursor-pointer"
+                    >
+                        −
+                    </button>
+                    <div class="relative flex-1">
+                        <input
+                            type="number"
+                            id="pay-months-count"
+                            name="months_count"
+                            min="1"
+                            max="60"
+                            step="1"
+                            value="1"
+                            inputmode="numeric"
+                            required
+                            class="field-input font-numeric text-center font-bold !pr-14"
+                        >
+                        <span class="pointer-events-none absolute inset-y-0 right-3.5 flex items-center text-xs font-semibold text-[#64748B]" aria-hidden="true">Bulan</span>
+                    </div>
+                    <button
+                        type="button"
+                        data-months-step="1"
+                        aria-label="Tambah 1 bulan"
+                        class="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl border border-[#CBD8D2] bg-white text-lg font-bold text-[#334155] hover:border-[#10B981] hover:text-[#047857] cursor-pointer"
+                    >
+                        +
+                    </button>
+                </div>
+
+                <div class="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Pilihan cepat jumlah bulan">
+                    @foreach ($monthPresets as $count => $label)
+                        <button
+                            type="button"
+                            data-months-preset="{{ $count }}"
+                            aria-pressed="{{ $count === 1 ? 'true' : 'false' }}"
+                            class="month-preset-btn"
+                        >
+                            {{ $label }}
+                        </button>
                     @endforeach
                 </div>
-            </fieldset>
+            </div>
 
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
@@ -609,8 +718,38 @@
             </div>
 
             <div class="rounded-xl border border-[#BAE6FD] bg-[#F0F9FF]/70 p-4 space-y-3">
-                <p class="text-xs font-bold uppercase tracking-wider text-[#0369A1]">Strategi Bayar di Muka &amp; Cadangan Operasional</p>
-                <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+                <p class="text-xs font-bold uppercase tracking-wider text-[#0369A1]">Tarif Default, Promo Bayar di Muka &amp; Cadangan</p>
+                <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+                    <div>
+                        <label for="cs-default-fee" class="mb-1.5 block text-xs font-semibold text-[#334155]">Tarif IPL Default / Bln</label>
+                        <div class="input-group">
+                            <span class="input-prefix" aria-hidden="true">Rp</span>
+                            <input
+                                type="text"
+                                id="cs-default-fee"
+                                name="default_monthly_fee"
+                                inputmode="numeric"
+                                data-rupiah-input
+                                value="{{ number_format((int) ($quickClusterSetting->default_monthly_fee ?? 200000), 0, ',', '.') }}"
+                                class="field-input field-input--with-prefix font-numeric bg-white"
+                            >
+                        </div>
+                    </div>
+                    <div>
+                        <label for="cs-op-buffer" class="mb-1.5 block text-xs font-semibold text-[#334155]">Cadangan Wajib Operasional</label>
+                        <div class="input-group">
+                            <span class="input-prefix" aria-hidden="true">Rp</span>
+                            <input
+                                type="text"
+                                id="cs-op-buffer"
+                                name="operational_buffer_amount"
+                                inputmode="numeric"
+                                data-rupiah-input
+                                value="{{ number_format((int) ($quickClusterSetting->operational_buffer_amount ?? 0), 0, ',', '.') }}"
+                                class="field-input field-input--with-prefix font-numeric bg-white"
+                            >
+                        </div>
+                    </div>
                     <div>
                         <label for="cs-promo-6m" class="mb-1.5 block text-xs font-semibold text-[#334155]">Diskon Paket 6 Bln (%)</label>
                         <input
@@ -635,39 +774,57 @@
                             class="field-input font-numeric bg-white"
                         >
                     </div>
-                    <div>
-                        <label for="cs-op-buffer" class="mb-1.5 block text-xs font-semibold text-[#334155]">Cadangan Wajib (Rp)</label>
-                        <div class="input-group">
-                            <span class="input-prefix" aria-hidden="true">Rp</span>
-                            <input
-                                type="text"
-                                id="cs-op-buffer"
-                                name="operational_buffer_amount"
-                                inputmode="numeric"
-                                data-rupiah-input
-                                value="{{ number_format((int) ($quickClusterSetting->operational_buffer_amount ?? 0), 0, ',', '.') }}"
-                                class="field-input field-input--with-prefix font-numeric bg-white"
-                            >
-                        </div>
-                    </div>
                 </div>
-                <p class="text-[11px] text-[#0369A1]/85">Isi <strong>Cadangan Wajib = 0</strong> untuk menghitung otomatis <strong>1× rata-rata biaya rutin bulanan</strong> saat menentukan Kelebihan Dana di Laporan.</p>
+                <p class="text-[11px] text-[#0369A1]/85">Isi <strong>Cadangan Wajib = 0</strong> untuk otomatis <strong>1× rata-rata biaya rutin bulanan</strong> saat menghitung Kelebihan Dana.</p>
+            </div>
+
+            <div>
+                <label for="cs-payment-instruction" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#475569]">
+                    Instruksi Transfer / Catatan Pesan WhatsApp (Opsional)
+                </label>
+                <textarea
+                    id="cs-payment-instruction"
+                    name="payment_instruction"
+                    rows="2"
+                    maxlength="500"
+                    placeholder="Misal: Transfer ke BCA 123-456-7890 a.n. Kas Cluster Harmony 2 dengan menambahkan 3 digit Kode Bayar di akhir nominal."
+                    class="field-textarea text-xs"
+                >{{ $quickClusterSetting->payment_instruction }}</textarea>
+                <p class="mt-1 text-[11px] text-[#64748B]">Otomatis disisipkan di akhir pesan tagihan WhatsApp (tab Tunggakan) dan Kwitansi WA.</p>
             </div>
 
             <div class="space-y-3">
-                <p class="text-xs font-bold uppercase tracking-wider text-[#475569]">Penandatangan Laporan Resmi Bulanan</p>
+                <p class="text-xs font-bold uppercase tracking-wider text-[#475569]">Jabatan &amp; Nama Penandatangan Laporan Resmi</p>
                 <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
-                    <div>
-                        <label for="cs-admin-name" class="mb-1.5 block text-xs font-semibold text-[#334155]">Admin IPL</label>
-                        <input type="text" id="cs-admin-name" name="admin_name" value="{{ $quickClusterSetting->admin_name }}" maxlength="120" placeholder="Nama Admin IPL" class="field-input">
+                    <div class="space-y-2 rounded-xl border border-[#E2ECE7] bg-[#FAFDFB] p-3">
+                        <div>
+                            <label for="cs-admin-title" class="mb-1 block text-[10px] font-bold uppercase tracking-wider text-[#64748B]">Jabatan 1</label>
+                            <input type="text" id="cs-admin-title" name="admin_title" value="{{ $quickClusterSetting->admin_title ?: 'Admin IPL' }}" maxlength="80" placeholder="Admin IPL" class="field-input sm:!min-h-[38px] sm:!py-1.5 sm:!text-xs font-semibold">
+                        </div>
+                        <div>
+                            <label for="cs-admin-name" class="mb-1 block text-[10px] font-bold uppercase tracking-wider text-[#64748B]">Nama Pejabat 1</label>
+                            <input type="text" id="cs-admin-name" name="admin_name" value="{{ $quickClusterSetting->admin_name }}" maxlength="120" placeholder="Nama lengkap" class="field-input sm:!min-h-[38px] sm:!py-1.5 sm:!text-xs">
+                        </div>
                     </div>
-                    <div>
-                        <label for="cs-rt1-name" class="mb-1.5 block text-xs font-semibold text-[#334155]">Ketua RT 001</label>
-                        <input type="text" id="cs-rt1-name" name="chairman_rt1_name" value="{{ $quickClusterSetting->chairman_rt1_name }}" maxlength="120" placeholder="Nama Ketua RT 001" class="field-input">
+                    <div class="space-y-2 rounded-xl border border-[#E2ECE7] bg-[#FAFDFB] p-3">
+                        <div>
+                            <label for="cs-rt1-title" class="mb-1 block text-[10px] font-bold uppercase tracking-wider text-[#64748B]">Jabatan 2</label>
+                            <input type="text" id="cs-rt1-title" name="chairman_rt1_title" value="{{ $quickClusterSetting->chairman_rt1_title ?: 'Ketua RT 001' }}" maxlength="80" placeholder="Ketua RT 001" class="field-input sm:!min-h-[38px] sm:!py-1.5 sm:!text-xs font-semibold">
+                        </div>
+                        <div>
+                            <label for="cs-rt1-name" class="mb-1 block text-[10px] font-bold uppercase tracking-wider text-[#64748B]">Nama Pejabat 2</label>
+                            <input type="text" id="cs-rt1-name" name="chairman_rt1_name" value="{{ $quickClusterSetting->chairman_rt1_name }}" maxlength="120" placeholder="Nama lengkap" class="field-input sm:!min-h-[38px] sm:!py-1.5 sm:!text-xs">
+                        </div>
                     </div>
-                    <div>
-                        <label for="cs-rt2-name" class="mb-1.5 block text-xs font-semibold text-[#334155]">Ketua RT 002</label>
-                        <input type="text" id="cs-rt2-name" name="chairman_rt2_name" value="{{ $quickClusterSetting->chairman_rt2_name }}" maxlength="120" placeholder="Nama Ketua RT 002" class="field-input">
+                    <div class="space-y-2 rounded-xl border border-[#E2ECE7] bg-[#FAFDFB] p-3">
+                        <div>
+                            <label for="cs-rt2-title" class="mb-1 block text-[10px] font-bold uppercase tracking-wider text-[#64748B]">Jabatan 3</label>
+                            <input type="text" id="cs-rt2-title" name="chairman_rt2_title" value="{{ $quickClusterSetting->chairman_rt2_title ?: 'Ketua RT 002' }}" maxlength="80" placeholder="Ketua RT 002" class="field-input sm:!min-h-[38px] sm:!py-1.5 sm:!text-xs font-semibold">
+                        </div>
+                        <div>
+                            <label for="cs-rt2-name" class="mb-1 block text-[10px] font-bold uppercase tracking-wider text-[#64748B]">Nama Pejabat 3</label>
+                            <input type="text" id="cs-rt2-name" name="chairman_rt2_name" value="{{ $quickClusterSetting->chairman_rt2_name }}" maxlength="120" placeholder="Nama lengkap" class="field-input sm:!min-h-[38px] sm:!py-1.5 sm:!text-xs">
+                        </div>
                     </div>
                 </div>
             </div>
@@ -691,28 +848,51 @@
                 </div>
                 <p class="text-[11px] text-[#52606D]">Bagikan link berikut ke grup WA warga agar mereka dapat memantau laporan kas &amp; status lunas unit tanpa bisa mengedit dan tanpa menampilkan nomor HP.</p>
                 <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                    <input type="text" readonly value="{{ $publicTransparencyUrl }}" aria-label="Link Transparansi Warga" class="field-input !min-h-[38px] !py-1.5 font-numeric !text-xs bg-white text-[#334155]">
-                    <div class="flex items-center gap-1.5 shrink-0">
+                    <input type="text" readonly value="{{ $publicTransparencyUrl }}" aria-label="Link Transparansi Warga" class="field-input sm:!min-h-[38px] sm:!py-1.5 font-numeric sm:!text-xs bg-white text-[#334155]">
+                    <div class="grid grid-cols-3 sm:flex items-center gap-1.5 shrink-0">
                         <button
                             type="button"
                             data-copy-wa="{{ $publicTransparencyUrl }}"
                             data-copy-toast="Link transparansi warga berhasil disalin!"
-                            class="flex-1 sm:flex-none inline-flex min-h-[38px] items-center justify-center gap-1 rounded-xl border border-[#A7F3D0] bg-[#ECFDF5] px-3 py-1.5 text-xs font-bold text-[#047857] hover:bg-[#D1FAE5] cursor-pointer"
+                            class="inline-flex min-h-[42px] sm:min-h-[38px] items-center justify-center gap-1 rounded-xl border border-[#A7F3D0] bg-[#ECFDF5] px-2.5 sm:px-3 py-1.5 text-xs font-bold text-[#047857] hover:bg-[#D1FAE5] cursor-pointer whitespace-nowrap"
                         >
-                            <i data-lucide="copy" class="h-3.5 w-3.5" aria-hidden="true"></i>
+                            <i data-lucide="copy" class="h-3.5 w-3.5 shrink-0" aria-hidden="true"></i>
                             <span>Salin</span>
                         </button>
                         <a
                             href="{{ $publicTransparencyUrl }}"
                             target="_blank"
                             rel="noopener noreferrer"
-                            class="flex-1 sm:flex-none inline-flex min-h-[38px] items-center justify-center gap-1 rounded-xl border border-[#CBD8D2] bg-white px-3 py-1.5 text-xs font-semibold text-[#334155] hover:bg-[#F1F5F9]"
+                            class="inline-flex min-h-[42px] sm:min-h-[38px] items-center justify-center gap-1 rounded-xl border border-[#CBD8D2] bg-white px-2.5 sm:px-3 py-1.5 text-xs font-semibold text-[#334155] hover:bg-[#F1F5F9] whitespace-nowrap"
                         >
-                            <i data-lucide="external-link" class="h-3.5 w-3.5" aria-hidden="true"></i>
+                            <i data-lucide="external-link" class="h-3.5 w-3.5 shrink-0" aria-hidden="true"></i>
                             <span>Buka</span>
                         </a>
+                        <button
+                            type="submit"
+                            form="form-regen-public-token"
+                            title="Acak ulang token link transparansi (link lama langsung nonaktif)"
+                            class="inline-flex min-h-[42px] sm:min-h-[38px] items-center justify-center gap-1 rounded-xl border border-[#FED7AA] bg-[#FFF7ED] px-2.5 sm:px-3 py-1.5 text-xs font-bold text-[#C2410C] hover:bg-[#FFEDD5] cursor-pointer whitespace-nowrap"
+                        >
+                            <i data-lucide="refresh-cw" class="h-3.5 w-3.5 shrink-0" aria-hidden="true"></i>
+                            <span>Acak</span>
+                        </button>
                     </div>
                 </div>
+            </div>
+
+            <div class="rounded-xl border border-[#DCE9E2] bg-[#F8FBF9] p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div>
+                    <p class="text-xs font-bold uppercase tracking-wider text-[#475569]">Arsip &amp; Backup Data Mandiri</p>
+                    <p class="mt-0.5 text-[11px] text-[#52606D]">Unduh salinan penuh seluruh data warga, pembayaran, pengeluaran, mutasi internal &amp; pengaturan (JSON).</p>
+                </div>
+                <a
+                    href="{{ route('cluster-settings.backup') }}"
+                    class="w-full sm:w-auto shrink-0 inline-flex min-h-[42px] sm:min-h-[38px] items-center justify-center gap-1.5 rounded-xl border border-[#CBD8D2] bg-white px-3.5 py-2 text-xs font-bold text-[#334155] hover:border-[#10B981] hover:text-[#047857]"
+                >
+                    <i data-lucide="download" class="h-3.5 w-3.5 text-[#059669]" aria-hidden="true"></i>
+                    <span>Backup JSON</span>
+                </a>
             </div>
 
             <div class="rounded-xl border border-[#DCE9E2] bg-[#F8FBF9] p-4 space-y-2.5">
@@ -744,6 +924,9 @@
                     Simpan Pengaturan
                 </button>
             </div>
+        </form>
+        <form id="form-regen-public-token" action="{{ route('cluster-settings.regenerate-token') }}" method="POST" class="hidden">
+            @csrf
         </form>
     </dialog>
     {{-- Global Modal 5: Mutasi Internal (Tarik Tunai Bank -> Kas Tunai / Setor Tunai -> Bank) --}}

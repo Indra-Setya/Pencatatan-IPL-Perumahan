@@ -243,8 +243,8 @@
         @yield('content')
     </main>
 
-    <footer class="no-print hidden lg:block mt-10 border-t border-[#DCE9E2]/80 py-6 text-center text-xs text-[#64748B]">
-        <div class="mx-auto flex w-full max-w-[1760px] items-center justify-between gap-2 px-6 lg:px-8 2xl:px-10">
+    <footer class="hidden lg:block print:block mt-10 print:mt-4 border-t border-[#DCE9E2]/80 py-6 print:py-2.5 text-center text-xs print:text-[10px] text-[#64748B]">
+        <div class="mx-auto flex w-full max-w-[1760px] items-center justify-between gap-2 px-6 lg:px-8 2xl:px-10 print:px-0">
             <span><strong>LokaIPL</strong> · Sistem Administrasi &amp; Kas Iuran Pengelolaan Lingkungan</span>
             <span class="font-numeric">Periode aktif: {{ $quickBilling->formatMonthLong($quickBilling->currentMonth()) }}</span>
         </div>

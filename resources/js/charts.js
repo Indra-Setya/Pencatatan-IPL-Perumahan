@@ -632,5 +632,15 @@ export function initCharts({ formatRupiah, formatCompactRupiah, observeWhenVisib
         observeWhenVisible(lazyCanvases, mountChart);
     }
 
+    // Ensure every chart is rendered & sized crisply before browser Print / Save PDF
+    window.addEventListener('beforeprint', () => {
+        canvases.forEach(mountChart);
+        Object.values(Chart.instances || {}).forEach((chart) => {
+            if (chart && typeof chart.resize === 'function') {
+                chart.resize();
+            }
+        });
+    });
+
     applyThemeToCharts();
 }

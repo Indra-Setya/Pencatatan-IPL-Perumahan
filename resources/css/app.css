@@ -2002,24 +2002,62 @@ dialog::backdrop {
 }
 
 @media print {
+    @page {
+        size: A4 portrait;
+        margin: 10mm;
+    }
+
     :root {
         color-scheme: light !important;
         --color-paper: #FFFFFF;
         --color-surface: #FFFFFF;
         --color-ink: #0F172A;
         --color-ink-muted: #52606D;
-        --color-line: #E1ECE6;
+        --color-line: #DCE9E2;
     }
+
+    * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+
     .no-print {
         display: none !important;
     }
+
     body {
-        background: #FFFFFF !important;
+        background: #F6FAF8 !important;
+        background-image: none !important;
         color: #0F172A !important;
     }
+
+    main.page-content {
+        padding: 0 !important;
+        max-width: 100% !important;
+    }
+
+    [data-reveal],
+    [data-reveal][data-reveal-state='pending'] {
+        opacity: 1 !important;
+        transform: none !important;
+        animation: none !important;
+    }
+
     .ledger-card,
     .treasury-hero {
         box-shadow: none !important;
         break-inside: avoid;
+    }
+
+    .hero-amount {
+        font-size: 1.55rem !important;
+    }
+
+    .kpi-amount {
+        font-size: 1.05rem !important;
+    }
+
+    .page-title {
+        font-size: 1.45rem !important;
     }
 }

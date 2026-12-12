@@ -313,7 +313,7 @@
                 $sig2Title = $official['setting']->chairman_rt1_title ?: 'Ketua RT 001';
                 $sig3Title = $official['setting']->chairman_rt2_title ?: 'Ketua RT 002';
             @endphp
-            <div class="grid grid-cols-1 gap-8 sm:grid-cols-3 text-center">
+            <div class="grid grid-cols-1 gap-8 sm:grid-cols-3 print:grid-cols-3 text-center">
                 <div>
                     <p class="text-xs text-[#52606D]">Dibuat oleh,</p>
                     <p class="text-xs font-bold uppercase tracking-wider text-[#0F172A]">{{ $sig1Title }}</p>

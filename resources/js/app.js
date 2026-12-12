@@ -1125,6 +1125,17 @@ function initRupiahCounters() {
     };
 
     observeWhenVisible(counters, animateCounter);
+
+    // Guarantee exact final Rupiah figures if user triggers Print before count-up finishes
+    window.addEventListener('beforeprint', () => {
+        counters.forEach((el) => {
+            const target = Number(el.getAttribute('data-countup'));
+            if (Number.isFinite(target)) {
+                el.dataset.counted = '1';
+                el.textContent = formatRupiah(target);
+            }
+        });
+    });
 }
 
 let chartsModule = null;

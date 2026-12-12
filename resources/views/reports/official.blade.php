@@ -308,26 +308,31 @@
                 {{ $official['setting']->cluster_name }}, <span class="font-numeric">{{ now()->format('d/m/Y') }}</span>
             </p>
 
+            @php
+                $sig1Title = $official['setting']->admin_title ?: 'Admin IPL';
+                $sig2Title = $official['setting']->chairman_rt1_title ?: 'Ketua RT 001';
+                $sig3Title = $official['setting']->chairman_rt2_title ?: 'Ketua RT 002';
+            @endphp
             <div class="grid grid-cols-1 gap-8 sm:grid-cols-3 text-center">
                 <div>
                     <p class="text-xs text-[#52606D]">Dibuat oleh,</p>
-                    <p class="text-xs font-bold uppercase tracking-wider text-[#0F172A]">Admin IPL</p>
+                    <p class="text-xs font-bold uppercase tracking-wider text-[#0F172A]">{{ $sig1Title }}</p>
                     <div class="mx-auto mt-16 mb-2 w-40 border-b border-[#64748B]"></div>
-                    <p class="text-sm font-bold text-[#0F172A]">{{ $official['setting']->admin_name ?: 'Admin IPL' }}</p>
+                    <p class="text-sm font-bold text-[#0F172A]">{{ $official['setting']->admin_name ?: $sig1Title }}</p>
                 </div>
 
                 <div>
                     <p class="text-xs text-[#52606D]">Mengetahui,</p>
-                    <p class="text-xs font-bold uppercase tracking-wider text-[#0F172A]">Ketua RT 001</p>
+                    <p class="text-xs font-bold uppercase tracking-wider text-[#0F172A]">{{ $sig2Title }}</p>
                     <div class="mx-auto mt-16 mb-2 w-40 border-b border-[#64748B]"></div>
-                    <p class="text-sm font-bold text-[#0F172A]">{{ $official['setting']->chairman_rt1_name ?: 'Ketua RT 001' }}</p>
+                    <p class="text-sm font-bold text-[#0F172A]">{{ $official['setting']->chairman_rt1_name ?: $sig2Title }}</p>
                 </div>
 
                 <div>
                     <p class="text-xs text-[#52606D]">Mengetahui,</p>
-                    <p class="text-xs font-bold uppercase tracking-wider text-[#0F172A]">Ketua RT 002</p>
+                    <p class="text-xs font-bold uppercase tracking-wider text-[#0F172A]">{{ $sig3Title }}</p>
                     <div class="mx-auto mt-16 mb-2 w-40 border-b border-[#64748B]"></div>
-                    <p class="text-sm font-bold text-[#0F172A]">{{ $official['setting']->chairman_rt2_name ?: 'Ketua RT 002' }}</p>
+                    <p class="text-sm font-bold text-[#0F172A]">{{ $official['setting']->chairman_rt2_name ?: $sig3Title }}</p>
                 </div>
             </div>
 

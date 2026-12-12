@@ -96,7 +96,7 @@
 
     {{-- 12-Month Matrix Table (Horizontally scrollable on narrow screens with sticky first column) --}}
     <section data-reveal class="ledger-card overflow-hidden">
-        <div class="border-b border-[#E2ECE7] px-5 py-3.5 flex items-center justify-between gap-2">
+        <div class="border-b border-[#E2ECE7] px-4 sm:px-5 py-3.5 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
             <h2 id="matrix-table-title" class="text-sm font-bold text-[#0F172A]">
                 {{ $setting->cluster_name }} · Rekap Pembayaran IPL {{ $matrix['year'] }}
             </h2>
@@ -107,37 +107,37 @@
             <table class="ledger-table w-full text-xs">
                 <thead>
                     <tr>
-                        <th scope="col" class="sticky left-0 z-10 bg-[#F2F8F5] min-w-[165px] border-r border-[#DCE9E2]">Unit &amp; Warga</th>
+                        <th scope="col" class="matrix-sticky-head sticky left-0 z-10 bg-[#F2F8F5] min-w-[132px] sm:min-w-[175px] border-r border-[#DCE9E2]">Unit &amp; Warga</th>
                         @foreach ($matrix['months'] as $m)
-                            <th scope="col" class="text-center px-2 min-w-[56px]">{{ $m['short'] }}</th>
+                            <th scope="col" class="text-center px-1.5 sm:px-2 min-w-[48px] sm:min-w-[56px]">{{ $m['short'] }}</th>
                         @endforeach
-                        <th scope="col" class="text-right min-w-[84px]">Ringkasan</th>
+                        <th scope="col" class="text-right min-w-[80px] sm:min-w-[84px]">Ringkasan</th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse ($matrix['rows'] as $row)
                         @php $res = $row['resident']; @endphp
                         <tr>
-                            <th scope="row" class="sticky left-0 z-10 bg-white border-r border-[#EEF4F1] text-left">
-                                <div class="flex items-center gap-2">
-                                    <span class="inline-flex shrink-0 rounded-md bg-[#059669] px-1.5 py-0.5 font-numeric text-[11px] font-bold text-white">
+                            <th scope="row" class="matrix-sticky-cell sticky left-0 z-10 bg-white border-r border-[#EEF4F1] text-left">
+                                <div class="flex items-center gap-1.5 sm:gap-2">
+                                    <span class="inline-flex shrink-0 rounded-md bg-[#059669] px-1.5 py-0.5 font-numeric text-[10px] sm:text-[11px] font-bold text-white">
                                         {{ $res->unit_code }}
                                     </span>
                                     <div class="min-w-0">
-                                        <p class="truncate max-w-[120px] sm:max-w-[170px] font-semibold text-[#0F172A]">{{ $res->name }}</p>
-                                        <p class="text-[10px] text-[#64748B]">{{ $res->block }}</p>
+                                        <p class="truncate max-w-[78px] sm:max-w-[170px] font-semibold text-[#0F172A]">{{ $res->name }}</p>
+                                        <p class="text-[10px] text-[#64748B] truncate max-w-[78px] sm:max-w-[170px]">{{ $res->block }}</p>
                                     </div>
                                 </div>
                             </th>
 
                             @foreach ($matrix['months'] as $m)
                                 @php $cell = $row['cells'][$m['ym']]; @endphp
-                                <td class="text-center !px-1.5">
+                                <td class="text-center !px-1 sm:!px-1.5">
                                     @if ($cell['status'] === 'lunas' && $cell['payment_id'])
                                         <a
                                             href="{{ route('payments.receipt', $cell['payment_id']) }}"
                                             title="Lunas {{ $m['long'] }} {{ $matrix['year'] }} · Klik lihat kwitansi {{ $cell['receipt_number'] }}"
-                                            class="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#059669] text-white font-bold shadow-2xs hover:bg-[#047857]"
+                                            class="inline-flex h-8 w-8 sm:h-7 sm:w-7 items-center justify-center rounded-lg bg-[#059669] text-white font-bold shadow-2xs hover:bg-[#047857]"
                                             aria-label="{{ $res->unit_code }} {{ $m['long'] }} lunas"
                                         >
                                             ✓
@@ -145,7 +145,7 @@
                                     @elseif ($cell['status'] === 'lunas_awal')
                                         <span
                                             title="Lunas (Sinkron Awal) · {{ $m['long'] }} {{ $matrix['year'] }}"
-                                            class="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#D1FAE5] text-[#047857] font-bold"
+                                            class="inline-flex h-8 w-8 sm:h-7 sm:w-7 items-center justify-center rounded-lg bg-[#D1FAE5] text-[#047857] font-bold"
                                         >
                                             ✓
                                         </span>
@@ -158,13 +158,13 @@
                                             data-fee="{{ $res->monthly_fee }}"
                                             data-months-count="1"
                                             title="Belum bayar {{ $m['long'] }} {{ $matrix['year'] }} · Klik catat bayar"
-                                            class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-[#FDBA74] bg-[#FFEDD5] text-[#C2410C] font-extrabold hover:bg-[#FED7AA] cursor-pointer"
+                                            class="inline-flex h-8 w-8 sm:h-7 sm:w-7 items-center justify-center rounded-lg border border-[#FDBA74] bg-[#FFEDD5] text-[#C2410C] font-extrabold hover:bg-[#FED7AA] cursor-pointer"
                                             aria-label="Catat bayar {{ $res->unit_code }} {{ $m['long'] }}"
                                         >
                                             !
                                         </button>
                                     @else
-                                        <span class="inline-flex h-7 w-7 items-center justify-center rounded-lg text-[#CBD5E1]" aria-label="Belum berjalan">—</span>
+                                        <span class="inline-flex h-8 w-8 sm:h-7 sm:w-7 items-center justify-center rounded-lg text-[#CBD5E1]" aria-label="Belum berjalan">—</span>
                                     @endif
                                 </td>
                             @endforeach

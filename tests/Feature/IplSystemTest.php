@@ -608,12 +608,12 @@ class IplSystemTest extends TestCase
             ->assertSee('Sisa Saldo Awal')
             ->assertSee('Pemasukan November 2025')
             ->assertSee('Pengeluaran November 2025')
-            ->assertSee('Saldo Akhir')
-            ->assertSee('Saldo Kas (Tunai)')
-            ->assertSee('Saldo Bank')
-            ->assertSee('Pemasukan &amp; Pengeluaran (November 2025)', false)
-            ->assertSee('Porsi Pengeluaran (November 2025)')
+            ->assertSee('Saldo Kas Akhir')
+            ->assertSee('Kas Tunai')
+            ->assertSee('Bank')
+            ->assertSee('Grafik Arus Kas 6 Bulan Terakhir')
+            ->assertSee('Pengeluaran per Kategori (November 2025)')
             ->assertSee('Tren Pembayaran Harian (November 2025)')
-            ->assertSee('Tren Pembayaran Bulanan (6 Bulan)');
+            ->assertSee('Pemasukan &amp; Pengeluaran (November 2025)', false);
     }
 }

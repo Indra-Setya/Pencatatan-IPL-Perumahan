@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\IplPayment;
 use App\Models\Resident;
 use App\Services\IplBillingService;
 use Illuminate\Http\Request;
@@ -50,7 +51,24 @@ class ReportController extends Controller
         $year = (int) $request->query('year', now()->year);
         $block = (string) $request->query('block', '');
         $currentYear = now()->year;
-        $years = [$currentYear, $currentYear - 1, $currentYear - 2];
+
+        $yearSet = [
+            $currentYear + 2 => true,
+            $currentYear + 1 => true,
+            $currentYear => true,
+            $currentYear - 1 => true,
+            $currentYear - 2 => true,
+            $year => true,
+        ];
+
+        foreach (IplPayment::query()->select('billing_month')->distinct()->pluck('billing_month') as $bm) {
+            if (is_string($bm) && preg_match('/^(\d{4})-/', $bm, $m) === 1) {
+                $yearSet[(int) $m[1]] = true;
+            }
+        }
+
+        $years = array_keys($yearSet);
+        rsort($years);
         $blocks = Resident::query()->where('is_active', true)->distinct()->orderBy('block')->pluck('block');
 
         return view('reports.matrix', [

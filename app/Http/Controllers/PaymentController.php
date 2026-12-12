@@ -41,26 +41,24 @@ class PaymentController extends Controller
             $query->where('payment_method', $selectedMethod);
         }
 
-        if ($selectedBlock !== '' || $search !== '') {
-            $query->where(function ($outer) use ($selectedBlock, $search): void {
-                $outer->whereHas('resident', function ($residentQuery) use ($selectedBlock, $search): void {
-                    if ($selectedBlock !== '') {
-                        $residentQuery->where('block', $selectedBlock);
-                    }
+        if ($selectedBlock !== '') {
+            $query->whereHas('resident', function ($residentQuery) use ($selectedBlock): void {
+                $residentQuery->where('block', $selectedBlock);
+            });
+        }
 
-                    if ($search !== '') {
-                        $residentQuery->where(function ($sub) use ($search): void {
-                            $sub->whereLike('name', "%{$search}%", caseSensitive: false)
-                                ->orWhereLike('unit_code', "%{$search}%", caseSensitive: false)
-                                ->orWhereLike('payment_code', "%{$search}%", caseSensitive: false);
-                        });
-                    }
-                });
-
-                if ($search !== '' && $selectedBlock === '') {
-                    $outer->orWhereLike('receipt_number', "%{$search}%", caseSensitive: false)
-                        ->orWhereLike('reference_code', "%{$search}%", caseSensitive: false);
-                }
+        if ($search !== '') {
+            $query->where(function ($outer) use ($search): void {
+                $outer->whereHas('resident', function ($residentQuery) use ($search): void {
+                    $residentQuery->where(function ($sub) use ($search): void {
+                        $sub->whereLike('name', "%{$search}%", caseSensitive: false)
+                            ->orWhereLike('unit_code', "%{$search}%", caseSensitive: false)
+                            ->orWhereLike('payment_code', "%{$search}%", caseSensitive: false);
+                    });
+                })
+                    ->orWhereLike('receipt_number', "%{$search}%", caseSensitive: false)
+                    ->orWhereLike('reference_code', "%{$search}%", caseSensitive: false)
+                    ->orWhereLike('notes', "%{$search}%", caseSensitive: false);
             });
         }
 
@@ -204,26 +202,24 @@ class PaymentController extends Controller
             $query->where('payment_method', $selectedMethod);
         }
 
-        if ($selectedBlock !== '' || $search !== '') {
-            $query->where(function ($outer) use ($selectedBlock, $search): void {
-                $outer->whereHas('resident', function ($residentQuery) use ($selectedBlock, $search): void {
-                    if ($selectedBlock !== '') {
-                        $residentQuery->where('block', $selectedBlock);
-                    }
+        if ($selectedBlock !== '') {
+            $query->whereHas('resident', function ($residentQuery) use ($selectedBlock): void {
+                $residentQuery->where('block', $selectedBlock);
+            });
+        }
 
-                    if ($search !== '') {
-                        $residentQuery->where(function ($sub) use ($search): void {
-                            $sub->whereLike('name', "%{$search}%", caseSensitive: false)
-                                ->orWhereLike('unit_code', "%{$search}%", caseSensitive: false)
-                                ->orWhereLike('payment_code', "%{$search}%", caseSensitive: false);
-                        });
-                    }
-                });
-
-                if ($search !== '' && $selectedBlock === '') {
-                    $outer->orWhereLike('receipt_number', "%{$search}%", caseSensitive: false)
-                        ->orWhereLike('reference_code', "%{$search}%", caseSensitive: false);
-                }
+        if ($search !== '') {
+            $query->where(function ($outer) use ($search): void {
+                $outer->whereHas('resident', function ($residentQuery) use ($search): void {
+                    $residentQuery->where(function ($sub) use ($search): void {
+                        $sub->whereLike('name', "%{$search}%", caseSensitive: false)
+                            ->orWhereLike('unit_code', "%{$search}%", caseSensitive: false)
+                            ->orWhereLike('payment_code', "%{$search}%", caseSensitive: false);
+                    });
+                })
+                    ->orWhereLike('receipt_number', "%{$search}%", caseSensitive: false)
+                    ->orWhereLike('reference_code', "%{$search}%", caseSensitive: false)
+                    ->orWhereLike('notes', "%{$search}%", caseSensitive: false);
             });
         }
 
@@ -283,39 +279,18 @@ class PaymentController extends Controller
         $payment->load('resident');
         $validated = $request->validated();
         $unitCode = $payment->resident?->unit_code ?? '-';
+        $applyGroup = $request->boolean('apply_group');
 
-        if ($request->boolean('apply_group')) {
-            $siblings = $this->billingService->findTransferSiblings($payment);
-            $count = max(1, $siblings->count());
-            $totalAmount = (int) $validated['amount'];
-            $base = intdiv($totalAmount, $count);
-            $rem = $totalAmount - ($base * $count);
-
-            DB::transaction(function () use ($siblings, $validated, $base, $rem): void {
-                foreach ($siblings->values() as $idx => $row) {
-                    $row->update([
-                        'amount' => $base + ($idx === 0 ? $rem : 0),
-                        'paid_at' => $validated['paid_at'],
-                        'payment_method' => $validated['payment_method'],
-                        'reference_code' => $validated['reference_code'] ?? null,
-                        'notes' => $validated['notes'] ?? null,
-                    ]);
-                }
-            });
-
-            $label = $count > 1 ? "{$count} bulan" : $this->billingService->formatMonthShort($payment->billing_month);
-
-            return redirect()
-                ->back()
-                ->with('success', "Transaksi pembayaran {$unitCode} ({$label}) berhasil diperbarui.");
-        }
-
-        $payment->update($validated);
-        $monthLabel = $this->billingService->formatMonthShort($payment->billing_month);
+        $updated = $this->billingService->updatePaymentTransfer($payment, $validated, $applyGroup);
+        $months = $updated->pluck('billing_month')->sort()->values()->all();
+        $count = count($months);
+        $periodSummary = $count > 1
+            ? $this->billingService->formatMonthShort($months[0]).' – '.$this->billingService->formatMonthShort($months[$count - 1])." ({$count} bln)"
+            : $this->billingService->formatMonthShort($months[0] ?? $payment->billing_month);
 
         return redirect()
             ->back()
-            ->with('success', "Catatan pembayaran {$unitCode} periode {$monthLabel} berhasil diperbarui.");
+            ->with('success', "Transaksi pembayaran {$unitCode} periode {$periodSummary} berhasil diperbarui.");
     }
 
     public function destroy(Request $request, IplPayment $payment): RedirectResponse
@@ -327,17 +302,17 @@ class PaymentController extends Controller
         if ($request->boolean('apply_group')) {
             $siblings = $this->billingService->findTransferSiblings($payment);
             $count = $siblings->count();
+            $removedMonths = $siblings->pluck('billing_month')->values()->all();
             $periodLabel = $this->billingService->groupPaymentsIntoTransfers($siblings)->first()['period_label']
                 ?? $this->billingService->formatMonthShort($payment->billing_month);
 
-            DB::transaction(function () use ($siblings, $resident): void {
+            DB::transaction(function () use ($siblings, $resident, $removedMonths): void {
                 foreach ($siblings as $row) {
                     $row->delete();
                 }
 
                 if ($resident !== null) {
-                    $resident->update(['last_paid_month' => null]);
-                    $this->billingService->advanceLastPaidMonthContiguously($resident);
+                    $this->billingService->recalculateLastPaidMonthAfterRemoval($resident, $removedMonths);
                 }
             });
 

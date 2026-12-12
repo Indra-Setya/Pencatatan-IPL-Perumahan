@@ -66,7 +66,7 @@
                     <label for="filter-q" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#52606D]">Cari Warga / Unit / Kwitansi</label>
                     <div class="input-group">
                         <i data-lucide="search" class="input-icon" aria-hidden="true"></i>
-                        <input type="search" id="filter-q" name="q" value="{{ $filters['q'] }}" placeholder="Ketik nama, unit, atau no. kwitansi..." class="field-input field-input--with-icon">
+                        <input type="search" id="filter-q" name="q" value="{{ $filters['q'] }}" placeholder="Ketik nama, unit, kode bayar (010), kwitansi, atau catatan..." class="field-input field-input--with-icon">
                     </div>
                 </div>
                 <div class="lg:col-span-2">
@@ -223,6 +223,8 @@
                                         data-open-dialog="modal-edit-payment"
                                         data-action="{{ route('payments.update', $primary) }}"
                                         data-apply-group="{{ $monthsCount > 1 ? '1' : '0' }}"
+                                        data-start-month="{{ $tx['months'][0] }}"
+                                        data-months-count="{{ $monthsCount }}"
                                         data-period-label="{{ $res->unit_code }} · {{ $res->name }} ({{ $tx['period_label'] }})"
                                         data-amount="{{ $tx['total_amount'] }}"
                                         data-date="{{ $tx['paid_at']->toDateString() }}"
@@ -319,7 +321,7 @@
     </dialog>
 
     {{-- Edit Payment Native Dialog --}}
-    <dialog id="modal-edit-payment" closedby="any" aria-labelledby="modal-edit-payment-title">
+    <dialog id="modal-edit-payment" class="modal-lg" closedby="any" aria-labelledby="modal-edit-payment-title">
         <div class="sm:hidden mx-auto mt-2.5 h-1.5 w-11 rounded-full bg-[#CBD8D2]" aria-hidden="true"></div>
         <div class="flex items-center justify-between gap-3 border-b border-[#E2ECE7] px-5 sm:px-6 py-4">
             <div class="min-w-0">
@@ -335,6 +337,55 @@
             @csrf
             @method('PUT')
             <input type="hidden" id="edit-pay-apply-group" name="apply_group" value="0">
+
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                    <label for="edit-pay-billing-month" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#475569]">
+                        Mulai Periode Bulan <span class="text-[#DC2626]" aria-hidden="true">*</span>
+                    </label>
+                    <input type="month" id="edit-pay-billing-month" name="billing_month" required class="field-input font-numeric">
+                </div>
+                <div>
+                    <label for="edit-pay-months-count" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#475569]">
+                        Jumlah Bulan <span class="text-[#DC2626]" aria-hidden="true">*</span>
+                    </label>
+                    <div class="flex items-stretch gap-2">
+                        <button
+                            type="button"
+                            data-edit-months-step="-1"
+                            aria-label="Kurangi 1 bulan"
+                            class="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl border border-[#CBD8D2] bg-white text-lg font-bold text-[#334155] hover:border-[#10B981] hover:text-[#047857] cursor-pointer"
+                        >
+                            −
+                        </button>
+                        <div class="relative flex-1">
+                            <input
+                                type="number"
+                                id="edit-pay-months-count"
+                                name="months_count"
+                                min="1"
+                                max="60"
+                                step="1"
+                                value="1"
+                                inputmode="numeric"
+                                required
+                                class="field-input font-numeric text-center font-bold !pr-14"
+                            >
+                            <span class="pointer-events-none absolute inset-y-0 right-3.5 flex items-center text-xs font-semibold text-[#64748B]" aria-hidden="true">Bulan</span>
+                        </div>
+                        <button
+                            type="button"
+                            data-edit-months-step="1"
+                            aria-label="Tambah 1 bulan"
+                            class="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl border border-[#CBD8D2] bg-white text-lg font-bold text-[#334155] hover:border-[#10B981] hover:text-[#047857] cursor-pointer"
+                        >
+                            +
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="edit-pay-period-preview" class="rounded-xl border border-[#A7F3D0] bg-[#ECFDF5] px-3.5 py-2.5 text-xs text-[#047857]"></div>
 
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>

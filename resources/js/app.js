@@ -782,6 +782,78 @@ function initPaymentFormReactivity() {
     updatePaymentPreview();
 }
 
+function updateEditPaymentPreview() {
+    const monthInput = document.getElementById('edit-pay-billing-month');
+    const monthsCountInput = document.getElementById('edit-pay-months-count');
+    const amountInput = document.getElementById('edit-pay-amount');
+    const previewEl = document.getElementById('edit-pay-period-preview');
+
+    if (!monthInput || !monthsCountInput || !previewEl) {
+        return;
+    }
+
+    const startMonth = monthInput.value;
+    const count = Math.min(Math.max(parseInt(String(monthsCountInput.value || '1'), 10) || 1, 1), 60);
+    const totalAmount = amountInput ? Number(String(amountInput.value).replace(/[^\d]/g, '')) || 0 : 0;
+
+    if (!startMonth) {
+        previewEl.textContent = 'Pilih bulan mulai untuk melihat rentang periode IPL.';
+        return;
+    }
+
+    const monthsList = [];
+    for (let i = 0; i < count; i++) {
+        monthsList.push(formatYmLabel(addMonthsToYm(startMonth, i)));
+    }
+
+    const rangeText =
+        monthsList.length > 4
+            ? `${monthsList[0]} s/d ${monthsList[monthsList.length - 1]} (${count} bulan)`
+            : monthsList.join(' · ');
+
+    const perMonthText = count > 1 && totalAmount > 0 ? ` · Rata-rata ${formatRupiah(Math.round(totalAmount / count))}/bln` : '';
+    previewEl.innerHTML = `<span class="font-bold">Periode hasil ubah:</span> ${rangeText}<span class="font-numeric opacity-85">${perMonthText}</span>`;
+}
+
+function initEditPaymentFormReactivity() {
+    const form = document.getElementById('form-edit-payment');
+    if (!form) {
+        return;
+    }
+
+    const monthInput = document.getElementById('edit-pay-billing-month');
+    const monthsCountInput = document.getElementById('edit-pay-months-count');
+    const amountInput = document.getElementById('edit-pay-amount');
+
+    if (monthInput) {
+        monthInput.addEventListener('change', updateEditPaymentPreview);
+    }
+    if (monthsCountInput) {
+        monthsCountInput.addEventListener('input', updateEditPaymentPreview);
+        monthsCountInput.addEventListener('blur', () => {
+            const clamped = Math.min(Math.max(parseInt(String(monthsCountInput.value || '1'), 10) || 1, 1), 60);
+            monthsCountInput.value = String(clamped);
+            updateEditPaymentPreview();
+        });
+    }
+    if (amountInput) {
+        amountInput.addEventListener('input', updateEditPaymentPreview);
+    }
+
+    form.querySelectorAll('[data-edit-months-step]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            if (!monthsCountInput) {
+                return;
+            }
+            const delta = Number(btn.getAttribute('data-edit-months-step') || 0);
+            const current = parseInt(String(monthsCountInput.value || '1'), 10) || 1;
+            const next = Math.min(Math.max(current + delta, 1), 60);
+            monthsCountInput.value = String(next);
+            updateEditPaymentPreview();
+        });
+    });
+}
+
 function populateEditPaymentModal(trigger) {
     const form = document.getElementById('form-edit-payment');
     const periodEl = document.getElementById('edit-pay-period-label');
@@ -799,6 +871,12 @@ function populateEditPaymentModal(trigger) {
             el.value = formatRp ? formatDigitsWithDots(raw) : raw;
         }
     };
+    setVal('edit-pay-billing-month', 'data-start-month');
+    const monthsCountEl = document.getElementById('edit-pay-months-count');
+    if (monthsCountEl) {
+        const mc = Math.min(Math.max(parseInt(trigger.getAttribute('data-months-count') || '1', 10) || 1, 1), 60);
+        monthsCountEl.value = String(mc);
+    }
     setVal('edit-pay-amount', 'data-amount', true);
     setVal('edit-pay-date', 'data-date');
     setVal('edit-pay-ref', 'data-ref');
@@ -809,9 +887,20 @@ function populateEditPaymentModal(trigger) {
     }
 
     const method = trigger.getAttribute('data-method');
-    form.querySelectorAll('input[name="payment_method"]').forEach((radio) => {
-        radio.checked = radio.value === method;
+    let matchedMethod = false;
+    const radios = Array.from(form.querySelectorAll('input[name="payment_method"]'));
+    radios.forEach((radio) => {
+        const isMatch = radio.value === method;
+        radio.checked = isMatch;
+        if (isMatch) {
+            matchedMethod = true;
+        }
     });
+    if (!matchedMethod && radios.length > 0) {
+        radios[0].checked = true;
+    }
+
+    updateEditPaymentPreview();
 }
 
 function populateEditExpenseModal(trigger) {
@@ -1815,6 +1904,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initRupiahInputs();
     initDialogs();
     initPaymentFormReactivity();
+    initEditPaymentFormReactivity();
     initSearchableSelects();
     initPdfImportPreview();
     initAutoFilters();

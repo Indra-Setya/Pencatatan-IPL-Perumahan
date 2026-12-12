@@ -566,16 +566,21 @@ class IplBillingService
         }
     }
 
-    public function handleDeletedPayment(IplPayment $payment): void
+    public function recalculateLastPaidMonthAfterRemoval(Resident $resident, array $removedMonths): void
     {
-        $resident = $payment->resident;
+        $resident->refresh();
 
-        if ($resident === null) {
+        if (count($removedMonths) === 0) {
+            $this->advanceLastPaidMonthContiguously($resident);
+
             return;
         }
 
-        if ($resident->last_paid_month === $payment->billing_month) {
-            $previous = Carbon::createFromFormat('Y-m', $payment->billing_month)
+        sort($removedMonths);
+        $earliestRemoved = $removedMonths[0];
+
+        if ($resident->last_paid_month !== null && $resident->last_paid_month >= $earliestRemoved) {
+            $previous = Carbon::createFromFormat('Y-m', $earliestRemoved)
                 ->startOfMonth()
                 ->subMonth()
                 ->format('Y-m');
@@ -584,6 +589,147 @@ class IplBillingService
                 'last_paid_month' => $previous >= $resident->start_billing_month ? $previous : null,
             ]);
         }
+
+        $this->advanceLastPaidMonthContiguously($resident->fresh());
+    }
+
+    /**
+     * Update a single payment or grouped multi-month transfer, including shifting its start billing_month
+     * or resizing months_count while preserving transfer grouping and baseline last_paid_month safety.
+     *
+     * @param  array<string, mixed>  $validated
+     * @return Collection<int, IplPayment>
+     */
+    public function updatePaymentTransfer(IplPayment $payment, array $validated, bool $applyGroup): Collection
+    {
+        $payment->loadMissing('resident');
+        $resident = $payment->resident;
+        $existingRows = $applyGroup
+            ? $this->findTransferSiblings($payment)
+            : collect([$payment]);
+
+        /** @var Collection<int, IplPayment> $sortedExisting */
+        $sortedExisting = $existingRows->sortBy('billing_month')->values();
+        $oldMonths = $sortedExisting->pluck('billing_month')->values()->all();
+        $existingIds = $sortedExisting->pluck('id')->values()->all();
+
+        $startMonth = (string) ($validated['billing_month'] ?? $oldMonths[0] ?? $payment->billing_month);
+        $monthsCount = max(1, min(60, (int) ($validated['months_count'] ?? max(1, count($oldMonths)))));
+
+        $cursor = Carbon::createFromFormat('Y-m', $startMonth)->startOfMonth();
+        $targetMonths = [];
+
+        for ($i = 0; $i < $monthsCount; $i++) {
+            $targetMonths[] = $cursor->format('Y-m');
+            $cursor->addMonth();
+        }
+
+        if ($resident !== null) {
+            $conflicts = IplPayment::query()
+                ->where('resident_id', $resident->id)
+                ->whereNotIn('id', $existingIds)
+                ->whereIn('billing_month', $targetMonths)
+                ->orderBy('billing_month')
+                ->pluck('billing_month')
+                ->all();
+
+            if (count($conflicts) > 0) {
+                $labels = array_map(fn (string $m): string => $this->formatMonthShort($m), $conflicts);
+
+                throw ValidationException::withMessages([
+                    'billing_month' => 'Periode '.implode(', ', $labels)." sudah tercatat pada transaksi lain untuk unit {$resident->unit_code}.",
+                ]);
+            }
+        }
+
+        $totalAmount = (int) $validated['amount'];
+        $baseAmount = intdiv($totalAmount, $monthsCount);
+        $remAmount = $totalAmount - ($baseAmount * $monthsCount);
+
+        $totalDiscount = (int) $sortedExisting->sum('discount_amount');
+        $totalExtra = (int) $sortedExisting->sum('extra_fund_amount');
+        $baseDiscount = intdiv($totalDiscount, $monthsCount);
+        $remDiscount = $totalDiscount - ($baseDiscount * $monthsCount);
+
+        $preservedCreatedAt = $sortedExisting->first()?->created_at ?? now();
+        $preservedReceiptsByMonth = $sortedExisting->pluck('receipt_number', 'billing_month')->all();
+        $preservedInitialSync = (bool) ($sortedExisting->first()?->is_initial_sync ?? false);
+
+        return DB::transaction(function () use (
+            $resident,
+            $sortedExisting,
+            $oldMonths,
+            $targetMonths,
+            $validated,
+            $baseAmount,
+            $remAmount,
+            $baseDiscount,
+            $remDiscount,
+            $totalExtra,
+            $preservedCreatedAt,
+            $preservedReceiptsByMonth,
+            $preservedInitialSync,
+        ): Collection {
+            $periodChanged = $oldMonths !== $targetMonths;
+
+            if (! $periodChanged) {
+                foreach ($sortedExisting->values() as $idx => $row) {
+                    $row->update([
+                        'amount' => $baseAmount + ($idx === 0 ? $remAmount : 0),
+                        'paid_at' => $validated['paid_at'],
+                        'payment_method' => $validated['payment_method'],
+                        'reference_code' => $validated['reference_code'] ?? null,
+                        'notes' => $validated['notes'] ?? null,
+                    ]);
+                }
+
+                return $sortedExisting;
+            }
+
+            foreach ($sortedExisting as $row) {
+                $row->delete();
+            }
+
+            $updated = collect();
+
+            foreach ($targetMonths as $idx => $month) {
+                $receipt = $preservedReceiptsByMonth[$month] ?? $this->generateReceiptNumber($month);
+                $row = IplPayment::query()->create([
+                    'resident_id' => $resident?->id ?? $sortedExisting->first()->resident_id,
+                    'receipt_number' => $receipt,
+                    'billing_month' => $month,
+                    'amount' => $baseAmount + ($idx === 0 ? $remAmount : 0),
+                    'discount_amount' => $baseDiscount + ($idx === 0 ? $remDiscount : 0),
+                    'extra_fund_amount' => $idx === 0 ? $totalExtra : 0,
+                    'paid_at' => $validated['paid_at'],
+                    'payment_method' => $validated['payment_method'],
+                    'reference_code' => $validated['reference_code'] ?? null,
+                    'is_initial_sync' => $preservedInitialSync,
+                    'notes' => $validated['notes'] ?? null,
+                    'created_at' => $preservedCreatedAt,
+                    'updated_at' => now(),
+                ]);
+                $updated->push($row);
+            }
+
+            if ($resident !== null) {
+                $removedMonths = array_values(array_diff($oldMonths, $targetMonths));
+                $this->recalculateLastPaidMonthAfterRemoval($resident, $removedMonths);
+            }
+
+            return $updated;
+        });
+    }
+
+    public function handleDeletedPayment(IplPayment $payment): void
+    {
+        $resident = $payment->resident;
+
+        if ($resident === null) {
+            return;
+        }
+
+        $this->recalculateLastPaidMonthAfterRemoval($resident, [$payment->billing_month]);
     }
 
     public function generateReceiptNumber(string $billingMonth): string

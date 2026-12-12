@@ -117,7 +117,7 @@
                 ];
             @endphp
 
-            <nav aria-label="Navigasi utama" class="hidden lg:flex items-center gap-0.5 xl:gap-1 rounded-full border border-[#DCE9E2] bg-white p-1 shadow-xs">
+            <nav aria-label="Navigasi utama" data-tour="nav-bar" class="hidden lg:flex items-center gap-0.5 xl:gap-1 rounded-full border border-[#DCE9E2] bg-white p-1 shadow-xs">
                 @foreach ($navItems as $item)
                     @php $active = request()->routeIs($item['match']); @endphp
                     <a
@@ -140,6 +140,7 @@
                 <button
                     type="button"
                     data-open-dialog="modal-expense"
+                    data-tour="btn-quick-expense"
                     title="Catat Pengeluaran Kas"
                     class="hidden sm:inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#FED7AA] bg-[#FFF7ED] px-2.5 xl:px-3.5 py-2 text-xs xl:text-sm font-semibold text-[#C2410C] shadow-2xs hover:border-[#FB923C] hover:bg-[#FFEDD5] cursor-pointer"
                     aria-label="Catat Pengeluaran"
@@ -150,11 +151,22 @@
                 <button
                     type="button"
                     data-open-dialog="modal-payment"
+                    data-tour="btn-quick-pay"
                     class="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#059669] px-2.5 sm:px-3.5 lg:px-3 xl:px-3.5 py-2 text-xs xl:text-sm font-semibold text-white shadow-sm shadow-[#059669]/25 hover:bg-[#047857] cursor-pointer whitespace-nowrap"
                 >
                     <i data-lucide="plus-circle" class="h-4 w-4 shrink-0 text-[#D1FAE5]" aria-hidden="true"></i>
                     <span class="sm:hidden lg:inline xl:hidden">Bayar</span>
                     <span class="hidden sm:inline lg:hidden xl:inline">Catat Bayar</span>
+                </button>
+                <button
+                    type="button"
+                    data-open-dialog="modal-help-guide"
+                    data-tour="btn-help"
+                    title="Panduan Pengguna & Tur Interaktif"
+                    aria-label="Buka panduan pengguna dan tur interaktif"
+                    class="inline-flex h-9.5 w-9.5 items-center justify-center rounded-xl border border-[#DCE9E2] bg-white text-[#047857] shadow-2xs hover:border-[#10B981] hover:bg-[#ECFDF5] cursor-pointer"
+                >
+                    <i data-lucide="help-circle" class="h-4 w-4" aria-hidden="true"></i>
                 </button>
                 <button
                     type="button"
@@ -174,6 +186,7 @@
                 <button
                     type="button"
                     data-open-dialog="modal-cluster-settings"
+                    data-tour="btn-settings"
                     title="Pengaturan Cluster, Saldo Awal Kas & Link Transparansi"
                     aria-label="Pengaturan Cluster, Saldo Awal Kas dan Link Transparansi"
                     class="inline-flex h-9.5 w-9.5 xl:w-auto xl:px-3 items-center justify-center gap-1.5 rounded-xl border border-[#DCE9E2] bg-white text-xs font-semibold text-[#475569] shadow-2xs hover:border-[#10B981] hover:text-[#047857] cursor-pointer"
@@ -238,7 +251,7 @@
     </footer>
 
     {{-- Mobile App-Style Fixed Bottom Navigation Dock (< lg) --}}
-    <nav aria-label="Navigasi bawah seluler" class="no-print mobile-dock lg:hidden">
+    <nav aria-label="Navigasi bawah seluler" data-tour="mobile-dock" class="no-print mobile-dock lg:hidden">
         <div class="mx-auto grid max-w-xl grid-cols-5 gap-1">
             @foreach ($navItems as $item)
                 @php $active = request()->routeIs($item['match']); @endphp
@@ -262,14 +275,14 @@
     </nav>
 
     {{-- Global Modal 1: Quick Input Pembayaran IPL Warga --}}
-    <dialog id="modal-payment" closedby="any" aria-labelledby="modal-payment-title">
+    <dialog id="modal-payment" class="modal-lg" closedby="any" aria-labelledby="modal-payment-title">
         <div class="sm:hidden mx-auto mt-2.5 h-1.5 w-11 rounded-full bg-[#CBD8D2]" aria-hidden="true"></div>
-        <div class="flex items-center justify-between border-b border-[#E2ECE7] px-5 sm:px-6 py-4">
-            <div>
+        <div class="flex items-center justify-between gap-3 border-b border-[#E2ECE7] px-5 sm:px-6 py-4">
+            <div class="min-w-0">
                 <h1 id="modal-payment-title" class="text-lg font-bold text-[#047857]">Catat Pembayaran IPL Warga</h1>
                 <p class="text-xs text-[#52606D]">Input cepat 1 bulan, paket bayar di muka (6–24 bln berdiskon), atau tambahan dana pengembangan.</p>
             </div>
-            <button type="button" data-close-dialog aria-label="Tutup dialog" class="flex h-9 w-9 items-center justify-center rounded-xl text-[#52606D] hover:bg-[#F1F5F9] cursor-pointer">
+            <button type="button" data-close-dialog aria-label="Tutup dialog" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[#52606D] hover:bg-[#F1F5F9] cursor-pointer">
                 <i data-lucide="x" class="h-5 w-5" aria-hidden="true"></i>
             </button>
         </div>
@@ -324,6 +337,7 @@
                         id="pay-billing-month"
                         name="billing_month"
                         value="{{ $quickBilling->currentMonth() }}"
+                        data-default-month="{{ $quickBilling->currentMonth() }}"
                         required
                         class="field-input font-numeric"
                     >
@@ -342,6 +356,7 @@
                             inputmode="numeric"
                             data-rupiah-input
                             value="{{ number_format((int) ($quickClusterSetting->default_monthly_fee ?? 200000), 0, ',', '.') }}"
+                            data-default-fee="{{ (int) ($quickClusterSetting->default_monthly_fee ?? 200000) }}"
                             required
                             class="field-input field-input--with-prefix font-numeric"
                         >
@@ -525,12 +540,12 @@
     {{-- Global Modal 2: Quick Input Pengeluaran Kas --}}
     <dialog id="modal-expense" closedby="any" aria-labelledby="modal-expense-title">
         <div class="sm:hidden mx-auto mt-2.5 h-1.5 w-11 rounded-full bg-[#CBD8D2]" aria-hidden="true"></div>
-        <div class="flex items-center justify-between border-b border-[#E2ECE7] px-5 sm:px-6 py-4">
-            <div>
+        <div class="flex items-center justify-between gap-3 border-b border-[#E2ECE7] px-5 sm:px-6 py-4">
+            <div class="min-w-0">
                 <h1 id="modal-expense-title" class="text-lg font-bold text-[#C2410C]">Catat Pengeluaran Kas</h1>
                 <p class="text-xs text-[#52606D]">Rekam biaya keamanan, kebersihan, PJU, perawatan fasilitas, atau operasional.</p>
             </div>
-            <button type="button" data-close-dialog aria-label="Tutup dialog" class="flex h-9 w-9 items-center justify-center rounded-xl text-[#52606D] hover:bg-[#F1F5F9] cursor-pointer">
+            <button type="button" data-close-dialog aria-label="Tutup dialog" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[#52606D] hover:bg-[#F1F5F9] cursor-pointer">
                 <i data-lucide="x" class="h-5 w-5" aria-hidden="true"></i>
             </button>
         </div>
@@ -612,7 +627,7 @@
     {{-- Global Modal 3: Safe Delete Confirmation Dialog --}}
     <dialog id="modal-confirm-delete" closedby="any" aria-labelledby="confirm-delete-title">
         <div class="sm:hidden mx-auto mt-2.5 h-1.5 w-11 rounded-full bg-[#CBD8D2]" aria-hidden="true"></div>
-        <div class="p-6">
+        <div class="modal-scroll-body p-5 sm:p-6">
             <div class="flex items-start gap-3.5">
                 <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#FEE2E2] text-[#DC2626]">
                     <i data-lucide="alert-triangle" class="h-5 w-5" aria-hidden="true"></i>
@@ -648,14 +663,14 @@
     </dialog>
 
     {{-- Global Modal 4: Pengaturan Cluster, Saldo Awal Kas & Penandatangan --}}
-    <dialog id="modal-cluster-settings" closedby="any" aria-labelledby="modal-cluster-settings-title">
+    <dialog id="modal-cluster-settings" class="modal-lg" closedby="any" aria-labelledby="modal-cluster-settings-title">
         <div class="sm:hidden mx-auto mt-2.5 h-1.5 w-11 rounded-full bg-[#CBD8D2]" aria-hidden="true"></div>
-        <div class="flex items-center justify-between border-b border-[#E2ECE7] px-5 sm:px-6 py-4">
-            <div>
+        <div class="flex items-center justify-between gap-3 border-b border-[#E2ECE7] px-5 sm:px-6 py-4">
+            <div class="min-w-0">
                 <h1 id="modal-cluster-settings-title" class="text-lg font-bold text-[#047857]">Pengaturan Cluster &amp; Saldo Awal Kas</h1>
                 <p class="text-xs text-[#52606D]">Saldo awal kas &amp; identitas penandatangan otomatis dipakai di Laporan, Kwitansi, dan Cetak Resmi.</p>
             </div>
-            <button type="button" data-close-dialog aria-label="Tutup dialog" class="flex h-9 w-9 items-center justify-center rounded-xl text-[#52606D] hover:bg-[#F1F5F9] cursor-pointer">
+            <button type="button" data-close-dialog aria-label="Tutup dialog" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[#52606D] hover:bg-[#F1F5F9] cursor-pointer">
                 <i data-lucide="x" class="h-5 w-5" aria-hidden="true"></i>
             </button>
         </div>
@@ -932,12 +947,12 @@
     {{-- Global Modal 5: Mutasi Internal (Tarik Tunai Bank -> Kas Tunai / Setor Tunai -> Bank) --}}
     <dialog id="modal-internal-transfer" closedby="any" aria-labelledby="modal-internal-transfer-title">
         <div class="sm:hidden mx-auto mt-2.5 h-1.5 w-11 rounded-full bg-[#CBD8D2]" aria-hidden="true"></div>
-        <div class="flex items-center justify-between border-b border-[#E2ECE7] px-5 sm:px-6 py-4">
-            <div>
+        <div class="flex items-center justify-between gap-3 border-b border-[#E2ECE7] px-5 sm:px-6 py-4">
+            <div class="min-w-0">
                 <h1 id="modal-internal-transfer-title" class="text-lg font-bold text-[#0369A1]">Mutasi Internal (Bank ↔ Kas Tunai)</h1>
                 <p class="text-xs text-[#52606D]">Catat tarik tunai dari Bank ke Kas Tunai atau setor tunai ke Bank. Total kas gabungan tidak berubah.</p>
             </div>
-            <button type="button" data-close-dialog aria-label="Tutup dialog" class="flex h-9 w-9 items-center justify-center rounded-xl text-[#52606D] hover:bg-[#F1F5F9] cursor-pointer">
+            <button type="button" data-close-dialog aria-label="Tutup dialog" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[#52606D] hover:bg-[#F1F5F9] cursor-pointer">
                 <i data-lucide="x" class="h-5 w-5" aria-hidden="true"></i>
             </button>
         </div>
@@ -1004,6 +1019,82 @@
                 </button>
             </div>
         </form>
+    </dialog>
+
+    {{-- Global Modal 6: Pusat Panduan Pengguna & Tur Interaktif --}}
+    <dialog id="modal-help-guide" class="modal-lg" closedby="any" aria-labelledby="modal-help-guide-title">
+        <div class="sm:hidden mx-auto mt-2.5 h-1.5 w-11 rounded-full bg-[#CBD8D2]" aria-hidden="true"></div>
+        <div class="flex items-center justify-between gap-3 border-b border-[#E2ECE7] px-5 sm:px-6 py-4">
+            <div class="min-w-0">
+                <h1 id="modal-help-guide-title" class="text-lg font-bold text-[#047857]">Panduan Cepat LokaIPL</h1>
+                <p class="text-xs text-[#52606D]">Pelajari cara kerja aplikasi dalam 1 menit lewat tur interaktif atau ringkasan alur bendahara di bawah.</p>
+            </div>
+            <button type="button" data-close-dialog aria-label="Tutup dialog" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[#52606D] hover:bg-[#F1F5F9] cursor-pointer">
+                <i data-lucide="x" class="h-5 w-5" aria-hidden="true"></i>
+            </button>
+        </div>
+
+        <div class="modal-scroll-body px-5 sm:px-6 py-5 space-y-4">
+            {{-- Interactive Spotlight Tour CTA --}}
+            <div class="rounded-2xl border border-[#A7F3D0] bg-[#ECFDF5] p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div class="flex items-start gap-3">
+                    <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#059669] text-white shadow-xs">
+                        <i data-lucide="compass" class="h-5 w-5" aria-hidden="true"></i>
+                    </div>
+                    <div>
+                        <p class="text-sm font-bold text-[#047857]">Tur Interaktif Halaman Ini</p>
+                        <p class="mt-0.5 text-xs text-[#334155]">Sistem akan menyorot tombol-tombol penting satu per satu langsung di layar Anda (bisa diulang kapan saja).</p>
+                    </div>
+                </div>
+                <button
+                    type="button"
+                    data-start-tour
+                    class="w-full sm:w-auto shrink-0 inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#059669] px-4 py-2.5 text-xs sm:text-sm font-bold text-white shadow-sm hover:bg-[#047857] cursor-pointer"
+                >
+                    <i data-lucide="play" class="h-4 w-4 text-[#D1FAE5]" aria-hidden="true"></i>
+                    <span>Mulai Tur (1 Menit)</span>
+                </button>
+            </div>
+
+            {{-- 5 Core Bendahara Workflows --}}
+            <div class="space-y-2.5">
+                <p class="text-xs font-bold uppercase tracking-wider text-[#52606D]">Alur Rutin Bendahara / Admin IPL</p>
+
+                <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                    <div class="rounded-xl border border-[#E2ECE7] bg-[#F8FBF9] p-3.5">
+                        <p class="text-xs font-bold text-[#047857]">1. Setup Awal &amp; Data Warga</p>
+                        <p class="mt-1 text-xs text-[#52606D]">Buka <strong>Pengaturan</strong> untuk isi nama cluster, saldo awal kas, tarif default, dan nama penandatangan. Impor daftar warga dari CSV/Excel di tab <strong>Warga</strong>.</p>
+                    </div>
+                    <div class="rounded-xl border border-[#E2ECE7] bg-[#F8FBF9] p-3.5">
+                        <p class="text-xs font-bold text-[#047857]">2. Catat Bayar Cepat (1–60 Bln)</p>
+                        <p class="mt-1 text-xs text-[#52606D]">Klik <strong>Catat Bayar</strong>, ketik no. rumah atau 3 digit <strong>Kode Bayar</strong> (misal <code class="font-numeric font-bold">010</code>). Gunakan <strong>Simpan &amp; Lanjut</strong> (<code class="font-numeric">Ctrl+Enter</code>) untuk input banyak warga sekaligus.</p>
+                    </div>
+                    <div class="rounded-xl border border-[#E2ECE7] bg-[#F8FBF9] p-3.5">
+                        <p class="text-xs font-bold text-[#C2410C]">3. Pengeluaran &amp; Mutasi Internal</p>
+                        <p class="mt-1 text-xs text-[#52606D]">Catat biaya operasional lewat tombol <strong>Pengeluaran</strong>. Jika tarik tunai ATM atau setor tunai ke bank, catat di <strong>Mutasi Internal</strong> agar saldo Kas Tunai &amp; Bank tetap cocok.</p>
+                    </div>
+                    <div class="rounded-xl border border-[#E2ECE7] bg-[#F8FBF9] p-3.5">
+                        <p class="text-xs font-bold text-[#0369A1]">4. Tagih WA, Cetak &amp; Backup</p>
+                        <p class="mt-1 text-xs text-[#52606D]">Kirim pengingat WA 1 klik di tab <strong>Tunggakan</strong>, cetak laporan TTD di <strong>Cetak Resmi</strong>, bagikan <strong>Link Transparansi</strong> ke grup WA, dan unduh <strong>Backup JSON</strong> secara berkala.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2.5 border-t border-[#E2ECE7] pt-4">
+                <button
+                    type="button"
+                    data-show-onboarding-checklist
+                    data-dashboard-url="{{ route('dashboard') }}"
+                    class="w-full sm:w-auto inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-[#DCE9E2] bg-white px-3.5 py-2 text-xs font-semibold text-[#047857] hover:bg-[#ECFDF5] cursor-pointer"
+                >
+                    <i data-lucide="sparkles" class="h-3.5 w-3.5" aria-hidden="true"></i>
+                    <span>Tampilkan Checklist Mulai Cepat</span>
+                </button>
+                <button type="button" data-close-dialog class="w-full sm:w-auto rounded-xl bg-[#0F172A] px-5 py-2.5 min-h-[42px] text-sm font-semibold text-white hover:bg-[#1E293B] cursor-pointer">
+                    Mengerti, Tutup
+                </button>
+            </div>
+        </div>
     </dialog>
 </body>
 </html>

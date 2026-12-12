@@ -16,20 +16,19 @@ import {
     CheckCircle2,
     Clock,
     ClockAlert,
+    Compass,
     Copy,
     Download,
     Eye,
-    EyeOff,
     ExternalLink,
     FileCheck2,
     FileSpreadsheet,
     FileText,
     FileUp,
     Globe,
-    Home,
+    HelpCircle,
     Inbox,
     Landmark,
-    LayoutGrid,
     Lock,
     LogIn,
     LogOut,
@@ -38,6 +37,7 @@ import {
     Moon,
     PartyPopper,
     Pencil,
+    Play,
     PlusCircle,
     Printer,
     Receipt,
@@ -52,13 +52,10 @@ import {
     Table2,
     Tag,
     Trash2,
-    TrendingDown,
-    TrendingUp,
     Upload,
     UserPlus,
     Users,
     Wallet,
-    WalletCards,
     X,
     Zap,
     createIcons,
@@ -82,20 +79,19 @@ const appIcons = {
     CheckCircle2,
     Clock,
     ClockAlert,
+    Compass,
     Copy,
     Download,
     Eye,
-    EyeOff,
     ExternalLink,
     FileCheck2,
     FileSpreadsheet,
     FileText,
     FileUp,
     Globe,
-    Home,
+    HelpCircle,
     Inbox,
     Landmark,
-    LayoutGrid,
     Lock,
     LogIn,
     LogOut,
@@ -104,6 +100,7 @@ const appIcons = {
     Moon,
     PartyPopper,
     Pencil,
+    Play,
     PlusCircle,
     Printer,
     Receipt,
@@ -118,13 +115,10 @@ const appIcons = {
     Table2,
     Tag,
     Trash2,
-    TrendingDown,
-    TrendingUp,
     Upload,
     UserPlus,
     Users,
     Wallet,
-    WalletCards,
     X,
     Zap,
 };
@@ -253,6 +247,13 @@ function initDialogs() {
         dialog.querySelectorAll('[data-close-dialog]').forEach((btn) => {
             btn.addEventListener('click', () => dialog.close());
         });
+
+        dialog.addEventListener('close', () => {
+            dialog.returnValue = '';
+            dialog.querySelectorAll('select[id]').forEach((sel) => {
+                sel.dispatchEvent(new CustomEvent('combobox:close'));
+            });
+        });
     });
 
     document.addEventListener('click', (e) => {
@@ -262,9 +263,16 @@ function initDialogs() {
         }
         const targetId = trigger.getAttribute('data-open-dialog');
         const dialog = document.getElementById(targetId);
-        if (!dialog) {
+        if (!dialog || dialog.open) {
             return;
         }
+
+        // Prevent awkward stacked modal backdrops (e.g. delete confirmation triggered inside category manager)
+        document.querySelectorAll('dialog[open]').forEach((openDialog) => {
+            if (openDialog !== dialog) {
+                openDialog.close();
+            }
+        });
 
         if (targetId === 'modal-payment') {
             populatePaymentModalFromTrigger(trigger);
@@ -279,6 +287,11 @@ function initDialogs() {
         }
 
         dialog.showModal();
+
+        const scrollBody = dialog.querySelector(':scope > form:not(.hidden), :scope > .modal-scroll-body');
+        if (scrollBody) {
+            scrollBody.scrollTop = 0;
+        }
     });
 }
 
@@ -365,6 +378,10 @@ function populatePaymentModalFromTrigger(trigger) {
     const amountInput = document.getElementById('pay-amount');
     const discountInput = document.getElementById('pay-discount');
     const extraFundInput = document.getElementById('pay-extra-fund');
+    const refInput = document.getElementById('pay-ref');
+    const notesInput = document.getElementById('pay-notes');
+    const feedbackBox = document.getElementById('pay-batch-feedback');
+    const residentHint = document.getElementById('pay-resident-hint');
 
     if (!select) {
         return;
@@ -375,17 +392,33 @@ function populatePaymentModalFromTrigger(trigger) {
     const fee = trigger.getAttribute('data-fee');
     const suggestedMonths = trigger.getAttribute('data-months-count');
 
+    if (feedbackBox) {
+        feedbackBox.hidden = true;
+    }
+    if (refInput) {
+        refInput.value = '';
+    }
+    if (notesInput) {
+        notesInput.value = '';
+    }
+
     if (residentId) {
         select.value = residentId;
     } else {
         select.value = '';
+        if (residentHint) {
+            residentHint.textContent = 'Ketik nomor rumah atau nama warga untuk mencari cepat, atau klik kolom untuk memilih dari daftar.';
+        }
     }
     select.dispatchEvent(new CustomEvent('combobox:sync'));
-    if (startMonth && monthInput) {
-        monthInput.value = startMonth;
+    select.dispatchEvent(new CustomEvent('combobox:close'));
+
+    if (monthInput) {
+        monthInput.value = startMonth || monthInput.getAttribute('data-default-month') || monthInput.defaultValue || '';
     }
-    if (fee && amountInput) {
-        amountInput.value = formatDigitsWithDots(fee);
+    if (amountInput) {
+        const defaultFee = amountInput.getAttribute('data-default-fee') || amountInput.defaultValue || '200000';
+        amountInput.value = formatDigitsWithDots(fee || defaultFee);
     }
     const targetMonths = suggestedMonths ? Math.min(Math.max(Number(suggestedMonths), 1), 60) : 1;
     const monthsCountInput = document.getElementById('pay-months-count');
@@ -660,6 +693,18 @@ function initPaymentFormReactivity() {
     }
 
     if (form) {
+        form.addEventListener('submit', (e) => {
+            if (!select.value) {
+                e.preventDefault();
+                showBatchFeedback('error', 'Pilih warga / unit rumah terlebih dahulu.', 'Ketik nomor rumah, kode bayar, atau nama warga lalu pilih dari daftar.');
+                const searchInput = document.getElementById('pay-resident-search');
+                if (searchInput) {
+                    searchInput.focus();
+                    searchInput.click();
+                }
+            }
+        });
+
         form.addEventListener('keydown', (e) => {
             if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
                 e.preventDefault();
@@ -1457,7 +1502,14 @@ function initSearchableSelects() {
                     ${statusBadge}
                 `;
 
-                btn.addEventListener('mousedown', (e) => {
+                btn.addEventListener('pointerdown', (e) => {
+                    if (e.pointerType === 'mouse') {
+                        e.preventDefault();
+                        chooseItem(item);
+                    }
+                });
+
+                btn.addEventListener('click', (e) => {
                     e.preventDefault();
                     chooseItem(item);
                 });
@@ -1513,7 +1565,7 @@ function initSearchableSelects() {
             updateClearBtn();
         };
 
-        input.addEventListener('focus', () => {
+        input.addEventListener('click', () => {
             filterOptions(select.value ? '' : input.value);
             openList();
         });
@@ -1561,15 +1613,13 @@ function initSearchableSelects() {
             }
         });
 
-        input.addEventListener('blur', () => {
-            window.setTimeout(() => {
-                if (!wrapper.contains(document.activeElement)) {
-                    closeList();
-                    const matched = options.find((o) => o.value === select.value);
-                    input.value = matched ? matched.display : '';
-                    updateClearBtn();
-                }
-            }, 120);
+        document.addEventListener('pointerdown', (e) => {
+            if (isOpen && !wrapper.contains(e.target)) {
+                closeList();
+                const matched = options.find((o) => o.value === select.value);
+                input.value = matched ? matched.display : '';
+                updateClearBtn();
+            }
         });
 
         clearBtn.addEventListener('click', () => {
@@ -1593,6 +1643,7 @@ function initSearchableSelects() {
         });
 
         select.addEventListener('combobox:sync', syncFromSelect);
+        select.addEventListener('combobox:close', closeList);
         select.addEventListener('combobox:refresh-option', (e) => {
             const detail = e.detail || {};
             const target = options.find((o) => o.value === String(detail.value || ''));
@@ -1694,6 +1745,68 @@ function initAutoFilters() {
     });
 }
 
+function initOnboardingGuide() {
+    const checklistCard = document.getElementById('onboarding-checklist-card');
+    if (checklistCard) {
+        let dismissed = false;
+        try {
+            dismissed = localStorage.getItem('lokaipl_onboarding_dismissed') === '1';
+        } catch {
+            dismissed = false;
+        }
+        const allDone = checklistCard.dataset.allDone === '1';
+        if (!dismissed && !allDone) {
+            checklistCard.hidden = false;
+        }
+    }
+
+    document.addEventListener('click', (e) => {
+        const startTourBtn = e.target.closest('[data-start-tour]');
+        if (startTourBtn) {
+            document.querySelectorAll('dialog[open]').forEach((d) => d.close());
+            import('./tour.js')
+                .then(({ startAppTour }) => {
+                    window.requestAnimationFrame(() => startAppTour(window.location.pathname));
+                })
+                .catch(() => {
+                    showToast('Gagal memuat panduan tur. Periksa koneksi internet Anda.');
+                });
+            return;
+        }
+
+        const dismissBtn = e.target.closest('[data-dismiss-onboarding]');
+        if (dismissBtn) {
+            try {
+                localStorage.setItem('lokaipl_onboarding_dismissed', '1');
+            } catch {
+                // Ignore storage errors
+            }
+            if (checklistCard) {
+                checklistCard.hidden = true;
+            }
+            showToast('Checklist disembunyikan. Anda bisa membukanya lagi lewat tombol tanda tanya (?).');
+            return;
+        }
+
+        const showChecklistBtn = e.target.closest('[data-show-onboarding-checklist]');
+        if (showChecklistBtn) {
+            try {
+                localStorage.removeItem('lokaipl_onboarding_dismissed');
+            } catch {
+                // Ignore storage errors
+            }
+            document.querySelectorAll('dialog[open]').forEach((d) => d.close());
+            if (checklistCard) {
+                checklistCard.hidden = false;
+                checklistCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            } else {
+                const dashUrl = showChecklistBtn.getAttribute('data-dashboard-url') || '/';
+                window.location.href = dashUrl;
+            }
+        }
+    });
+}
+
 initTabViewTransitions();
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -1707,6 +1820,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initAutoFilters();
     initCopyReminders();
     initPinToggle();
+    initOnboardingGuide();
     initScrollReveals();
     initRupiahCounters();
     initCharts();

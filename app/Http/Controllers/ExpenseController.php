@@ -7,6 +7,7 @@ use App\Models\Expense;
 use App\Models\ExpenseCategory;
 use App\Services\IplBillingService;
 use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -50,7 +51,11 @@ class ExpenseController extends Controller
 
         $filteredTotal = (int) (clone $query)->sum('amount');
         $filteredCount = (clone $query)->count();
-        $expenses = $query->paginate(15)->withQueryString();
+        $requestedPerPage = (int) $request->query('per_page', 15);
+        $perPage = in_array($requestedPerPage, [15, 25, 50, 100], true) ? $requestedPerPage : 15;
+        $lastPage = max(1, (int) ceil($filteredCount / $perPage));
+        $currentPage = min(max(1, (int) $request->query('page', 1)), $lastPage);
+        $expenses = $query->paginate($perPage, ['*'], 'page', $currentPage)->withQueryString();
 
         $categories = ExpenseCategory::query()->withCount('expenses')->orderBy('name')->get();
         $categoryTotals = (clone $query)
@@ -82,6 +87,7 @@ class ExpenseController extends Controller
             'categoryTotals' => $categoryTotals,
             'filteredTotal' => $filteredTotal,
             'filteredCount' => $filteredCount,
+            'perPage' => $perPage,
             'monthOptions' => $monthOptions,
             'filters' => [
                 'month' => $selectedMonth,
@@ -92,7 +98,7 @@ class ExpenseController extends Controller
         ]);
     }
 
-    public function store(StoreExpenseRequest $request): RedirectResponse
+    public function store(StoreExpenseRequest $request): RedirectResponse|JsonResponse
     {
         $validated = $request->validated();
 
@@ -108,10 +114,24 @@ class ExpenseController extends Controller
         ]);
 
         $formatted = $this->billingService->formatRupiah($expense->amount);
+        $message = "Pengeluaran \"{$expense->title}\" sebesar {$formatted} berhasil dicatat.";
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => true,
+                'message' => $message,
+                'expense' => [
+                    'id' => $expense->id,
+                    'reference_number' => $expense->reference_number,
+                    'title' => $expense->title,
+                    'amount' => (int) $expense->amount,
+                ],
+            ], 201);
+        }
 
         return redirect()
             ->back()
-            ->with('success', "Pengeluaran \"{$expense->title}\" sebesar {$formatted} berhasil dicatat.");
+            ->with('success', $message);
     }
 
     public function update(StoreExpenseRequest $request, Expense $expense): RedirectResponse
@@ -123,14 +143,68 @@ class ExpenseController extends Controller
             ->with('success', "Data pengeluaran \"{$expense->title}\" berhasil diperbarui.");
     }
 
-    public function destroy(Expense $expense): RedirectResponse
+    public function destroy(Request $request, Expense $expense): RedirectResponse|JsonResponse
     {
         $title = $expense->title;
+        $deletedAmount = (int) $expense->amount;
         $expense->delete();
+
+        $message = "Pengeluaran \"{$title}\" telah dihapus.";
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => true,
+                'message' => $message,
+                'deleted_count' => 1,
+                'deleted_amount' => $deletedAmount,
+            ]);
+        }
 
         return redirect()
             ->back()
-            ->with('success', "Pengeluaran \"{$title}\" telah dihapus.");
+            ->with('success', $message);
+    }
+
+    public function bulkDestroy(Request $request): RedirectResponse|JsonResponse
+    {
+        $validated = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer', 'distinct'],
+        ], [
+            'ids.required' => 'Pilih minimal satu catatan pengeluaran yang ingin dihapus.',
+        ]);
+
+        $items = Expense::query()->whereIn('id', $validated['ids'])->get();
+
+        if ($items->isEmpty()) {
+            $errorMsg = 'Data pengeluaran yang dipilih sudah tidak ditemukan.';
+
+            if ($request->expectsJson()) {
+                return response()->json(['ok' => false, 'message' => $errorMsg], 404);
+            }
+
+            return redirect()->back()->with('error', $errorMsg);
+        }
+
+        $deletedCount = $items->count();
+        $deletedAmount = (int) $items->sum('amount');
+        Expense::query()->whereIn('id', $items->pluck('id'))->delete();
+
+        $formatted = $this->billingService->formatRupiah($deletedAmount);
+        $message = "{$deletedCount} catatan pengeluaran (total {$formatted}) berhasil dihapus.";
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => true,
+                'message' => $message,
+                'deleted_count' => $deletedCount,
+                'deleted_amount' => $deletedAmount,
+            ]);
+        }
+
+        return redirect()
+            ->back()
+            ->with('success', $message);
     }
 
     public function exportCsv(Request $request): StreamedResponse

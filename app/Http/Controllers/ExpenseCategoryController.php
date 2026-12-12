@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\ExpenseCategory;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -56,19 +57,35 @@ class ExpenseCategoryController extends Controller
             ->with('success', "Kategori pengeluaran \"{$expenseCategory->name}\" berhasil diperbarui.");
     }
 
-    public function destroy(ExpenseCategory $expenseCategory): RedirectResponse
+    public function destroy(Request $request, ExpenseCategory $expenseCategory): RedirectResponse|JsonResponse
     {
         if ($expenseCategory->expenses()->exists()) {
+            $errorMsg = "Kategori \"{$expenseCategory->name}\" masih dipakai oleh transaksi pengeluaran dan tidak dapat dihapus.";
+
+            if ($request->expectsJson()) {
+                return response()->json(['ok' => false, 'message' => $errorMsg], 422);
+            }
+
             return redirect()
                 ->back()
-                ->with('error', "Kategori \"{$expenseCategory->name}\" masih dipakai oleh transaksi pengeluaran dan tidak dapat dihapus.");
+                ->with('error', $errorMsg);
         }
 
         $name = $expenseCategory->name;
         $expenseCategory->delete();
 
+        $message = "Kategori pengeluaran \"{$name}\" telah dihapus.";
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => true,
+                'message' => $message,
+                'deleted_count' => 1,
+            ]);
+        }
+
         return redirect()
             ->back()
-            ->with('success', "Kategori pengeluaran \"{$name}\" telah dihapus.");
+            ->with('success', $message);
     }
 }

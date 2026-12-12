@@ -71,8 +71,10 @@ class ArrearsController extends Controller
             ->values();
 
         $totalFilteredCount = $filtered->count();
-        $perPage = 25;
-        $currentPage = LengthAwarePaginator::resolveCurrentPage();
+        $requestedPerPage = (int) $request->query('per_page', 25);
+        $perPage = in_array($requestedPerPage, [25, 50, 100], true) ? $requestedPerPage : 25;
+        $lastPage = max(1, (int) ceil($totalFilteredCount / $perPage));
+        $currentPage = min(max(1, LengthAwarePaginator::resolveCurrentPage()), $lastPage);
         $pageItems = $filtered->slice(($currentPage - 1) * $perPage, $perPage)->values();
 
         $paginatedItems = new LengthAwarePaginator(
@@ -91,6 +93,7 @@ class ArrearsController extends Controller
         return view('arrears.index', [
             'items' => $paginatedItems,
             'totalFilteredCount' => $totalFilteredCount,
+            'perPage' => $perPage,
             'stats' => [
                 'total_arrears' => $totalArrearsAll,
                 'total_unpaid_months' => $totalUnpaidMonthsAll,

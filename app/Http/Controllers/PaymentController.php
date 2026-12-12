@@ -69,8 +69,10 @@ class PaymentController extends Controller
         $groupedTransfers = $this->billingService->groupPaymentsIntoTransfers($allFilteredPayments);
         $filteredTransferCount = $groupedTransfers->count();
 
-        $perPage = 15;
-        $currentPage = LengthAwarePaginator::resolveCurrentPage();
+        $requestedPerPage = (int) $request->query('per_page', 15);
+        $perPage = in_array($requestedPerPage, [15, 25, 50, 100], true) ? $requestedPerPage : 15;
+        $lastPage = max(1, (int) ceil($filteredTransferCount / $perPage));
+        $currentPage = min(max(1, LengthAwarePaginator::resolveCurrentPage()), $lastPage);
         $pageItems = $groupedTransfers->slice(($currentPage - 1) * $perPage, $perPage)->values();
 
         $payments = new LengthAwarePaginator(
@@ -95,6 +97,7 @@ class PaymentController extends Controller
             'filteredTotal' => $filteredTotal,
             'filteredCount' => $filteredCount,
             'filteredTransferCount' => $filteredTransferCount,
+            'perPage' => $perPage,
             'blocks' => $blocks,
             'availableMonths' => $availableMonths,
             'filters' => [
@@ -293,7 +296,7 @@ class PaymentController extends Controller
             ->with('success', "Transaksi pembayaran {$unitCode} periode {$periodSummary} berhasil diperbarui.");
     }
 
-    public function destroy(Request $request, IplPayment $payment): RedirectResponse
+    public function destroy(Request $request, IplPayment $payment): RedirectResponse|JsonResponse
     {
         $payment->load('resident');
         $resident = $payment->resident;
@@ -302,6 +305,7 @@ class PaymentController extends Controller
         if ($request->boolean('apply_group')) {
             $siblings = $this->billingService->findTransferSiblings($payment);
             $count = $siblings->count();
+            $deletedAmount = (int) $siblings->sum('amount');
             $removedMonths = $siblings->pluck('billing_month')->values()->all();
             $periodLabel = $this->billingService->groupPaymentsIntoTransfers($siblings)->first()['period_label']
                 ?? $this->billingService->formatMonthShort($payment->billing_month);
@@ -316,18 +320,125 @@ class PaymentController extends Controller
                 }
             });
 
+            $message = "Transaksi pembayaran {$unitCode} ({$periodLabel}, {$count} bln) telah dihapus.";
+
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'ok' => true,
+                    'message' => $message,
+                    'deleted_count' => 1,
+                    'deleted_months_count' => $count,
+                    'deleted_amount' => $deletedAmount,
+                ]);
+            }
+
             return redirect()
                 ->back()
-                ->with('success', "Transaksi pembayaran {$unitCode} ({$periodLabel}, {$count} bln) telah dihapus.");
+                ->with('success', $message);
         }
 
         $monthLabel = $this->billingService->formatMonthShort($payment->billing_month);
+        $deletedAmount = (int) $payment->amount;
 
         $payment->delete();
         $this->billingService->handleDeletedPayment($payment);
 
+        $message = "Catatan pembayaran {$unitCode} periode {$monthLabel} telah dihapus.";
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => true,
+                'message' => $message,
+                'deleted_count' => 1,
+                'deleted_months_count' => 1,
+                'deleted_amount' => $deletedAmount,
+            ]);
+        }
+
         return redirect()
             ->back()
-            ->with('success', "Catatan pembayaran {$unitCode} periode {$monthLabel} telah dihapus.");
+            ->with('success', $message);
+    }
+
+    public function bulkDestroy(Request $request): RedirectResponse|JsonResponse
+    {
+        $validated = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer', 'distinct'],
+        ], [
+            'ids.required' => 'Pilih minimal satu transaksi pembayaran yang ingin dihapus.',
+        ]);
+
+        $primaryPayments = IplPayment::query()
+            ->with('resident')
+            ->whereIn('id', $validated['ids'])
+            ->get();
+
+        if ($primaryPayments->isEmpty()) {
+            $errorMsg = 'Transaksi yang dipilih sudah tidak ditemukan.';
+
+            if ($request->expectsJson()) {
+                return response()->json(['ok' => false, 'message' => $errorMsg], 404);
+            }
+
+            return redirect()->back()->with('error', $errorMsg);
+        }
+
+        $deletedTransferCount = 0;
+        $deletedMonthsCount = 0;
+        $deletedAmount = 0;
+        $processedIds = [];
+
+        DB::transaction(function () use ($primaryPayments, &$deletedTransferCount, &$deletedMonthsCount, &$deletedAmount, &$processedIds): void {
+            /** @var array<int, array{resident: Resident, months: list<string>}> $removedByResident */
+            $removedByResident = [];
+
+            foreach ($primaryPayments as $primary) {
+                if (isset($processedIds[$primary->id])) {
+                    continue;
+                }
+
+                $siblings = $this->billingService->findTransferSiblings($primary);
+                $deletedTransferCount++;
+
+                foreach ($siblings as $row) {
+                    if (isset($processedIds[$row->id])) {
+                        continue;
+                    }
+                    $processedIds[$row->id] = true;
+                    $deletedMonthsCount++;
+                    $deletedAmount += (int) $row->amount;
+
+                    if ($primary->resident !== null) {
+                        $rid = $primary->resident->id;
+                        $removedByResident[$rid] ??= ['resident' => $primary->resident, 'months' => []];
+                        $removedByResident[$rid]['months'][] = $row->billing_month;
+                    }
+
+                    $row->delete();
+                }
+            }
+
+            foreach ($removedByResident as $entry) {
+                $this->billingService->recalculateLastPaidMonthAfterRemoval($entry['resident'], $entry['months']);
+            }
+        });
+
+        $amountFormatted = $this->billingService->formatRupiah($deletedAmount);
+        $message = "{$deletedTransferCount} transaksi pembayaran ({$deletedMonthsCount} bln, total {$amountFormatted}) berhasil dihapus.";
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => true,
+                'message' => $message,
+                'deleted_count' => $deletedTransferCount,
+                'deleted_months_count' => $deletedMonthsCount,
+                'deleted_amount' => $deletedAmount,
+            ]);
+        }
+
+        return redirect()
+            ->back()
+            ->with('success', $message);
     }
 }

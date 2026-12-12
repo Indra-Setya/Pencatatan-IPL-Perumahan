@@ -6,6 +6,7 @@ use App\Http\Requests\StoreResidentRequest;
 use App\Http\Requests\UpdateResidentRequest;
 use App\Models\Resident;
 use App\Services\IplBillingService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -49,8 +50,10 @@ class ResidentController extends Controller
         })->values();
 
         $totalFilteredCount = $filtered->count();
-        $perPage = 25;
-        $currentPage = LengthAwarePaginator::resolveCurrentPage();
+        $requestedPerPage = (int) $request->query('per_page', 25);
+        $perPage = in_array($requestedPerPage, [25, 50, 100], true) ? $requestedPerPage : 25;
+        $lastPage = max(1, (int) ceil($totalFilteredCount / $perPage));
+        $currentPage = min(max(1, LengthAwarePaginator::resolveCurrentPage()), $lastPage);
         $pageItems = $filtered->slice(($currentPage - 1) * $perPage, $perPage)->values();
 
         $paginatedSummaries = new LengthAwarePaginator(
@@ -69,6 +72,7 @@ class ResidentController extends Controller
         return view('residents.index', [
             'summaries' => $paginatedSummaries,
             'totalFilteredCount' => $totalFilteredCount,
+            'perPage' => $perPage,
             'blocks' => $blocks,
             'previousMonth' => $this->billingService->previousMonth(),
             'previousMonthLabel' => $this->billingService->formatMonthLong($this->billingService->previousMonth()),
@@ -83,16 +87,30 @@ class ResidentController extends Controller
         ]);
     }
 
-    public function store(StoreResidentRequest $request): RedirectResponse
+    public function store(StoreResidentRequest $request): RedirectResponse|JsonResponse
     {
         $data = $request->validated();
         $data['is_active'] = (bool) ($data['is_active'] ?? true);
 
         $resident = Resident::query()->create($data);
+        $message = "Data warga {$resident->unit_code} ({$resident->name}) berhasil ditambahkan.";
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => true,
+                'message' => $message,
+                'resident' => [
+                    'id' => $resident->id,
+                    'unit_code' => $resident->unit_code,
+                    'block' => $resident->block,
+                    'name' => $resident->name,
+                ],
+            ], 201);
+        }
 
         return redirect()
-            ->route('residents.index')
-            ->with('success', "Data warga {$resident->unit_code} ({$resident->name}) berhasil ditambahkan.");
+            ->back(fallback: route('residents.index'))
+            ->with('success', $message);
     }
 
     public function update(UpdateResidentRequest $request, Resident $resident): RedirectResponse
@@ -103,7 +121,7 @@ class ResidentController extends Controller
         $resident->update($data);
 
         return redirect()
-            ->route('residents.index')
+            ->back(fallback: route('residents.index'))
             ->with('success', "Data warga {$resident->unit_code} ({$resident->name}) berhasil diperbarui.");
     }
 
@@ -155,7 +173,7 @@ class ResidentController extends Controller
         $label = $this->billingService->formatMonthLong($targetMonth);
 
         return redirect()
-            ->route('residents.index')
+            ->back(fallback: route('residents.index'))
             ->with('success', "{$updatedCount} unit warga berhasil disinkronkan lunas sampai dengan {$label}. Bulan berikutnya akan otomatis terpantau di menu Tunggakan.");
     }
 
@@ -184,18 +202,28 @@ class ResidentController extends Controller
         $feeFormatted = $this->billingService->formatRupiah((int) $validated['monthly_fee']);
 
         return redirect()
-            ->route('residents.index')
+            ->back(fallback: route('residents.index'))
             ->with('success', "Tarif bulanan untuk {$affected} unit ({$scopeLabel}) berhasil diubah menjadi {$feeFormatted}/bln.");
     }
 
-    public function destroy(Resident $resident): RedirectResponse
+    public function destroy(Request $request, Resident $resident): RedirectResponse|JsonResponse
     {
         $label = "{$resident->unit_code} ({$resident->name})";
         $resident->delete();
 
+        $message = "Data warga {$label} telah dihapus.";
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => true,
+                'message' => $message,
+                'deleted_count' => 1,
+            ]);
+        }
+
         return redirect()
-            ->route('residents.index')
-            ->with('success', "Data warga {$label} telah dihapus.");
+            ->back(fallback: route('residents.index'))
+            ->with('success', $message);
     }
 
     public function downloadTemplate(): StreamedResponse

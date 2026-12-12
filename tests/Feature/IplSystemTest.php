@@ -279,20 +279,15 @@ class IplSystemTest extends TestCase
 
         /** @var IplBillingService $service */
         $service = app(IplBillingService::class);
-        $dashboard = $service->getDashboardData();
+        $reportPage = $service->getMonthlyReportPageData($ym);
+        $official = $reportPage['official'];
         // Opening (11.5M) + Income (500k) - Expense (750k) = 11.25M
-        $this->assertSame(11250000, $dashboard['net_cash_balance']);
-        // Cash: 1.5M + 200k - 250k = 1.45M
-        $this->assertSame(1450000, $dashboard['current_cash_balance']);
-        // Bank: 10M + 300k - 500k = 9.8M
-        $this->assertSame(9800000, $dashboard['current_bank_balance']);
-
-        $official = $service->getOfficialMonthlyReport($ym);
         $this->assertSame(11500000, $official['opening_total']);
         $this->assertSame(200000, $official['income_cash']);
         $this->assertSame(300000, $official['income_bank']);
         $this->assertSame(500000, $official['routine_total']);
         $this->assertSame(250000, $official['non_routine_total']);
+        // Cash: 1.5M + 200k - 250k = 1.45M; Bank: 10M + 300k - 500k = 9.8M
         $this->assertSame(1450000, $official['closing_cash']);
         $this->assertSame(9800000, $official['closing_bank']);
         $this->assertSame(11250000, $official['closing_total']);
@@ -613,7 +608,7 @@ class IplSystemTest extends TestCase
             ->assertSee('Bank')
             ->assertSee('Grafik Arus Kas 6 Bulan Terakhir')
             ->assertSee('Pengeluaran per Kategori (November 2025)')
-            ->assertSee('Tren Pembayaran Harian (November 2025)')
-            ->assertSee('Pemasukan &amp; Pengeluaran (November 2025)', false);
+            ->assertSee('Kelebihan Dana, Bayar di Muka &amp; Pola Pembayaran', false)
+            ->assertSee('Tren Pembayaran Harian (November 2025)');
     }
 }

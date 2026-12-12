@@ -668,7 +668,7 @@
         <div class="flex items-center justify-between gap-3 border-b border-[#E2ECE7] px-5 sm:px-6 py-4">
             <div class="min-w-0">
                 <h1 id="modal-cluster-settings-title" class="text-lg font-bold text-[#047857]">Pengaturan Cluster &amp; Saldo Awal Kas</h1>
-                <p class="text-xs text-[#52606D]">Saldo awal kas &amp; identitas penandatangan otomatis dipakai di Laporan, Kwitansi, dan Cetak Resmi.</p>
+                <p class="text-xs text-[#52606D]">Saldo awal kas &amp; identitas penandatangan otomatis dipakai di Laporan, Kwitansi, dan Laporan Resmi (TTD).</p>
             </div>
             <button type="button" data-close-dialog aria-label="Tutup dialog" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[#52606D] hover:bg-[#F1F5F9] cursor-pointer">
                 <i data-lucide="x" class="h-5 w-5" aria-hidden="true"></i>
@@ -1075,7 +1075,7 @@
                     </div>
                     <div class="rounded-xl border border-[#E2ECE7] bg-[#F8FBF9] p-3.5">
                         <p class="text-xs font-bold text-[#0369A1]">4. Tagih WA, Cetak &amp; Backup</p>
-                        <p class="mt-1 text-xs text-[#52606D]">Kirim pengingat WA 1 klik di tab <strong>Tunggakan</strong>, cetak laporan TTD di <strong>Cetak Resmi</strong>, bagikan <strong>Link Transparansi</strong> ke grup WA, dan unduh <strong>Backup JSON</strong> secara berkala.</p>
+                        <p class="mt-1 text-xs text-[#52606D]">Kirim pengingat WA 1 klik di tab <strong>Tunggakan</strong>, cetak laporan TTD di <strong>Laporan Resmi (TTD)</strong>, bagikan <strong>Link Transparansi</strong> ke grup WA, dan unduh <strong>Backup JSON</strong> secara berkala.</p>
                     </div>
                 </div>
             </div>

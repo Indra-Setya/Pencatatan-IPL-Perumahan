@@ -51,17 +51,19 @@
                 <button
                     type="button"
                     data-print-page
+                    title="Cetak ringkasan visual 1 halaman (kartu saldo, grafik & mutasi) untuk share ke grup WA"
                     class="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-3 py-1.5 text-xs font-bold text-[#047857] shadow-2xs hover:bg-[#D1FAE5] cursor-pointer"
                 >
                     <i data-lucide="printer" class="h-3.5 w-3.5 shrink-0 text-[#059669]" aria-hidden="true"></i>
-                    <span>Cetak</span>
+                    <span>Cetak Grafik</span>
                 </button>
                 <a
                     href="{{ route('reports.official', ['month' => $data['month']]) }}"
+                    title="Buka laporan rincian akuntansi formal (A/B/C/D) lengkap dengan kolom tanda tangan pengurus"
                     class="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-full border border-[#DCE9E2] bg-white px-3 py-1.5 text-xs font-semibold text-[#334155] shadow-2xs hover:border-[#A7F3D0] hover:text-[#047857]"
                 >
                     <i data-lucide="file-text" class="h-3.5 w-3.5 shrink-0 text-[#059669]" aria-hidden="true"></i>
-                    <span>Cetak Resmi</span>
+                    <span>Laporan Resmi (TTD)</span>
                 </a>
                 <a
                     href="{{ route('reports.matrix', ['year' => $data['year']]) }}"
@@ -376,7 +378,7 @@
                     <p class="text-xs print:text-[10px] text-[#52606D]">Perbandingan Pemasukan IPL vs Pengeluaran Kas periode <strong>{{ $monthlyTrend['period_label'] }}</strong>.</p>
                 </div>
                 <a href="{{ route('reports.official', ['month' => $data['month']]) }}" class="no-print link-pill link-pill--emerald shrink-0">
-                    <span>Cetak Resmi</span>
+                    <span>Laporan Resmi (TTD)</span>
                     <i data-lucide="arrow-right" aria-hidden="true"></i>
                 </a>
             </div>

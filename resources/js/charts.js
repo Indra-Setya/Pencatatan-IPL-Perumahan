@@ -30,12 +30,17 @@ Chart.register(
 );
 
 let themeChecker = () => false;
+let forceLightCharts = false;
+
+const isDarkChart = () => (forceLightCharts ? false : themeChecker());
 
 export function applyThemeToCharts(forceLight = false) {
-    const dark = forceLight ? false : themeChecker();
+    forceLightCharts = forceLight;
+    const dark = isDarkChart();
     const tickColor = dark ? '#94A8A0' : '#52606D';
     const labelStrongColor = dark ? '#E2EFE9' : '#0F172A';
     const gridColor = dark ? '#1F352D' : '#EEF4F1';
+    const zeroGridColor = dark ? '#4B6B60' : '#94A3B8';
     const legendColor = dark ? '#CBD8D2' : '#334155';
 
     Chart.defaults.color = tickColor;
@@ -60,7 +65,11 @@ export function applyThemeToCharts(forceLight = false) {
                 scale.ticks.color = tickColor;
             }
             if (scale.grid && scale.grid.display !== false) {
-                scale.grid.color = gridColor;
+                if (typeof scale.grid.color === 'function') {
+                    scale.grid.color = (ctx) => (ctx.tick?.value === 0 ? zeroGridColor : gridColor);
+                } else {
+                    scale.grid.color = gridColor;
+                }
             }
         });
         chart.update('none');
@@ -134,19 +143,9 @@ export function initCharts({ formatRupiah, formatCompactRupiah, observeWhenVisib
                     responsive: true,
                     maintainAspectRatio: false,
                     animation: effectiveAnimation,
-                    layout: { padding: { top: isMobile ? 22 : 28, right: 6, left: 2, bottom: 0 } },
+                    layout: { padding: { top: isMobile ? 18 : 22, right: 6, left: 2, bottom: 0 } },
                     plugins: {
-                        legend: {
-                            position: 'top',
-                            align: isMobile ? 'start' : 'end',
-                            labels: {
-                                usePointStyle: true,
-                                pointStyle: 'circle',
-                                boxWidth: 8,
-                                padding: isMobile ? 10 : 16,
-                                font: { size: isMobile ? 11 : 12, weight: '600' },
-                            },
-                        },
+                        legend: { display: false },
                         tooltip: {
                             backgroundColor: '#047857',
                             padding: 12,
@@ -181,6 +180,152 @@ export function initCharts({ formatRupiah, formatCompactRupiah, observeWhenVisib
                                 maxTicksLimit: isMobile ? 5 : 7,
                                 font: { family: "'JetBrains Mono', monospace", size: isMobile ? 9.5 : 11 },
                                 callback: (val) => formatCompactRupiah(val),
+                            },
+                        },
+                    },
+                },
+            });
+        } else if (type === 'monthly-allocated-balance') {
+            const payload = JSON.parse(canvas.dataset.payload || '{}');
+            const income = (payload.income || []).map((v) => Number(v || 0));
+            const expense = (payload.expense || []).map((v) => Number(v || 0));
+            const net = (payload.net || []).map((v) => Number(v || 0));
+            const maxVal = Math.max(...income, ...expense, ...net, 100000);
+            const minNet = Math.min(...net, 0);
+            const hasNegative = minNet < 0;
+
+            const netColors = net.map((v) => (v < 0 ? '#EF4444' : '#0284C7'));
+            const netHoverColors = net.map((v) => (v < 0 ? '#DC2626' : '#0369A1'));
+
+            new Chart(canvas, {
+                type: 'bar',
+                data: {
+                    labels: payload.labels || [],
+                    datasets: [
+                        {
+                            label: 'Dana Masuk (Hak Bln)',
+                            data: income,
+                            backgroundColor: '#10B981',
+                            hoverBackgroundColor: '#059669',
+                            borderRadius: isMobile ? 4 : 6,
+                            borderSkipped: false,
+                            barPercentage: 0.84,
+                            categoryPercentage: isMobile ? 0.82 : 0.74,
+                        },
+                        {
+                            label: 'Pengeluaran Bulanan',
+                            data: expense,
+                            backgroundColor: '#FB923C',
+                            hoverBackgroundColor: '#EA580C',
+                            borderRadius: isMobile ? 4 : 6,
+                            borderSkipped: false,
+                            barPercentage: 0.84,
+                            categoryPercentage: isMobile ? 0.82 : 0.74,
+                        },
+                        {
+                            label: 'Surplus / Minus',
+                            data: net,
+                            backgroundColor: netColors,
+                            hoverBackgroundColor: netHoverColors,
+                            borderRadius: isMobile ? 4 : 6,
+                            borderSkipped: false,
+                            barPercentage: 0.84,
+                            categoryPercentage: isMobile ? 0.82 : 0.74,
+                        },
+                    ],
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: effectiveAnimation,
+                    layout: {
+                        padding: {
+                            top: isMobile ? 18 : 22,
+                            right: 6,
+                            left: 2,
+                            bottom: hasNegative ? 18 : 0,
+                        },
+                    },
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#0F172A',
+                            padding: 12,
+                            cornerRadius: 10,
+                            callbacks: {
+                                label: (ctx) => {
+                                    const val = Number(ctx.parsed.y || 0);
+                                    if (ctx.datasetIndex === 2) {
+                                        const status = val < 0 ? 'Minus' : 'Surplus';
+                                        const sign = val > 0 ? '+' : '';
+                                        return ` ${status}: ${sign}${formatRupiah(val)}`;
+                                    }
+                                    return ` ${ctx.dataset.label}: ${formatRupiah(val)}`;
+                                },
+                            },
+                        },
+                        datalabels: {
+                            anchor: (ctx) => (Number(ctx.dataset.data[ctx.dataIndex] || 0) < 0 ? 'start' : 'end'),
+                            align: (ctx) => (Number(ctx.dataset.data[ctx.dataIndex] || 0) < 0 ? 'bottom' : 'top'),
+                            offset: isMobile ? 1 : 2,
+                            clamp: true,
+                            color: (ctx) => {
+                                const dark = isDarkChart();
+                                const val = Number(ctx.dataset.data[ctx.dataIndex] || 0);
+                                if (ctx.datasetIndex === 0) {
+                                    return dark ? '#34D399' : '#047857';
+                                }
+                                if (ctx.datasetIndex === 1) {
+                                    return dark ? '#FB923C' : '#C2410C';
+                                }
+                                if (val < 0) {
+                                    return dark ? '#F87171' : '#DC2626';
+                                }
+                                return dark ? '#38BDF8' : '#0369A1';
+                            },
+                            font: {
+                                family: "'JetBrains Mono', monospace",
+                                size: isMobile ? 7.5 : 8.5,
+                                weight: '700',
+                            },
+                            formatter: (val, ctx) => {
+                                const num = Number(val || 0);
+                                if (num === 0) {
+                                    return '';
+                                }
+                                const compact = formatCompactRupiah(Math.abs(num)).replace('Rp ', '');
+                                if (ctx.datasetIndex === 2) {
+                                    return num < 0 ? `-${compact}` : `+${compact}`;
+                                }
+                                return compact;
+                            },
+                        },
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            border: { display: false },
+                            ticks: { font: { size: isMobile ? 10 : 11.5, weight: '600' }, color: '#334155' },
+                        },
+                        y: {
+                            beginAtZero: !hasNegative,
+                            suggestedMin: hasNegative ? minNet * 1.32 : 0,
+                            suggestedMax: maxVal * 1.24,
+                            grid: {
+                                color: (ctx) => (ctx.tick?.value === 0 ? '#94A3B8' : '#E8F0EC'),
+                                lineWidth: (ctx) => (ctx.tick?.value === 0 ? 1.5 : 1),
+                                drawTicks: false,
+                            },
+                            border: { display: false },
+                            ticks: {
+                                padding: isMobile ? 4 : 8,
+                                maxTicksLimit: isMobile ? 5 : 6,
+                                font: { family: "'JetBrains Mono', monospace", size: isMobile ? 9 : 10.5 },
+                                callback: (val) => {
+                                    const num = Number(val || 0);
+                                    return num < 0 ? `-${formatCompactRupiah(Math.abs(num))}` : formatCompactRupiah(num);
+                                },
                             },
                         },
                     },
@@ -633,14 +778,32 @@ export function initCharts({ formatRupiah, formatCompactRupiah, observeWhenVisib
     }
 
     // Ensure every chart is rendered & sized crisply before browser Print / Save PDF
-    window.addEventListener('beforeprint', () => {
+    const prepareChartsForPrint = () => {
         canvases.forEach(mountChart);
+        applyThemeToCharts(true);
+        Object.values(Chart.instances || {}).forEach((chart) => {
+            if (!chart || typeof chart.resize !== 'function') {
+                return;
+            }
+            if (chart.canvas?.closest('.no-print')) {
+                return;
+            }
+            chart.resize();
+            chart.update('none');
+        });
+    };
+
+    const restoreChartsAfterPrint = () => {
+        applyThemeToCharts(false);
         Object.values(Chart.instances || {}).forEach((chart) => {
             if (chart && typeof chart.resize === 'function') {
                 chart.resize();
             }
         });
-    });
+    };
+
+    window.addEventListener('beforeprint', prepareChartsForPrint);
+    window.addEventListener('afterprint', restoreChartsAfterPrint);
 
     applyThemeToCharts();
 }

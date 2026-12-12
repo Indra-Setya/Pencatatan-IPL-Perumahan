@@ -150,6 +150,26 @@ class IplBillingService
         return $prefix.number_format(abs($amount), 0, ',', '.');
     }
 
+    public function formatCompactRupiah(int $amount): string
+    {
+        $sign = $amount < 0 ? '-' : '';
+        $abs = abs($amount);
+
+        if ($abs >= 1_000_000_000) {
+            return $sign.'Rp '.rtrim(rtrim(number_format($abs / 1_000_000_000, 2, ',', '.'), '0'), ',').' M';
+        }
+
+        if ($abs >= 1_000_000) {
+            return $sign.'Rp '.rtrim(rtrim(number_format($abs / 1_000_000, 2, ',', '.'), '0'), ',').' jt';
+        }
+
+        if ($abs >= 1_000) {
+            return $sign.'Rp '.rtrim(rtrim(number_format($abs / 1_000, 1, ',', '.'), '0'), ',').' rb';
+        }
+
+        return $sign.'Rp '.$abs;
+    }
+
     /**
      * @return list<string>
      */
@@ -884,6 +904,100 @@ class IplBillingService
     }
 
     /**
+     * Build accrual / period-allocated monthly income (grouped by IPL billing_month)
+     * versus monthly expenses (grouped by spent_at), so 1-year advance payments are
+     * distributed into each respective month to reveal true monthly Surplus or Minus.
+     *
+     * @param  list<string>  $months
+     * @return array<string, mixed>
+     */
+    public function buildMonthlyAllocatedBalanceSeries(array $months): array
+    {
+        if (count($months) === 0) {
+            return [
+                'period_label' => '',
+                'months' => [],
+                'labels' => [],
+                'income' => [],
+                'expense' => [],
+                'net' => [],
+                'current_month' => '',
+                'current_month_label' => '',
+                'current_income' => 0,
+                'current_expense' => 0,
+                'current_net' => 0,
+                'total_income' => 0,
+                'total_expense' => 0,
+                'total_net' => 0,
+                'rows' => [],
+            ];
+        }
+
+        $firstStart = Carbon::createFromFormat('Y-m', $months[0])->startOfMonth();
+        $lastYm = end($months);
+        $lastEnd = Carbon::createFromFormat('Y-m', $lastYm)->endOfMonth();
+
+        $allocatedIncomeByMonth = IplPayment::query()
+            ->whereIn('billing_month', $months)
+            ->get(['billing_month', 'amount'])
+            ->groupBy('billing_month')
+            ->map(fn (Collection $group): int => (int) $group->sum('amount'));
+
+        $expensesByMonth = Expense::query()
+            ->whereBetween('spent_at', [$firstStart->toDateString(), $lastEnd->toDateString()])
+            ->get(['spent_at', 'amount'])
+            ->groupBy(fn (Expense $e): string => $e->spent_at->format('Y-m'))
+            ->map(fn (Collection $group): int => (int) $group->sum('amount'));
+
+        $labels = [];
+        $income = [];
+        $expense = [];
+        $net = [];
+        $rows = [];
+
+        foreach ($months as $ym) {
+            $inc = (int) ($allocatedIncomeByMonth[$ym] ?? 0);
+            $exp = (int) ($expensesByMonth[$ym] ?? 0);
+            $diff = $inc - $exp;
+
+            $shortLabel = $this->formatMonthCompact($ym);
+            $labels[] = $shortLabel;
+            $income[] = $inc;
+            $expense[] = $exp;
+            $net[] = $diff;
+
+            $rows[] = [
+                'month' => $ym,
+                'label' => $this->formatMonthLong($ym),
+                'short_label' => $shortLabel,
+                'income' => $inc,
+                'expense' => $exp,
+                'net' => $diff,
+            ];
+        }
+
+        $currentRow = end($rows);
+
+        return [
+            'period_label' => $this->formatMonthShort($months[0]).' – '.$this->formatMonthShort($lastYm),
+            'months' => $months,
+            'labels' => $labels,
+            'income' => $income,
+            'expense' => $expense,
+            'net' => $net,
+            'current_month' => $lastYm,
+            'current_month_label' => $this->formatMonthLong($lastYm),
+            'current_income' => (int) ($currentRow['income'] ?? 0),
+            'current_expense' => (int) ($currentRow['expense'] ?? 0),
+            'current_net' => (int) ($currentRow['net'] ?? 0),
+            'total_income' => array_sum($income),
+            'total_expense' => array_sum($expense),
+            'total_net' => array_sum($net),
+            'rows' => $rows,
+        ];
+    }
+
+    /**
      * @return list<array{id: int, name: string, color: string, total: int, count: int, percentage: float}>
      */
     public function getExpenseByCategoryBreakdown(string $startYm, string $endYm): array
@@ -1321,7 +1435,10 @@ class IplBillingService
             'rows' => $sixSeries['rows'],
         ];
 
-        // Operational Dashboard Widgets (Compliance for selected month, Active Arrears, Recent Month Mutations)
+        // Chart 5: Dana Masuk per Periode Bulan (Hak IPL billing_month) vs Pengeluaran Bulanan (Surplus / Minus murni per bulan)
+        $monthlyAllocatedBalance = $this->buildMonthlyAllocatedBalanceSeries($sixMonths);
+
+        // Operational Dashboard Widgets (Compliance for selected month & Active Arrears)
         $summariesForMonth = $this->getAllResidentsSummaries($ym, true);
         $activeResidentsCount = $summariesForMonth->count();
         $paidMonthCount = $summariesForMonth->where('is_current_month_paid', true)->count();
@@ -1335,66 +1452,6 @@ class IplBillingService
             ->sortByDesc('total_arrears')
             ->values();
 
-        $rawMonthPayments = IplPayment::query()
-            ->with('resident')
-            ->whereBetween('paid_at', [$monthStart->toDateString(), $monthEnd->toDateString()])
-            ->orderByDesc('paid_at')
-            ->orderByDesc('id')
-            ->limit(60)
-            ->get();
-
-        $monthRecentPayments = $this->groupPaymentsIntoTransfers($rawMonthPayments)
-            ->take(6)
-            ->map(fn (array $tx): array => [
-                'type' => 'income',
-                'title' => "IPL {$tx['resident']->unit_code} · {$tx['resident']->name}",
-                'subtitle' => $tx['period_label'].' · '.$tx['payment_method'],
-                'amount' => $tx['total_amount'],
-                'date' => $tx['paid_at'],
-                'reference' => $tx['receipt_number'],
-                'delete_url' => null,
-            ]);
-
-        $monthRecentExpenses = Expense::query()
-            ->with('category')
-            ->whereBetween('spent_at', [$monthStart->toDateString(), $monthEnd->toDateString()])
-            ->orderByDesc('spent_at')
-            ->orderByDesc('id')
-            ->limit(6)
-            ->get()
-            ->map(fn (Expense $e): array => [
-                'type' => 'expense',
-                'title' => $e->title,
-                'subtitle' => $e->category->name.' · '.$e->payment_method,
-                'amount' => $e->amount,
-                'date' => $e->spent_at,
-                'reference' => $e->reference_number,
-                'delete_url' => null,
-            ]);
-
-        $monthRecentTransfers = InternalTransfer::query()
-            ->whereBetween('transferred_at', [$monthStart->toDateString(), $monthEnd->toDateString()])
-            ->orderByDesc('transferred_at')
-            ->orderByDesc('id')
-            ->limit(6)
-            ->get()
-            ->map(fn (InternalTransfer $t): array => [
-                'type' => 'transfer',
-                'title' => $t->directionLabel(),
-                'subtitle' => $t->notes ?: 'Pemindahan saldo antar Kas Tunai & Bank',
-                'amount' => $t->amount,
-                'date' => $t->transferred_at,
-                'reference' => $t->reference_number,
-                'delete_url' => route('internal-transfers.destroy', $t),
-            ]);
-
-        $recentActivities = $monthRecentPayments
-            ->concat($monthRecentExpenses)
-            ->concat($monthRecentTransfers)
-            ->sortByDesc(fn (array $item): string => $item['date']->format('Y-m-d').'-'.$item['reference'])
-            ->take(10)
-            ->values();
-
         $treasurySurplus = $this->getTreasurySurplusAnalytics($ym, $official, $monthlyTarget, $activeResidentsCount);
 
         return [
@@ -1405,6 +1462,7 @@ class IplBillingService
             'daily_trend' => $dailyTrend,
             'expense_by_category' => $expenseByCategory,
             'monthly_payment_trend' => $monthlyPaymentTrend,
+            'monthly_allocated_balance' => $monthlyAllocatedBalance,
             'treasury_surplus' => $treasurySurplus,
             'operational' => [
                 'active_residents_count' => $activeResidentsCount,
@@ -1414,7 +1472,6 @@ class IplBillingService
                 'arrears_units_count' => $currentArrearsSummaries->count(),
                 'total_arrears_amount' => (int) $currentArrearsSummaries->sum('total_arrears'),
                 'top_arrears' => $currentArrearsSummaries->take(5),
-                'recent_activities' => $recentActivities,
             ],
         ];
     }

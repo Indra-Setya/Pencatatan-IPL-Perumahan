@@ -221,4 +221,61 @@ class PreLaunchAuditTest extends TestCase
         $searchResp->assertOk()->assertSee('Perbaikan Pos Lama');
         $this->assertSame(1, $searchResp->viewData('expenses')->total());
     }
+
+    public function test_monthly_allocated_balance_distributes_annual_payment_into_each_month_to_show_true_surplus_or_minus(): void
+    {
+        $resident = Resident::factory()->create([
+            'unit_code' => 'B6-18',
+            'block' => 'Blok 6',
+            'name' => 'Tjong Hendradi',
+            'monthly_fee' => 200000,
+            'start_billing_month' => '2026-12',
+        ]);
+
+        $cat = ExpenseCategory::factory()->create(['name' => 'Keamanan']);
+
+        // Resident pays 1 full year (12 months: 2026-12 .. 2027-11 = Rp 2.400.000) in Dec 2026
+        app(IplBillingService::class)->recordPayment(
+            resident: $resident,
+            startMonth: '2026-12',
+            monthsCount: 12,
+            amountPerMonth: 200000,
+            paidAt: '2026-12-07',
+            paymentMethod: 'Transfer Bank',
+        );
+
+        // Dec 2026 expense is Rp 500.000 -> cash received in Dec is Rp 2.400.000 (+Rp 1.900.000 cash surplus),
+        // BUT allocated Dec 2026 IPL income is only Rp 200.000 -> true monthly balance is MINUS Rp 300.000!
+        Expense::query()->create([
+            'expense_category_id' => $cat->id,
+            'reference_number' => 'OUT-202612-0001',
+            'title' => 'Honor Satpam Desember',
+            'amount' => 500000,
+            'spent_at' => '2026-12-10',
+            'payment_method' => 'Kas Tunai',
+        ]);
+
+        $decReport = app(IplBillingService::class)->getMonthlyReportPageData('2026-12');
+        $decAlloc = $decReport['monthly_allocated_balance'];
+
+        $this->assertSame(200000, $decAlloc['current_income']);
+        $this->assertSame(500000, $decAlloc['current_expense']);
+        $this->assertSame(-300000, $decAlloc['current_net']);
+
+        // In Jan 2027, the prepaid Rp 200.000 is already allocated to Jan 2027 (with Rp 0 expense -> +Rp 200.000 Surplus!)
+        $janReport = app(IplBillingService::class)->getMonthlyReportPageData('2027-01');
+        $janAlloc = $janReport['monthly_allocated_balance'];
+
+        $this->assertSame(200000, $janAlloc['current_income']);
+        $this->assertSame(0, $janAlloc['current_expense']);
+        $this->assertSame(200000, $janAlloc['current_net']);
+
+        // Verify /laporan renders the new Surplus / Minus chart instead of Mutasi Kas
+        $this->get(route('reports.index', ['month' => '2026-12']))
+            ->assertOk()
+            ->assertSee('Surplus / Minus per Bulan (Hak Periode IPL)')
+            ->assertSee('Minus Desember 2026:')
+            ->assertSee('data-chart="monthly-allocated-balance"', false)
+            ->assertDontSee('Mutasi Kas Desember 2026');
+    }
 }

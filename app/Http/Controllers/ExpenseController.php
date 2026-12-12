@@ -43,7 +43,8 @@ class ExpenseController extends Controller
             $query->where(function ($sub) use ($search): void {
                 $sub->whereLike('title', "%{$search}%", caseSensitive: false)
                     ->orWhereLike('vendor', "%{$search}%", caseSensitive: false)
-                    ->orWhereLike('reference_number', "%{$search}%", caseSensitive: false);
+                    ->orWhereLike('reference_number', "%{$search}%", caseSensitive: false)
+                    ->orWhereLike('notes', "%{$search}%", caseSensitive: false);
             });
         }
 
@@ -58,12 +59,22 @@ class ExpenseController extends Controller
             ->groupBy('expense_category_id')
             ->pluck('total_amount', 'expense_category_id');
 
-        $monthOptions = [];
+        $monthKeys = [];
         $cursor = now()->startOfMonth();
         for ($i = 0; $i < 12; $i++) {
-            $monthOptions[] = $cursor->format('Y-m');
+            $monthKeys[$cursor->format('Y-m')] = true;
             $cursor->subMonth();
         }
+        foreach (Expense::query()->select('spent_at')->distinct()->get() as $expDateRow) {
+            if ($expDateRow->spent_at !== null) {
+                $monthKeys[$expDateRow->spent_at->format('Y-m')] = true;
+            }
+        }
+        if ($selectedMonth !== '' && preg_match('/^\d{4}-\d{2}$/', $selectedMonth) === 1) {
+            $monthKeys[$selectedMonth] = true;
+        }
+        krsort($monthKeys);
+        $monthOptions = array_keys($monthKeys);
 
         return view('expenses.index', [
             'expenses' => $expenses,
@@ -147,7 +158,8 @@ class ExpenseController extends Controller
             $query->where(function ($sub) use ($search): void {
                 $sub->whereLike('title', "%{$search}%", caseSensitive: false)
                     ->orWhereLike('vendor', "%{$search}%", caseSensitive: false)
-                    ->orWhereLike('reference_number', "%{$search}%", caseSensitive: false);
+                    ->orWhereLike('reference_number', "%{$search}%", caseSensitive: false)
+                    ->orWhereLike('notes', "%{$search}%", caseSensitive: false);
             });
         }
 

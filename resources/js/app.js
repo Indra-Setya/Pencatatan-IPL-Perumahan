@@ -1833,6 +1833,8 @@ function initRupiahCounters() {
 }
 
 let chartsModule = null;
+let chartsApi = null;
+let chartsReadyPromise = Promise.resolve();
 
 function applyThemeToCharts(forceLight = false) {
     if (chartsModule && typeof chartsModule.applyThemeToCharts === 'function') {
@@ -1855,10 +1857,10 @@ function initCharts() {
         return;
     }
 
-    import('./charts.js')
+    chartsReadyPromise = import('./charts.js')
         .then((mod) => {
             chartsModule = mod;
-            mod.initCharts({
+            chartsApi = mod.initCharts({
                 formatRupiah,
                 formatCompactRupiah,
                 observeWhenVisible,
@@ -2625,6 +2627,24 @@ document.addEventListener('DOMContentLoaded', () => {
     initCharts();
 
     document.querySelectorAll('[data-print-page]').forEach((btn) => {
-        btn.addEventListener('click', () => window.print());
+        btn.addEventListener('click', async () => {
+            // Ensure lazy charts chunk is loaded, all offscreen charts mounted with animation=false, and count-ups finalized
+            await chartsReadyPromise;
+            document.querySelectorAll('[data-countup]').forEach((el) => {
+                const target = Number(el.getAttribute('data-countup'));
+                if (Number.isFinite(target)) {
+                    el.dataset.counted = '1';
+                    el.textContent = formatRupiah(target);
+                }
+            });
+            if (chartsApi && typeof chartsApi.prepareChartsForPrint === 'function') {
+                chartsApi.prepareChartsForPrint();
+            }
+            window.requestAnimationFrame(() => {
+                window.requestAnimationFrame(() => {
+                    window.print();
+                });
+            });
+        });
     });
 });

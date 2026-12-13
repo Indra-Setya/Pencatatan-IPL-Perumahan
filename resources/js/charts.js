@@ -96,14 +96,14 @@ export function initCharts({ formatRupiah, formatCompactRupiah, observeWhenVisib
               },
           };
 
-    const mountChart = (canvas) => {
+    const mountChart = (canvas, instant = false) => {
         if (canvas.dataset.chartRendered === '1') {
             return;
         }
         canvas.dataset.chartRendered = '1';
 
         const type = canvas.dataset.chart;
-        const isEagerPrintChart = canvas.dataset.eagerChart === '1';
+        const isEagerPrintChart = instant || canvas.dataset.eagerChart === '1';
         const effectiveAnimation = isEagerPrintChart ? false : chartAnimation;
 
         if (type === 'cashflow') {
@@ -122,20 +122,20 @@ export function initCharts({ formatRupiah, formatCompactRupiah, observeWhenVisib
                             data: income,
                             backgroundColor: '#10B981',
                             hoverBackgroundColor: '#059669',
-                            borderRadius: isMobile ? 6 : 8,
+                            borderRadius: isMobile ? 5 : 7,
                             borderSkipped: false,
-                            barPercentage: 0.74,
-                            categoryPercentage: isMobile ? 0.78 : 0.64,
+                            barPercentage: 0.82,
+                            categoryPercentage: isMobile ? 0.78 : 0.7,
                         },
                         {
                             label: 'Pengeluaran Kas',
                             data: expense,
                             backgroundColor: '#FB923C',
                             hoverBackgroundColor: '#EA580C',
-                            borderRadius: isMobile ? 6 : 8,
+                            borderRadius: isMobile ? 5 : 7,
                             borderSkipped: false,
-                            barPercentage: 0.74,
-                            categoryPercentage: isMobile ? 0.78 : 0.64,
+                            barPercentage: 0.82,
+                            categoryPercentage: isMobile ? 0.78 : 0.7,
                         },
                     ],
                 },
@@ -143,7 +143,7 @@ export function initCharts({ formatRupiah, formatCompactRupiah, observeWhenVisib
                     responsive: true,
                     maintainAspectRatio: false,
                     animation: effectiveAnimation,
-                    layout: { padding: { top: isMobile ? 18 : 22, right: 6, left: 2, bottom: 0 } },
+                    layout: { padding: { top: isMobile ? 16 : 20, right: 6, left: 2, bottom: 0 } },
                     plugins: {
                         legend: { display: false },
                         tooltip: {
@@ -157,11 +157,16 @@ export function initCharts({ formatRupiah, formatCompactRupiah, observeWhenVisib
                         datalabels: {
                             anchor: 'end',
                             align: 'top',
-                            offset: isMobile ? 2 : 3,
+                            offset: 2,
+                            padding: 0,
                             clamp: true,
-                            color: (ctx) => (ctx.datasetIndex === 0 ? '#047857' : '#C2410C'),
-                            font: { family: "'JetBrains Mono', monospace", size: isMobile ? 8.5 : 10, weight: '700' },
-                            formatter: (val) => (val > 0 ? formatCompactRupiah(val) : ''),
+                            display: 'auto',
+                            color: (ctx) => {
+                                const dark = isDarkChart();
+                                return ctx.datasetIndex === 0 ? (dark ? '#34D399' : '#047857') : dark ? '#FB923C' : '#C2410C';
+                            },
+                            font: { family: "'JetBrains Mono', monospace", size: isMobile ? 8 : 9, weight: '700' },
+                            formatter: (val) => (val > 0 ? formatCompactRupiah(val).replace('Rp ', '') : ''),
                         },
                     },
                     scales: {
@@ -269,7 +274,9 @@ export function initCharts({ formatRupiah, formatCompactRupiah, observeWhenVisib
                             anchor: (ctx) => (Number(ctx.dataset.data[ctx.dataIndex] || 0) < 0 ? 'start' : 'end'),
                             align: (ctx) => (Number(ctx.dataset.data[ctx.dataIndex] || 0) < 0 ? 'bottom' : 'top'),
                             offset: isMobile ? 1 : 2,
+                            padding: 0,
                             clamp: true,
+                            display: 'auto',
                             color: (ctx) => {
                                 const dark = isDarkChart();
                                 const val = Number(ctx.dataset.data[ctx.dataIndex] || 0);
@@ -355,7 +362,7 @@ export function initCharts({ formatRupiah, formatCompactRupiah, observeWhenVisib
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
-                    animation: prefersReducedMotion
+                    animation: isEagerPrintChart || prefersReducedMotion
                         ? false
                         : { animateRotate: true, animateScale: true, duration: isMobile ? 750 : 950, easing: 'easeOutQuart' },
                     cutout: '50%',
@@ -527,14 +534,12 @@ export function initCharts({ formatRupiah, formatCompactRupiah, observeWhenVisib
                             anchor: 'end',
                             align: 'top',
                             offset: 2,
+                            padding: 0,
                             clamp: true,
-                            display: (ctx) => {
-                                const v = Number(ctx.dataset.data[ctx.dataIndex]) || 0;
-                                return v > 0 && (!isMobile || v >= maxVal * 0.25);
-                            },
-                            color: '#334155',
-                            font: { family: "'JetBrains Mono', monospace", size: isMobile ? 8 : 9, weight: '700' },
-                            formatter: (val) => (val > 0 ? formatCompactRupiah(val) : ''),
+                            display: 'auto',
+                            color: () => (isDarkChart() ? '#CBD8D2' : '#334155'),
+                            font: { family: "'JetBrains Mono', monospace", size: isMobile ? 7.5 : 8.5, weight: '700' },
+                            formatter: (val) => (val > 0 ? formatCompactRupiah(val).replace('Rp ', '') : ''),
                         },
                     },
                     scales: {
@@ -716,18 +721,7 @@ export function initCharts({ formatRupiah, formatCompactRupiah, observeWhenVisib
                     layout: { padding: { top: 8, right: 6, left: 2, bottom: 0 } },
                     interaction: { mode: 'index', intersect: false },
                     plugins: {
-                        legend: {
-                            position: 'top',
-                            align: isMobile ? 'start' : 'end',
-                            labels: {
-                                usePointStyle: true,
-                                pointStyle: 'circle',
-                                boxWidth: 8,
-                                boxHeight: 8,
-                                padding: isMobile ? 10 : 14,
-                                font: { size: isMobile ? 10.5 : 11.5, weight: '600' },
-                            },
-                        },
+                        legend: { display: false },
                         tooltip: {
                             backgroundColor: '#0F172A',
                             padding: 12,
@@ -777,9 +771,13 @@ export function initCharts({ formatRupiah, formatCompactRupiah, observeWhenVisib
         observeWhenVisible(lazyCanvases, mountChart);
     }
 
-    // Ensure every chart is rendered & sized crisply before browser Print / Save PDF
+    // Ensure every chart is rendered instantly (animation=false) & sized crisply before browser Print / Save PDF
     const prepareChartsForPrint = () => {
-        canvases.forEach(mountChart);
+        canvases.forEach((c) => {
+            if (!c.closest('.no-print')) {
+                mountChart(c, true);
+            }
+        });
         applyThemeToCharts(true);
         Object.values(Chart.instances || {}).forEach((chart) => {
             if (!chart || typeof chart.resize !== 'function') {
@@ -788,6 +786,7 @@ export function initCharts({ formatRupiah, formatCompactRupiah, observeWhenVisib
             if (chart.canvas?.closest('.no-print')) {
                 return;
             }
+            chart.options.animation = false;
             chart.resize();
             chart.update('none');
         });
@@ -798,6 +797,7 @@ export function initCharts({ formatRupiah, formatCompactRupiah, observeWhenVisib
         Object.values(Chart.instances || {}).forEach((chart) => {
             if (chart && typeof chart.resize === 'function') {
                 chart.resize();
+                chart.update('none');
             }
         });
     };
@@ -806,4 +806,6 @@ export function initCharts({ formatRupiah, formatCompactRupiah, observeWhenVisib
     window.addEventListener('afterprint', restoreChartsAfterPrint);
 
     applyThemeToCharts();
+
+    return { prepareChartsForPrint, restoreChartsAfterPrint };
 }

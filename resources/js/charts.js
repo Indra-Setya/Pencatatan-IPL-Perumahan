@@ -46,18 +46,19 @@ export function applyThemeToCharts(forceLight = false) {
     Chart.defaults.color = tickColor;
 
     Object.values(Chart.instances || {}).forEach((chart) => {
-        if (!chart || !chart.options) {
+        const opts = chart?.config?.options || chart?.options;
+        if (!chart || !opts) {
             return;
         }
-        if (chart.options.plugins?.legend?.labels) {
-            chart.options.plugins.legend.labels.color = legendColor;
+        if (opts.plugins?.legend?.labels) {
+            opts.plugins.legend.labels.color = legendColor;
         }
-        if (chart.options.plugins?.datalabels && typeof chart.options.plugins.datalabels.color === 'string') {
-            if (chart.options.plugins.datalabels.color !== '#FFFFFF') {
-                chart.options.plugins.datalabels.color = labelStrongColor;
+        if (opts.plugins?.datalabels && typeof opts.plugins.datalabels.color === 'string') {
+            if (opts.plugins.datalabels.color !== '#FFFFFF') {
+                opts.plugins.datalabels.color = labelStrongColor;
             }
         }
-        Object.values(chart.options.scales || {}).forEach((scale) => {
+        Object.values(opts.scales || {}).forEach((scale) => {
             if (!scale) {
                 return;
             }
@@ -66,7 +67,7 @@ export function applyThemeToCharts(forceLight = false) {
             }
             if (scale.grid && scale.grid.display !== false) {
                 if (typeof scale.grid.color === 'function') {
-                    scale.grid.color = (ctx) => (ctx.tick?.value === 0 ? zeroGridColor : gridColor);
+                    scale.grid.color = (ctx) => (ctx?.tick?.value === 0 ? zeroGridColor : gridColor);
                 } else {
                     scale.grid.color = gridColor;
                 }
@@ -163,7 +164,7 @@ export function initCharts({ formatRupiah, formatCompactRupiah, observeWhenVisib
                             display: 'auto',
                             color: (ctx) => {
                                 const dark = isDarkChart();
-                                return ctx.datasetIndex === 0 ? (dark ? '#34D399' : '#047857') : dark ? '#FB923C' : '#C2410C';
+                                return ctx?.datasetIndex === 0 ? (dark ? '#34D399' : '#047857') : dark ? '#FB923C' : '#C2410C';
                             },
                             font: { family: "'JetBrains Mono', monospace", size: isMobile ? 8 : 9, weight: '700' },
                             formatter: (val) => (val > 0 ? formatCompactRupiah(val).replace('Rp ', '') : ''),
@@ -271,19 +272,19 @@ export function initCharts({ formatRupiah, formatCompactRupiah, observeWhenVisib
                             },
                         },
                         datalabels: {
-                            anchor: (ctx) => (Number(ctx.dataset.data[ctx.dataIndex] || 0) < 0 ? 'start' : 'end'),
-                            align: (ctx) => (Number(ctx.dataset.data[ctx.dataIndex] || 0) < 0 ? 'bottom' : 'top'),
+                            anchor: (ctx) => (Number(ctx?.dataset?.data?.[ctx?.dataIndex] ?? 0) < 0 ? 'start' : 'end'),
+                            align: (ctx) => (Number(ctx?.dataset?.data?.[ctx?.dataIndex] ?? 0) < 0 ? 'bottom' : 'top'),
                             offset: isMobile ? 1 : 2,
                             padding: 0,
                             clamp: true,
                             display: 'auto',
                             color: (ctx) => {
                                 const dark = isDarkChart();
-                                const val = Number(ctx.dataset.data[ctx.dataIndex] || 0);
-                                if (ctx.datasetIndex === 0) {
+                                const val = Number(ctx?.dataset?.data?.[ctx?.dataIndex] ?? 0);
+                                if (ctx?.datasetIndex === 0) {
                                     return dark ? '#34D399' : '#047857';
                                 }
-                                if (ctx.datasetIndex === 1) {
+                                if (ctx?.datasetIndex === 1) {
                                     return dark ? '#FB923C' : '#C2410C';
                                 }
                                 if (val < 0) {
@@ -775,10 +776,18 @@ export function initCharts({ formatRupiah, formatCompactRupiah, observeWhenVisib
     const prepareChartsForPrint = () => {
         canvases.forEach((c) => {
             if (!c.closest('.no-print')) {
-                mountChart(c, true);
+                try {
+                    mountChart(c, true);
+                } catch {
+                    // Never block printing if one chart payload is malformed
+                }
             }
         });
-        applyThemeToCharts(true);
+        try {
+            applyThemeToCharts(true);
+        } catch {
+            // Keep printing resilient
+        }
         Object.values(Chart.instances || {}).forEach((chart) => {
             if (!chart || typeof chart.resize !== 'function') {
                 return;
@@ -786,9 +795,16 @@ export function initCharts({ formatRupiah, formatCompactRupiah, observeWhenVisib
             if (chart.canvas?.closest('.no-print')) {
                 return;
             }
-            chart.options.animation = false;
-            chart.resize();
-            chart.update('none');
+            try {
+                if (chart.config?.options) {
+                    chart.config.options.animation = false;
+                }
+                chart.options.animation = false;
+                chart.resize();
+                chart.update('none');
+            } catch {
+                // Keep printing resilient
+            }
         });
     };
 

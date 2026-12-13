@@ -2629,16 +2629,20 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('[data-print-page]').forEach((btn) => {
         btn.addEventListener('click', async () => {
             // Ensure lazy charts chunk is loaded, all offscreen charts mounted with animation=false, and count-ups finalized
-            await chartsReadyPromise;
-            document.querySelectorAll('[data-countup]').forEach((el) => {
-                const target = Number(el.getAttribute('data-countup'));
-                if (Number.isFinite(target)) {
-                    el.dataset.counted = '1';
-                    el.textContent = formatRupiah(target);
+            try {
+                await chartsReadyPromise;
+                document.querySelectorAll('[data-countup]').forEach((el) => {
+                    const target = Number(el.getAttribute('data-countup'));
+                    if (Number.isFinite(target)) {
+                        el.dataset.counted = '1';
+                        el.textContent = formatRupiah(target);
+                    }
+                });
+                if (chartsApi && typeof chartsApi.prepareChartsForPrint === 'function') {
+                    chartsApi.prepareChartsForPrint();
                 }
-            });
-            if (chartsApi && typeof chartsApi.prepareChartsForPrint === 'function') {
-                chartsApi.prepareChartsForPrint();
+            } catch {
+                // Never prevent native print dialog from opening
             }
             window.requestAnimationFrame(() => {
                 window.requestAnimationFrame(() => {

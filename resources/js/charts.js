@@ -581,18 +581,32 @@ export function initCharts({ formatRupiah, formatCompactRupiah, observeWhenVisib
             const amounts = segments.map((s) => Number(s.amount || 0));
             const maxVal = Math.max(...amounts, 100000);
 
+            const shortFundLabel = (label) => {
+                const raw = String(label || '');
+                if (/kelebihan/i.test(raw)) {
+                    return 'Kelebihan Dana';
+                }
+                if (/titipan|muka/i.test(raw)) {
+                    return 'Dana Titipan';
+                }
+                if (/cadangan/i.test(raw)) {
+                    return 'Cadangan Wajib';
+                }
+                return raw.length > 16 ? `${raw.slice(0, 15)}…` : raw;
+            };
+
             new Chart(canvas, {
                 type: 'bar',
                 data: {
-                    labels: segments.map((s) => s.label),
+                    labels: segments.map((s) => shortFundLabel(s.label)),
                     datasets: [
                         {
                             label: 'Alokasi Dana',
                             data: amounts,
                             backgroundColor: segments.map((s) => s.color),
-                            borderRadius: 8,
+                            borderRadius: 7,
                             borderSkipped: false,
-                            barThickness: isMobile ? 18 : 22,
+                            barThickness: isMobile ? 16 : 18,
                         },
                     ],
                 },
@@ -601,7 +615,7 @@ export function initCharts({ formatRupiah, formatCompactRupiah, observeWhenVisib
                     responsive: true,
                     maintainAspectRatio: false,
                     animation: effectiveAnimation,
-                    layout: { padding: { top: 4, right: isMobile ? 64 : 84, left: 2, bottom: 2 } },
+                    layout: { padding: { top: 2, right: isMobile ? 54 : 64, left: 2, bottom: 0 } },
                     plugins: {
                         legend: { display: false },
                         tooltip: {
@@ -619,22 +633,24 @@ export function initCharts({ formatRupiah, formatCompactRupiah, observeWhenVisib
                         datalabels: {
                             anchor: 'end',
                             align: 'end',
-                            offset: 6,
+                            offset: 4,
                             clamp: true,
                             color: '#0F172A',
-                            font: { family: "'JetBrains Mono', monospace", size: isMobile ? 10 : 11, weight: '700' },
+                            font: { family: "'JetBrains Mono', monospace", size: isMobile ? 9 : 9.5, weight: '700' },
                             formatter: (val) => formatCompactRupiah(val),
                         },
                     },
                     scales: {
                         x: {
                             beginAtZero: true,
-                            suggestedMax: maxVal * 1.18,
+                            suggestedMax: maxVal * 1.2,
                             grid: { color: '#EEF4F1' },
                             border: { display: false },
                             ticks: {
-                                maxTicksLimit: isMobile ? 4 : 5,
-                                font: { family: "'JetBrains Mono', monospace", size: isMobile ? 10 : 11 },
+                                maxTicksLimit: 4,
+                                maxRotation: 0,
+                                autoSkip: true,
+                                font: { family: "'JetBrains Mono', monospace", size: 9 },
                                 callback: (v) => formatCompactRupiah(v),
                             },
                         },
@@ -643,7 +659,7 @@ export function initCharts({ formatRupiah, formatCompactRupiah, observeWhenVisib
                             border: { display: false },
                             ticks: {
                                 color: '#334155',
-                                font: { size: isMobile ? 10.5 : 12, weight: '600' },
+                                font: { size: 9.5, weight: '600' },
                             },
                         },
                     },

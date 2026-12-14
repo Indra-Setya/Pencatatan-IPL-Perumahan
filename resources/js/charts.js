@@ -349,25 +349,26 @@ export function initCharts({ formatRupiah, formatCompactRupiah, observeWhenVisib
             new Chart(canvas, {
                 type: 'doughnut',
                 data: {
-                    labels: items.map((i) => (isMobile && i.name.length > 15 ? `${i.name.slice(0, 14)}…` : i.name)),
+                    labels: items.map((i) => i.name),
                     datasets: [
                         {
                             data: items.map((i) => i.total),
                             backgroundColor: items.map((i) => i.color),
                             borderColor: '#FFFFFF',
-                            borderWidth: 3,
-                            hoverOffset: 6,
+                            borderWidth: 2,
+                            hoverOffset: 5,
                         },
                     ],
                 },
                 options: {
                     responsive: true,
-                    maintainAspectRatio: false,
+                    maintainAspectRatio: true,
+                    aspectRatio: 1,
                     animation: isEagerPrintChart || prefersReducedMotion
                         ? false
                         : { animateRotate: true, animateScale: true, duration: isMobile ? 750 : 950, easing: 'easeOutQuart' },
-                    cutout: '50%',
-                    layout: { padding: 8 },
+                    cutout: '52%',
+                    layout: { padding: 4 },
                     plugins: {
                         legend: { display: false },
                         tooltip: {
@@ -385,10 +386,10 @@ export function initCharts({ formatRupiah, formatCompactRupiah, observeWhenVisib
                             color: '#FFFFFF',
                             anchor: 'center',
                             align: 'center',
-                            font: { family: "'JetBrains Mono', monospace", size: 10, weight: '700' },
+                            font: { family: "'JetBrains Mono', monospace", size: 9.5, weight: '700' },
                             formatter: (val) => {
                                 const pct = total > 0 ? (val / total) * 100 : 0;
-                                return pct < 11 ? '' : formatCompactRupiah(val);
+                                return pct < 10 ? '' : `${Math.round(pct)}%`;
                             },
                         },
                     },
@@ -589,9 +590,9 @@ export function initCharts({ formatRupiah, formatCompactRupiah, observeWhenVisib
                             label: 'Alokasi Dana',
                             data: amounts,
                             backgroundColor: segments.map((s) => s.color),
-                            borderRadius: 10,
+                            borderRadius: 8,
                             borderSkipped: false,
-                            barThickness: isMobile ? 24 : 30,
+                            barThickness: isMobile ? 18 : 22,
                         },
                     ],
                 },
@@ -600,7 +601,7 @@ export function initCharts({ formatRupiah, formatCompactRupiah, observeWhenVisib
                     responsive: true,
                     maintainAspectRatio: false,
                     animation: effectiveAnimation,
-                    layout: { padding: { top: 6, right: isMobile ? 68 : 96, left: 4, bottom: 4 } },
+                    layout: { padding: { top: 4, right: isMobile ? 64 : 84, left: 2, bottom: 2 } },
                     plugins: {
                         legend: { display: false },
                         tooltip: {

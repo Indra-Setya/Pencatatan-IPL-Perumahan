@@ -2183,6 +2183,10 @@ dialog::backdrop {
     }
 }
 
+.print-chart-img {
+    display: none;
+}
+
 @media print {
     @page {
         size: A4 portrait;
@@ -2239,6 +2243,19 @@ dialog::backdrop {
         box-shadow: none !important;
         break-inside: avoid;
         border-radius: 0.65rem !important;
+    }
+
+    canvas.has-print-snapshot {
+        display: none !important;
+    }
+
+    .print-chart-img {
+        display: block !important;
+        width: 100% !important;
+        height: 100% !important;
+        max-width: 100% !important;
+        max-height: 100% !important;
+        object-fit: contain !important;
     }
 
     canvas[data-chart='expense-donut'] {

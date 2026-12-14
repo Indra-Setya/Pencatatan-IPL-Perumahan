@@ -773,8 +773,16 @@ export function initCharts({ formatRupiah, formatCompactRupiah, observeWhenVisib
         observeWhenVisible(lazyCanvases, mountChart);
     }
 
-    // Ensure every chart is rendered instantly (animation=false) & sized crisply before browser Print / Save PDF
+    // Render every chart natively at its exact A4 print dimensions (3x DPI) into a crisp <img> snapshot
+    // so Chrome Print Preview NEVER squishes ("gepeng") wide desktop canvases into narrow print containers!
+    const cleanupPrintSnapshots = () => {
+        document.querySelectorAll('img.print-chart-img').forEach((img) => img.remove());
+        document.querySelectorAll('canvas.has-print-snapshot').forEach((c) => c.classList.remove('has-print-snapshot'));
+    };
+
     const prepareChartsForPrint = () => {
+        cleanupPrintSnapshots();
+
         canvases.forEach((c) => {
             if (!c.closest('.no-print')) {
                 try {
@@ -784,42 +792,106 @@ export function initCharts({ formatRupiah, formatCompactRupiah, observeWhenVisib
                 }
             }
         });
+
         try {
             applyThemeToCharts(true);
         } catch {
             // Keep printing resilient
         }
+
+        const nativeDpr = window.devicePixelRatio || 1;
+
         Object.values(Chart.instances || {}).forEach((chart) => {
-            if (!chart || typeof chart.resize !== 'function') {
+            const canvas = chart?.canvas;
+            if (!chart || !canvas || typeof chart.resize !== 'function') {
                 return;
             }
-            if (chart.canvas?.closest('.no-print')) {
+            if (canvas.closest('.no-print')) {
                 return;
             }
+
+            const rawOpts = chart.config?.options || chart.options;
+            const prevResponsive = rawOpts.responsive;
+            const prevAnim = rawOpts.animation;
+            const prevDpr = rawOpts.devicePixelRatio;
+            const parent = canvas.parentElement;
+
+            const printW = Number(canvas.dataset.printWidth) || Math.min(Math.max(parent?.clientWidth || 420, 220), 680);
+            const printH = Number(canvas.dataset.printHeight) || Math.min(Math.max(parent?.clientHeight || 150, 96), 260);
+
             try {
-                if (chart.config?.options) {
-                    chart.config.options.animation = false;
-                }
+                // Re-render natively at exact printW × printH with 3x DPI (zero aspect-ratio distortion!)
+                rawOpts.animation = false;
+                rawOpts.responsive = false;
+                rawOpts.devicePixelRatio = 3;
                 chart.options.animation = false;
-                chart.resize();
+                chart.options.responsive = false;
+                chart.options.devicePixelRatio = 3;
+
+                chart.resize(printW, printH);
                 chart.update('none');
+
+                const dataUrl = chart.toBase64Image('image/png', 1);
+                if (dataUrl && parent) {
+                    const img = document.createElement('img');
+                    img.className = 'print-chart-img';
+                    img.src = dataUrl;
+                    img.alt = canvas.getAttribute('aria-label') || 'Grafik laporan keuangan';
+                    img.width = printW;
+                    img.height = printH;
+                    parent.appendChild(img);
+                    canvas.classList.add('has-print-snapshot');
+                }
             } catch {
-                // Keep printing resilient
+                // Fallback to live canvas if snapshot fails
+            } finally {
+                // Immediately restore live desktop canvas so the on-screen UI never shrinks or flickers
+                try {
+                    rawOpts.responsive = prevResponsive !== undefined ? prevResponsive : true;
+                    rawOpts.animation = prevAnim;
+                    rawOpts.devicePixelRatio = prevDpr !== undefined ? prevDpr : nativeDpr;
+                    chart.options.responsive = rawOpts.responsive;
+                    chart.options.animation = false;
+                    chart.options.devicePixelRatio = rawOpts.devicePixelRatio;
+                    canvas.style.width = '';
+                    canvas.style.height = '';
+                    chart.resize();
+                    chart.update('none');
+                    chart.options.animation = prevAnim;
+                } catch {
+                    // Ignore restore errors
+                }
             }
         });
+
+        // Restore live screen theme on the underlying canvases immediately (print uses the light-mode PNG snapshots)
+        try {
+            applyThemeToCharts(false);
+        } catch {
+            // Ignore
+        }
     };
 
     const restoreChartsAfterPrint = () => {
-        applyThemeToCharts(false);
-        Object.values(Chart.instances || {}).forEach((chart) => {
-            if (chart && typeof chart.resize === 'function') {
-                chart.resize();
-                chart.update('none');
-            }
-        });
+        cleanupPrintSnapshots();
+        try {
+            applyThemeToCharts(false);
+            Object.values(Chart.instances || {}).forEach((chart) => {
+                if (chart && typeof chart.resize === 'function') {
+                    chart.resize();
+                    chart.update('none');
+                }
+            });
+        } catch {
+            // Ignore
+        }
     };
 
-    window.addEventListener('beforeprint', prepareChartsForPrint);
+    window.addEventListener('beforeprint', () => {
+        if (document.querySelectorAll('img.print-chart-img').length === 0) {
+            prepareChartsForPrint();
+        }
+    });
     window.addEventListener('afterprint', restoreChartsAfterPrint);
 
     applyThemeToCharts();

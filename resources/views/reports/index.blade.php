@@ -403,9 +403,11 @@
                     </a>
                 </div>
             </div>
-            <div class="relative h-56 sm:h-68 print:h-28 flex-1">
+            <div class="relative h-56 sm:h-68 print:h-[136px] flex-1">
                 <canvas
                     data-chart="cashflow"
+                    data-print-width="{{ $hasExpenseCategories ? 354 : 478 }}"
+                    data-print-height="136"
                     data-payload='@json($monthlyTrend)'
                     aria-label="Grafik arus kas pemasukan dan pengeluaran 6 bulan terakhir"
                 ></canvas>
@@ -429,9 +431,11 @@
             @if ($hasExpenseCategories)
                 <div class="flex flex-1 flex-col sm:flex-row print:flex-row items-center gap-4 print:gap-2.5">
                     {{-- Strict 1:1 Square Wrapper so Pie/Donut is ALWAYS a Perfect Circle (never squished/gepeng!) --}}
-                    <div class="relative h-44 w-44 sm:h-40 sm:w-40 print:h-[104px] print:w-[104px] aspect-square shrink-0">
+                    <div class="relative h-44 w-44 sm:h-40 sm:w-40 print:h-[116px] print:w-[116px] aspect-square shrink-0">
                         <canvas
                             data-chart="expense-donut"
+                            data-print-width="116"
+                            data-print-height="116"
                             data-payload='@json($data['expense_by_category'])'
                             aria-label="Grafik donat pengeluaran per kategori bulan {{ $official['month_label'] }}"
                         ></canvas>
@@ -534,9 +538,11 @@
                 </span>
             </div>
 
-            <div class="relative h-56 sm:h-64 print:h-28 flex-1">
+            <div class="relative h-56 sm:h-64 print:h-[132px] flex-1">
                 <canvas
                     data-chart="monthly-allocated-balance"
+                    data-print-width="416"
+                    data-print-height="132"
                     data-payload='@json($allocatedBalance)'
                     aria-label="Grafik dana masuk hak bulan, pengeluaran bulanan, dan surplus atau minus per bulan"
                 ></canvas>
@@ -731,9 +737,11 @@
                     <h3 class="text-sm sm:text-base print:text-[9.5px] font-bold text-[#0F172A]">Alokasi Saldo &amp; Kelebihan Dana</h3>
                     <p class="text-xs print:text-[7.5px] text-[#52606D]">Pembagian Saldo Akhir {{ $official['month_label'] }} ({{ $billing->formatRupiah($alloc['closing_total']) }}).</p>
                 </div>
-                <div class="relative h-52 sm:h-56 print:h-24 flex-1">
+                <div class="relative h-52 sm:h-56 print:h-[118px] flex-1">
                     <canvas
                         data-chart="fund-allocation"
+                        data-print-width="292"
+                        data-print-height="118"
                         data-payload='@json($alloc)'
                         aria-label="Grafik alokasi saldo akhir antara kelebihan dana, dana titipan bayar di muka, dan cadangan operasional"
                     ></canvas>
@@ -767,9 +775,11 @@
                         </span>
                     @endif
                 </div>
-                <div class="relative h-52 sm:h-64 print:h-24 flex-1">
+                <div class="relative h-52 sm:h-64 print:h-[118px] flex-1">
                     <canvas
                         data-chart="forward-projection"
+                        data-print-width="416"
+                        data-print-height="118"
                         data-payload='@json($proj)'
                         aria-label="Grafik proyeksi pemasukan IPL terkunci untuk 12 bulan ke depan"
                     ></canvas>
@@ -816,9 +826,11 @@
                     </div>
                 </div>
 
-                <div class="relative h-56 sm:h-64 print:h-24 flex-1">
+                <div class="relative h-56 sm:h-64 print:h-[114px] flex-1">
                     <canvas
                         data-chart="daily-payment-trend"
+                        data-print-width="354"
+                        data-print-height="114"
                         data-payload='@json($daily)'
                         aria-label="Grafik tren pembayaran harian bulan {{ $official['month_label'] }}"
                     ></canvas>

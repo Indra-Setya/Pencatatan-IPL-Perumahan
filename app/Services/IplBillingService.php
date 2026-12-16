@@ -1587,7 +1587,7 @@ class IplBillingService
             ? round(max(0, $closingTotal) / $avgMonthlyRoutineExpense, 1)
             : null;
 
-        // Visual segments for Chart: Alokasi Saldo & Kelebihan Dana
+        // Visual segments for Chart: Alokasi Saldo & Kelebihan Dana (distinct palette: Lime, Indigo, Bronze Gold)
         $allocationDenominator = max(1, $surplusAvailable + $prepaidLiability + $operationalBuffer);
         $segments = [
             [
@@ -1595,21 +1595,21 @@ class IplBillingService
                 'label' => 'Kelebihan Dana (Siap Perbaikan)',
                 'amount' => $surplusAvailable,
                 'percentage' => round(($surplusAvailable / $allocationDenominator) * 100, 1),
-                'color' => '#059669',
+                'color' => '#65A30D',
             ],
             [
                 'key' => 'prepaid',
                 'label' => 'Dana Titipan Bayar di Muka',
                 'amount' => $prepaidLiability,
                 'percentage' => round(($prepaidLiability / $allocationDenominator) * 100, 1),
-                'color' => '#0284C7',
+                'color' => '#4F46E5',
             ],
             [
                 'key' => 'buffer',
                 'label' => 'Cadangan Wajib Operasional',
                 'amount' => $operationalBuffer,
                 'percentage' => round(($operationalBuffer / $allocationDenominator) * 100, 1),
-                'color' => '#F59E0B',
+                'color' => '#A16207',
             ],
         ];
 

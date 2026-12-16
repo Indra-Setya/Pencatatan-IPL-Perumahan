@@ -149,6 +149,30 @@
     container-type: inline-size;
 }
 
+.kpi-card--income {
+    background: linear-gradient(155deg, #ECFEFF 0%, #E0F2FE 100%);
+    border-color: #7DD3FC;
+    border-top: 3px solid #0284C7;
+}
+
+.kpi-card--expense {
+    background: linear-gradient(155deg, #FFF7ED 0%, #FFEDD5 100%);
+    border-color: #FDBA74;
+    border-top: 3px solid #EA580C;
+}
+
+.kpi-card--arrears {
+    background: linear-gradient(155deg, #FEF2F2 0%, #FEE2E2 100%);
+    border-color: #FCA5A5;
+    border-top: 3px solid #DC2626;
+}
+
+.kpi-card--settled {
+    background: linear-gradient(155deg, #F5F3FF 0%, #EDE9FE 100%);
+    border-color: #C4B5FD;
+    border-top: 3px solid #7C3AED;
+}
+
 .kpi-amount {
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
@@ -1417,6 +1441,30 @@ dialog::backdrop {
             0 14px 32px -18px rgba(0, 0, 0, 0.65);
     }
 
+    :root:has(> head > meta[name='color-scheme'][content='dark']) .kpi-card--income {
+        background: linear-gradient(155deg, rgba(2, 132, 199, 0.2) 0%, #101C18 100%);
+        border-color: #164E63;
+        border-top-color: #38BDF8;
+    }
+
+    :root:has(> head > meta[name='color-scheme'][content='dark']) .kpi-card--expense {
+        background: linear-gradient(155deg, rgba(234, 88, 12, 0.2) 0%, #101C18 100%);
+        border-color: #7C2D12;
+        border-top-color: #FB923C;
+    }
+
+    :root:has(> head > meta[name='color-scheme'][content='dark']) .kpi-card--arrears {
+        background: linear-gradient(155deg, rgba(220, 38, 38, 0.2) 0%, #101C18 100%);
+        border-color: #7F1D1D;
+        border-top-color: #F87171;
+    }
+
+    :root:has(> head > meta[name='color-scheme'][content='dark']) .kpi-card--settled {
+        background: linear-gradient(155deg, rgba(124, 58, 237, 0.2) 0%, #101C18 100%);
+        border-color: #4C1D95;
+        border-top-color: #A78BFA;
+    }
+
     :root:has(> head > meta[name='color-scheme'][content='dark']) .ledger-card--interactive:hover {
         border-color: #2E5A4A;
         box-shadow:
@@ -2245,6 +2293,34 @@ dialog::backdrop {
         border-radius: 0.75rem !important;
     }
 
+    .ledger-card {
+        border: 1px solid #CBD5E1 !important;
+    }
+
+    .kpi-card--income {
+        background: linear-gradient(155deg, #ECFEFF 0%, #E0F2FE 100%) !important;
+        border: 1px solid #38BDF8 !important;
+        border-top: 3px solid #0284C7 !important;
+    }
+
+    .kpi-card--expense {
+        background: linear-gradient(155deg, #FFF7ED 0%, #FFEDD5 100%) !important;
+        border: 1px solid #FB923C !important;
+        border-top: 3px solid #EA580C !important;
+    }
+
+    .kpi-card--arrears {
+        background: linear-gradient(155deg, #FEF2F2 0%, #FEE2E2 100%) !important;
+        border: 1px solid #F87171 !important;
+        border-top: 3px solid #DC2626 !important;
+    }
+
+    .kpi-card--settled {
+        background: linear-gradient(155deg, #F5F3FF 0%, #EDE9FE 100%) !important;
+        border: 1px solid #A78BFA !important;
+        border-top: 3px solid #7C3AED !important;
+    }
+
     .print-page-break {
         break-before: page !important;
         page-break-before: always !important;
@@ -2287,4 +2363,32 @@ dialog::backdrop {
         font-size: 1.22rem !important;
         line-height: 1.12 !important;
     }
+
+    .print-ledger-table thead {
+        display: table-header-group;
+    }
+
+    .print-ledger-table tfoot {
+        display: table-row-group;
+    }
+
+    .print-ledger-table tr {
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+}
+
+/* Manual Control Print Sheets (Pembayaran & Pengeluaran) */
+.manual-check-box {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    border: 1.5px solid #475569;
+    border-radius: 3px;
+    background: #FFFFFF;
+    vertical-align: middle;
+}
+
+.hide-manual-check .col-manual-check {
+    display: none !important;
 }

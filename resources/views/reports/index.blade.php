@@ -282,43 +282,43 @@
             </div>
         </div>
 
-        {{-- Right 3 Crisp White KPI Cards --}}
+        {{-- Right 3 Distinct Color-Coded KPI Cards (Cyan Pemasukan · Coral Pengeluaran · Violet/Rose Tunggakan) --}}
         <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-3 lg:col-span-8 print:col-span-8 print:grid-cols-3 print:gap-2.5">
-            {{-- KPI 1: Pemasukan Bulan Laporan --}}
-            <article data-reveal class="kpi-card ledger-card ledger-card--interactive p-4 sm:p-5 print:p-3 flex flex-col justify-between">
+            {{-- KPI 1: Pemasukan Bulan Laporan (Sky Cyan) --}}
+            <article data-reveal class="kpi-card kpi-card--income ledger-card ledger-card--interactive p-4 sm:p-5 print:p-3 flex flex-col justify-between">
                 <div class="flex items-start justify-between gap-1">
-                    <span class="text-[11px] print:text-[8.5px] print:leading-tight font-bold uppercase tracking-wider text-[#52606D]">Pemasukan {{ $official['month_label'] }}</span>
-                    <span class="flex h-8 w-8 print:h-6 print:w-6 shrink-0 items-center justify-center rounded-xl print:rounded-lg bg-[#ECFDF5] text-[#059669]">
+                    <span class="text-[11px] print:text-[8.5px] print:leading-tight font-bold uppercase tracking-wider text-[#0369A1]">Pemasukan {{ $official['month_label'] }}</span>
+                    <span class="flex h-8 w-8 print:h-6 print:w-6 shrink-0 items-center justify-center rounded-xl print:rounded-lg bg-[#BAE6FD] text-[#0369A1]">
                         <i data-lucide="arrow-down-left" class="h-4 w-4 print:h-3 print:w-3" aria-hidden="true"></i>
                     </span>
                 </div>
                 <div class="mt-3 print:mt-2">
-                    <p data-countup="{{ $official['income_total'] }}" class="kpi-amount font-bold text-[#0F172A] whitespace-nowrap">
+                    <p data-countup="{{ $official['income_total'] }}" class="kpi-amount font-bold text-[#0C4A6E] whitespace-nowrap">
                         {{ $billing->formatRupiah($official['income_total']) }}
                     </p>
-                    <p class="mt-1 print:mt-1 text-xs print:text-[9px] print:leading-tight text-[#52606D]">
+                    <p class="mt-1 print:mt-1 text-xs print:text-[9px] print:leading-tight text-[#334155]">
                         Target: <span class="font-numeric font-semibold text-[#0F172A] whitespace-nowrap">{{ $billing->formatRupiah($ops['monthly_target']) }}</span>
                     </p>
-                    <div class="mt-1 print:mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0 text-[11px] print:text-[8.5px] print:leading-tight text-[#64748B]">
-                        <span class="whitespace-nowrap">Tunai <span class="font-numeric font-semibold text-[#334155]">{{ $billing->formatRupiah($official['income_cash']) }}</span></span>
+                    <div class="mt-1 print:mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0 text-[11px] print:text-[8.5px] print:leading-tight text-[#475569]">
+                        <span class="whitespace-nowrap">Tunai <span class="font-numeric font-semibold text-[#0F172A]">{{ $billing->formatRupiah($official['income_cash']) }}</span></span>
                         <span aria-hidden="true">·</span>
-                        <span class="whitespace-nowrap">Bank <span class="font-numeric font-semibold text-[#334155]">{{ $billing->formatRupiah($official['income_bank']) }}</span></span>
+                        <span class="whitespace-nowrap">Bank <span class="font-numeric font-semibold text-[#0F172A]">{{ $billing->formatRupiah($official['income_bank']) }}</span></span>
                     </div>
                 </div>
-                <div class="mt-4 pt-2.5 print:mt-2.5 print:pt-1.5 border-t border-[#EEF4F1] flex items-center justify-between gap-2 text-xs print:text-[9px]">
-                    <span class="text-[#64748B] whitespace-nowrap"><strong class="font-numeric text-[#0F172A]">{{ $official['income_count'] }}</strong> bln masuk</span>
-                    <a href="{{ route('payments.index') }}" class="no-print inline-flex items-center gap-1 font-bold text-[#047857] hover:underline shrink-0">
+                <div class="mt-4 pt-2.5 print:mt-2.5 print:pt-1.5 border-t border-[#BAE6FD]/80 flex items-center justify-between gap-2 text-xs print:text-[9px]">
+                    <span class="text-[#0369A1] whitespace-nowrap"><strong class="font-numeric text-[#0C4A6E]">{{ $official['income_count'] }}</strong> bln masuk</span>
+                    <a href="{{ route('payments.index') }}" class="no-print inline-flex items-center gap-1 font-bold text-[#0369A1] hover:underline shrink-0">
                         <span>Detail</span>
                         <i data-lucide="arrow-right" class="h-3.5 w-3.5" aria-hidden="true"></i>
                     </a>
                 </div>
             </article>
 
-            {{-- KPI 2: Pengeluaran Bulan Laporan --}}
-            <article data-reveal class="kpi-card ledger-card ledger-card--interactive p-4 sm:p-5 print:p-3 flex flex-col justify-between">
+            {{-- KPI 2: Pengeluaran Bulan Laporan (Warm Coral Orange) --}}
+            <article data-reveal class="kpi-card kpi-card--expense ledger-card ledger-card--interactive p-4 sm:p-5 print:p-3 flex flex-col justify-between">
                 <div class="flex items-start justify-between gap-1">
-                    <span class="text-[11px] print:text-[8.5px] print:leading-tight font-bold uppercase tracking-wider text-[#52606D]">Pengeluaran {{ $official['month_label'] }}</span>
-                    <span class="flex h-8 w-8 print:h-6 print:w-6 shrink-0 items-center justify-center rounded-xl print:rounded-lg bg-[#FFF7ED] text-[#EA580C]">
+                    <span class="text-[11px] print:text-[8.5px] print:leading-tight font-bold uppercase tracking-wider text-[#9A3412]">Pengeluaran {{ $official['month_label'] }}</span>
+                    <span class="flex h-8 w-8 print:h-6 print:w-6 shrink-0 items-center justify-center rounded-xl print:rounded-lg bg-[#FED7AA] text-[#C2410C]">
                         <i data-lucide="arrow-up-right" class="h-4 w-4 print:h-3 print:w-3" aria-hidden="true"></i>
                     </span>
                 </div>
@@ -326,18 +326,18 @@
                     <p data-countup="{{ $official['expense_total'] }}" class="kpi-amount font-bold text-[#C2410C] whitespace-nowrap">
                         {{ $billing->formatRupiah($official['expense_total']) }}
                     </p>
-                    <p class="mt-1 print:mt-1 text-xs print:text-[9px] print:leading-tight text-[#52606D]">
+                    <p class="mt-1 print:mt-1 text-xs print:text-[9px] print:leading-tight text-[#431407]/80">
                         Tercatat <strong class="font-numeric text-[#0F172A]">{{ $expenseCount }}</strong> transaksi keluar
                     </p>
-                    <div class="mt-1 print:mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0 text-[11px] print:text-[8.5px] print:leading-tight text-[#64748B]">
-                        <span class="whitespace-nowrap">Tunai <span class="font-numeric font-semibold text-[#334155]">{{ $billing->formatRupiah($official['expense_cash']) }}</span></span>
+                    <div class="mt-1 print:mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0 text-[11px] print:text-[8.5px] print:leading-tight text-[#7C2D12]/80">
+                        <span class="whitespace-nowrap">Tunai <span class="font-numeric font-semibold text-[#0F172A]">{{ $billing->formatRupiah($official['expense_cash']) }}</span></span>
                         <span aria-hidden="true">·</span>
-                        <span class="whitespace-nowrap">Bank <span class="font-numeric font-semibold text-[#334155]">{{ $billing->formatRupiah($official['expense_bank']) }}</span></span>
+                        <span class="whitespace-nowrap">Bank <span class="font-numeric font-semibold text-[#0F172A]">{{ $billing->formatRupiah($official['expense_bank']) }}</span></span>
                     </div>
                 </div>
-                <div class="mt-4 pt-2.5 print:mt-2.5 print:pt-1.5 border-t border-[#EEF4F1] flex items-center justify-between gap-2 text-xs print:text-[9px]">
-                    <span class="text-[#64748B] truncate">
-                        Selisih: <strong class="font-numeric whitespace-nowrap {{ $monthlyNetDelta >= 0 ? 'text-[#047857]' : 'text-[#EA580C]' }}">{{ $monthlyNetDelta >= 0 ? '+' : '' }}{{ $billing->formatRupiah($monthlyNetDelta) }}</strong>
+                <div class="mt-4 pt-2.5 print:mt-2.5 print:pt-1.5 border-t border-[#FED7AA]/90 flex items-center justify-between gap-2 text-xs print:text-[9px]">
+                    <span class="text-[#9A3412] truncate">
+                        Selisih: <strong class="font-numeric whitespace-nowrap {{ $monthlyNetDelta >= 0 ? 'text-[#047857]' : 'text-[#DC2626]' }}">{{ $monthlyNetDelta >= 0 ? '+' : '' }}{{ $billing->formatRupiah($monthlyNetDelta) }}</strong>
                     </span>
                     <a href="{{ route('expenses.index') }}" class="no-print inline-flex items-center gap-1 font-bold text-[#C2410C] hover:underline shrink-0">
                         <span>Detail</span>
@@ -346,29 +346,29 @@
                 </div>
             </article>
 
-            {{-- KPI 3: Total Tunggakan Aktif --}}
-            <article data-reveal class="kpi-card ledger-card ledger-card--interactive p-4 sm:p-5 print:p-3 flex flex-col justify-between">
+            {{-- KPI 3: Total Tunggakan Aktif (Crimson Rose if Arrears, Violet if All Paid) --}}
+            <article data-reveal class="kpi-card {{ $ops['arrears_units_count'] > 0 ? 'kpi-card--arrears' : 'kpi-card--settled' }} ledger-card ledger-card--interactive p-4 sm:p-5 print:p-3 flex flex-col justify-between">
                 <div class="flex items-start justify-between gap-1">
-                    <span class="text-[11px] print:text-[8.5px] print:leading-tight font-bold uppercase tracking-wider text-[#52606D]">Total Tunggakan</span>
-                    <span class="flex h-8 w-8 print:h-6 print:w-6 shrink-0 items-center justify-center rounded-xl print:rounded-lg {{ $ops['arrears_units_count'] > 0 ? 'bg-[#FEF3C7] text-[#D97706]' : 'bg-[#ECFDF5] text-[#059669]' }}">
+                    <span class="text-[11px] print:text-[8.5px] print:leading-tight font-bold uppercase tracking-wider {{ $ops['arrears_units_count'] > 0 ? 'text-[#991B1B]' : 'text-[#5B21B6]' }}">Total Tunggakan</span>
+                    <span class="flex h-8 w-8 print:h-6 print:w-6 shrink-0 items-center justify-center rounded-xl print:rounded-lg {{ $ops['arrears_units_count'] > 0 ? 'bg-[#FECACA] text-[#DC2626]' : 'bg-[#DDD6FE] text-[#6D28D9]' }}">
                         <i data-lucide="{{ $ops['arrears_units_count'] > 0 ? 'clock-alert' : 'party-popper' }}" class="h-4 w-4 print:h-3 print:w-3" aria-hidden="true"></i>
                     </span>
                 </div>
                 <div class="mt-3 print:mt-2">
-                    <p data-countup="{{ $ops['total_arrears_amount'] }}" class="kpi-amount font-bold whitespace-nowrap {{ $ops['arrears_units_count'] > 0 ? 'text-[#C2410C]' : 'text-[#047857]' }}">
+                    <p data-countup="{{ $ops['total_arrears_amount'] }}" class="kpi-amount font-bold whitespace-nowrap {{ $ops['arrears_units_count'] > 0 ? 'text-[#B91C1C]' : 'text-[#6D28D9]' }}">
                         {{ $billing->formatRupiah($ops['total_arrears_amount']) }}
                     </p>
-                    <p class="mt-1 print:mt-1 text-xs print:text-[9px] print:leading-tight text-[#52606D]">
+                    <p class="mt-1 print:mt-1 text-xs print:text-[9px] print:leading-tight {{ $ops['arrears_units_count'] > 0 ? 'text-[#7F1D1D]/85' : 'text-[#4C1D95]/85' }}">
                         @if ($ops['arrears_units_count'] > 0)
-                            Dari <strong class="font-numeric text-[#C2410C]">{{ $ops['arrears_units_count'] }} unit</strong> belum lunas s/d bulan ini
+                            Dari <strong class="font-numeric text-[#B91C1C]">{{ $ops['arrears_units_count'] }} unit</strong> belum lunas s/d bulan ini
                         @else
                             Seluruh unit aktif sudah lunas
                         @endif
                     </p>
                 </div>
-                <div class="mt-4 pt-2.5 print:mt-2.5 print:pt-1.5 border-t border-[#EEF4F1] flex items-center justify-between gap-2 text-xs print:text-[9px]">
-                    <span class="text-[#64748B] truncate">Otomatis terhitung</span>
-                    <a href="{{ route('arrears.index') }}" aria-label="Lihat daftar tunggakan" class="no-print inline-flex items-center gap-1 font-bold {{ $ops['arrears_units_count'] > 0 ? 'text-[#C2410C]' : 'text-[#047857]' }} hover:underline shrink-0">
+                <div class="mt-4 pt-2.5 print:mt-2.5 print:pt-1.5 border-t {{ $ops['arrears_units_count'] > 0 ? 'border-[#FECACA]/90' : 'border-[#DDD6FE]/90' }} flex items-center justify-between gap-2 text-xs print:text-[9px]">
+                    <span class="{{ $ops['arrears_units_count'] > 0 ? 'text-[#991B1B]' : 'text-[#5B21B6]' }} truncate">Otomatis terhitung</span>
+                    <a href="{{ route('arrears.index') }}" aria-label="Lihat daftar tunggakan" class="no-print inline-flex items-center gap-1 font-bold {{ $ops['arrears_units_count'] > 0 ? 'text-[#B91C1C]' : 'text-[#6D28D9]' }} hover:underline shrink-0">
                         <span>Detail</span>
                         <i data-lucide="arrow-right" class="h-3.5 w-3.5" aria-hidden="true"></i>
                     </a>
@@ -393,7 +393,7 @@
                             <span>Pemasukan</span>
                         </span>
                         <span class="inline-flex items-center gap-1">
-                            <span class="h-2 w-2 rounded-full bg-[#FB923C]" aria-hidden="true"></span>
+                            <span class="h-2 w-2 rounded-full bg-[#F97316]" aria-hidden="true"></span>
                             <span>Pengeluaran</span>
                         </span>
                     </div>
@@ -508,7 +508,7 @@
                     $curNetTone = $curNet < 0
                         ? 'border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C]'
                         : ($curNet > 0
-                            ? 'border-[#A7F3D0] bg-[#ECFDF5] text-[#047857]'
+                            ? 'border-[#BFDBFE] bg-[#EFF6FF] text-[#1D4ED8]'
                             : 'border-[#DCE9E2] bg-[#F8FBF9] text-[#475569]');
                     $curNetPrefix = $curNet < 0 ? 'Minus' : ($curNet > 0 ? 'Surplus' : 'Impas');
                 @endphp
@@ -518,51 +518,54 @@
                 </span>
             </div>
 
-            {{-- Crisp HTML Legend --}}
+            {{-- Crisp HTML Legend (Distinct colors & shapes: Bars = Surplus/Minus, Lines = Hak Bln & Pengeluaran) --}}
             <div class="mb-2 print:mb-1 flex flex-wrap items-center justify-end gap-x-3 gap-y-0.5 text-[11px] print:text-[8.5px] font-semibold text-[#334155]">
                 <span class="inline-flex items-center gap-1">
-                    <span class="h-2 w-2 rounded-full bg-[#10B981]" aria-hidden="true"></span>
-                    <span>Hak Bln</span>
-                </span>
-                <span class="inline-flex items-center gap-1">
-                    <span class="h-2 w-2 rounded-full bg-[#FB923C]" aria-hidden="true"></span>
-                    <span>Pengeluaran</span>
-                </span>
-                <span class="inline-flex items-center gap-1">
-                    <span class="h-2 w-2 rounded-full bg-[#0284C7]" aria-hidden="true"></span>
+                    <span class="h-2.5 w-2.5 rounded-xs bg-[#2563EB]" aria-hidden="true"></span>
                     <span>Surplus (+)</span>
                 </span>
                 <span class="inline-flex items-center gap-1">
-                    <span class="h-2 w-2 rounded-full bg-[#EF4444]" aria-hidden="true"></span>
+                    <span class="h-2.5 w-2.5 rounded-xs bg-[#DC2626]" aria-hidden="true"></span>
                     <span>Minus (-)</span>
+                </span>
+                <span class="inline-flex items-center gap-1">
+                    <span class="h-0.5 w-3.5 bg-[#0D9488] rounded-full" aria-hidden="true"></span>
+                    <span>Hak Bln</span>
+                </span>
+                <span class="inline-flex items-center gap-1">
+                    <span class="h-0.5 w-3.5 border-t-2 border-dashed border-[#D97706]" aria-hidden="true"></span>
+                    <span>Pengeluaran</span>
                 </span>
             </div>
 
-            <div class="relative h-56 sm:h-64 print:h-[205px] flex-1">
+            <div class="relative h-60 sm:h-68 print:h-[215px] flex-1">
                 <canvas
                     data-chart="monthly-allocated-balance"
                     data-print-width="412"
-                    data-print-height="205"
+                    data-print-height="215"
                     data-payload='@json($allocatedBalance)'
                     aria-label="Grafik dana masuk hak bulan, pengeluaran bulanan, dan surplus atau minus per bulan"
                 ></canvas>
             </div>
 
-            {{-- Compact 6-Month Surplus / Minus Strip --}}
+            {{-- Compact 6-Month Surplus / Minus Strip (Net + Masuk / Keluar breakdown for static print clarity) --}}
             <div class="mt-3 print:mt-2 grid grid-cols-3 sm:grid-cols-6 print:grid-cols-6 gap-1.5 print:gap-1.5 border-t border-[#EEF4F1] pt-3 print:pt-2">
                 @foreach ($allocatedBalance['rows'] as $row)
                     @php
                         $rowNet = (int) $row['net'];
                         $isSelectedRow = $row['month'] === $data['month'];
-                        $rowNetColor = $rowNet < 0 ? 'text-[#DC2626]' : ($rowNet > 0 ? 'text-[#047857]' : 'text-[#64748B]');
+                        $rowNetColor = $rowNet < 0 ? 'text-[#DC2626]' : ($rowNet > 0 ? 'text-[#1D4ED8]' : 'text-[#64748B]');
                         $rowBoxStyle = $isSelectedRow
-                            ? ($rowNet < 0 ? 'border-[#FECACA] bg-[#FEF2F2]' : 'border-[#A7F3D0] bg-[#ECFDF5]')
-                            : 'border-[#E7F0EC] bg-[#F8FBF9]';
+                            ? ($rowNet < 0 ? 'border-[#FECACA] bg-[#FEF2F2]' : 'border-[#BFDBFE] bg-[#EFF6FF]')
+                            : ($rowNet < 0 ? 'border-[#FEE2E2] bg-[#FFFBFB]' : 'border-[#E7F0EC] bg-[#F8FBF9]');
                     @endphp
-                    <div class="rounded-lg print:rounded-md border px-2 py-1.5 print:px-1.5 print:py-1 text-center {{ $rowBoxStyle }}">
-                        <p class="text-[10px] print:text-[8.5px] font-bold text-[#52606D] truncate">{{ $row['short_label'] }}</p>
+                    <div class="rounded-lg print:rounded-md border px-1.5 py-1.5 print:px-1 print:py-1 text-center {{ $rowBoxStyle }}">
+                        <p class="text-[10px] print:text-[8px] font-bold text-[#52606D] truncate">{{ $row['short_label'] }}</p>
                         <p class="mt-0.5 font-numeric text-[10px] print:text-[8.5px] font-extrabold whitespace-nowrap {{ $rowNetColor }}">
                             {{ $rowNet > 0 ? '+' : ($rowNet < 0 ? '-' : '') }}{{ $billing->formatCompactRupiah(abs($rowNet)) }}
+                        </p>
+                        <p class="mt-0.5 font-numeric text-[8.5px] print:text-[7px] text-[#64748B] truncate" title="Hak Bln {{ $billing->formatRupiah((int) $row['income']) }} vs Keluar {{ $billing->formatRupiah((int) $row['expense']) }}">
+                            M {{ str_replace('Rp ', '', $billing->formatCompactRupiah((int) $row['income'])) }} · K {{ str_replace('Rp ', '', $billing->formatCompactRupiah((int) $row['expense'])) }}
                         </p>
                     </div>
                 @endforeach
@@ -664,17 +667,17 @@
             </div>
         </div>
 
-        {{-- 3-Pill Executive Breakdown: Kelebihan Dana · Dana Titipan · Cadangan Wajib --}}
+        {{-- 3-Pill Executive Breakdown: Kelebihan Dana (Lime) · Dana Titipan (Indigo) · Cadangan Wajib (Bronze Gold) --}}
         <div data-reveal class="ledger-card overflow-clip p-4 sm:p-5 print:p-3">
             <div class="grid grid-cols-1 gap-3 sm:grid-cols-3 print:grid-cols-3 print:gap-2">
-                <div class="rounded-xl print:rounded-lg border {{ $alloc['has_surplus'] ? 'border-[#A7F3D0] bg-[#ECFDF5]/80' : 'border-[#E2ECE7] bg-[#F8FBF9]' }} p-3.5 print:p-2.5">
+                <div class="rounded-xl print:rounded-lg border {{ $alloc['has_surplus'] ? 'border-[#BEF264] bg-[#F7FEE7]/90' : 'border-[#E2ECE7] bg-[#F8FBF9]' }} p-3.5 print:p-2.5">
                     <div class="flex items-center justify-between gap-1">
-                        <span class="text-[11px] print:text-[8.5px] font-bold uppercase tracking-wider {{ $alloc['has_surplus'] ? 'text-[#047857]' : 'text-[#52606D]' }}">Kelebihan Dana Siap Pakai</span>
+                        <span class="text-[11px] print:text-[8.5px] font-bold uppercase tracking-wider {{ $alloc['has_surplus'] ? 'text-[#4D7C0F]' : 'text-[#52606D]' }}">Kelebihan Dana Siap Pakai</span>
                         @if ($alloc['has_surplus'])
-                            <span class="rounded-full bg-[#059669] px-2 py-0.5 print:px-1.5 print:py-0 text-[10px] print:text-[7.5px] font-bold text-white whitespace-nowrap">Dana Perbaikan Tersedia</span>
+                            <span class="rounded-full bg-[#65A30D] px-2 py-0.5 print:px-1.5 print:py-0 text-[10px] print:text-[7.5px] font-bold text-white whitespace-nowrap">Dana Perbaikan Tersedia</span>
                         @endif
                     </div>
-                    <p class="mt-1.5 print:mt-1 font-numeric text-xl print:text-sm font-extrabold {{ $alloc['has_surplus'] ? 'text-[#047857]' : 'text-[#334155]' }}">
+                    <p class="mt-1.5 print:mt-1 font-numeric text-xl print:text-sm font-extrabold {{ $alloc['has_surplus'] ? 'text-[#4D7C0F]' : 'text-[#334155]' }}">
                         {{ $billing->formatRupiah($alloc['surplus_available']) }}
                     </p>
                     <p class="mt-1 print:mt-0.5 text-[11px] print:text-[8.5px] text-[#52606D]">
@@ -682,22 +685,22 @@
                     </p>
                 </div>
 
-                <div class="rounded-xl print:rounded-lg border border-[#BAE6FD] bg-[#F0F9FF]/80 p-3.5 print:p-2.5">
-                    <span class="text-[11px] print:text-[8.5px] font-bold uppercase tracking-wider text-[#0369A1]">Dana Titipan Bayar di Muka</span>
-                    <p class="mt-1.5 print:mt-1 font-numeric text-xl print:text-sm font-extrabold text-[#0369A1]">
+                <div class="rounded-xl print:rounded-lg border border-[#C7D2FE] bg-[#EEF2FF]/85 p-3.5 print:p-2.5">
+                    <span class="text-[11px] print:text-[8.5px] font-bold uppercase tracking-wider text-[#4338CA]">Dana Titipan Bayar di Muka</span>
+                    <p class="mt-1.5 print:mt-1 font-numeric text-xl print:text-sm font-extrabold text-[#4338CA]">
                         {{ $billing->formatRupiah($alloc['prepaid_liability']) }}
                     </p>
-                    <p class="mt-1 print:mt-0.5 text-[11px] print:text-[8.5px] text-[#0369A1]/85">
+                    <p class="mt-1 print:mt-0.5 text-[11px] print:text-[8.5px] text-[#4338CA]/85">
                         Dari <strong class="font-numeric">{{ $alloc['prepaid_units_count'] }} unit</strong> lunas bulan mendatang.
                     </p>
                 </div>
 
-                <div class="rounded-xl print:rounded-lg border border-[#FDE68A] bg-[#FFFBEB]/80 p-3.5 print:p-2.5">
-                    <span class="text-[11px] print:text-[8.5px] font-bold uppercase tracking-wider text-[#B45309]">Cadangan Wajib Operasional</span>
-                    <p class="mt-1.5 print:mt-1 font-numeric text-xl print:text-sm font-extrabold text-[#B45309]">
+                <div class="rounded-xl print:rounded-lg border border-[#FDE047] bg-[#FEFCE8]/90 p-3.5 print:p-2.5">
+                    <span class="text-[11px] print:text-[8.5px] font-bold uppercase tracking-wider text-[#854D0E]">Cadangan Wajib Operasional</span>
+                    <p class="mt-1.5 print:mt-1 font-numeric text-xl print:text-sm font-extrabold text-[#854D0E]">
                         {{ $billing->formatRupiah($alloc['operational_buffer']) }}
                     </p>
-                    <p class="mt-1 print:mt-0.5 text-[11px] print:text-[8.5px] text-[#92400E]/85">
+                    <p class="mt-1 print:mt-0.5 text-[11px] print:text-[8.5px] text-[#854D0E]/85">
                         {{ $alloc['buffer_mode'] === 'manual' ? 'Nominal manual dari Pengaturan.' : 'Otomatis 1× rata-rata biaya rutin bulanan.' }}
                     </p>
                 </div>
@@ -749,23 +752,23 @@
                         <h3 class="text-sm sm:text-base print:text-xs font-bold text-[#0F172A]">Proyeksi Pemasukan Terkunci (12 Bulan ke Depan)</h3>
                         <p class="text-xs print:text-[9px] text-[#52606D]">Periode <strong>{{ $proj['period_label'] }}</strong> — lunas di muka vs potensi tersisa.</p>
                     </div>
-                    <span class="shrink-0 self-start rounded-xl border border-[#A7F3D0] bg-[#ECFDF5] px-3 py-1.5 print:px-2 print:py-0.5 text-xs print:text-[9px] font-bold text-[#047857] whitespace-nowrap">
+                    <span class="shrink-0 self-start rounded-xl border border-[#DDD6FE] bg-[#F5F3FF] px-3 py-1.5 print:px-2 print:py-0.5 text-xs print:text-[9px] font-bold text-[#6D28D9] whitespace-nowrap">
                         Terkunci: <span class="font-numeric">{{ $billing->formatRupiah($proj['total_locked_12m']) }}</span> ({{ $proj['locked_coverage_pct'] }}%)
                     </span>
                 </div>
-                {{-- Crisp HTML Legend for Forward Projection --}}
+                {{-- Crisp HTML Legend for Forward Projection (Violet · Slate · Rose Magenta) --}}
                 <div class="mb-2 print:mb-1 flex flex-wrap items-center justify-end gap-x-3 gap-y-0.5 text-[11px] print:text-[8.5px] font-semibold text-[#334155]">
                     <span class="inline-flex items-center gap-1">
-                        <span class="h-2 w-2 rounded-full bg-[#059669]" aria-hidden="true"></span>
+                        <span class="h-2 w-2 rounded-full bg-[#7C3AED]" aria-hidden="true"></span>
                         <span>Lunas di Muka</span>
                     </span>
                     <span class="inline-flex items-center gap-1">
-                        <span class="h-2 w-2 rounded-full bg-[#DCE9E2]" aria-hidden="true"></span>
+                        <span class="h-2 w-2 rounded-full bg-[#CBD5E1]" aria-hidden="true"></span>
                         <span>Potensi Tersisa</span>
                     </span>
                     @if ((int) ($proj['avg_monthly_routine'] ?? 0) > 0)
                         <span class="inline-flex items-center gap-1">
-                            <span class="h-0.5 w-3 border-t-2 border-dashed border-[#EA580C]" aria-hidden="true"></span>
+                            <span class="h-0.5 w-3 border-t-2 border-dashed border-[#E11D48]" aria-hidden="true"></span>
                             <span>Est. Rutin/Bln</span>
                         </span>
                     @endif
@@ -790,31 +793,40 @@
                     <p class="text-xs print:text-[9px] text-[#52606D]">Pola tanggal bayar warga (awal, tengah, atau akhir bulan) untuk memantau kedisiplinan iuran.</p>
                 </div>
                 @if ($daily['average_day'] !== null)
-                    <span class="shrink-0 self-start rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-3 py-1 print:px-2 print:py-0.5 text-xs print:text-[9px] font-bold text-[#047857] whitespace-nowrap">
+                    <span class="shrink-0 self-start rounded-full border border-[#A5F3FC] bg-[#ECFEFF] px-3 py-1 print:px-2 print:py-0.5 text-xs print:text-[9px] font-bold text-[#0E7490] whitespace-nowrap">
                         Rata-rata: <span class="font-numeric">Tgl {{ $daily['average_day'] }}</span>
                     </span>
                 @endif
             </div>
 
             <div class="mb-4 print:mb-2 grid grid-cols-1 sm:grid-cols-3 print:grid-cols-3 gap-2.5 print:gap-2 text-xs print:text-[9px]">
-                <div class="rounded-xl print:rounded-lg border border-[#DCE9E2] bg-[#F8FBF9] px-3.5 py-2.5 print:px-2.5 print:py-1.5">
+                <div class="rounded-xl print:rounded-lg border border-[#A5F3FC] bg-[#ECFEFF]/70 px-3.5 py-2.5 print:px-2.5 print:py-1.5">
                     <div class="flex items-center justify-between gap-1">
-                        <span class="font-bold text-[#047857]">Awal (Tgl 1–10)</span>
-                        <span class="font-numeric font-extrabold text-[#047857]">{{ $daily['early_pct'] }}%</span>
+                        <span class="inline-flex items-center gap-1.5 font-bold text-[#0E7490]">
+                            <span class="h-2 w-2 rounded-full bg-[#0891B2]" aria-hidden="true"></span>
+                            <span>Awal (Tgl 1–10)</span>
+                        </span>
+                        <span class="font-numeric font-extrabold text-[#0E7490]">{{ $daily['early_pct'] }}%</span>
                     </div>
                     <p class="mt-0.5 font-numeric text-[11px] print:text-[8.5px] text-[#52606D]">{{ $billing->formatRupiah($daily['early_amount']) }} · {{ $daily['early_count'] }} bln</p>
                 </div>
-                <div class="rounded-xl print:rounded-lg border border-[#DCE9E2] bg-[#F8FBF9] px-3.5 py-2.5 print:px-2.5 print:py-1.5">
+                <div class="rounded-xl print:rounded-lg border border-[#F5D0FE] bg-[#FDF4FF]/70 px-3.5 py-2.5 print:px-2.5 print:py-1.5">
                     <div class="flex items-center justify-between gap-1">
-                        <span class="font-bold text-[#B45309]">Tengah (Tgl 11–20)</span>
-                        <span class="font-numeric font-extrabold text-[#B45309]">{{ $daily['mid_pct'] }}%</span>
+                        <span class="inline-flex items-center gap-1.5 font-bold text-[#A21CAF]">
+                            <span class="h-2 w-2 rounded-full bg-[#C026D3]" aria-hidden="true"></span>
+                            <span>Tengah (Tgl 11–20)</span>
+                        </span>
+                        <span class="font-numeric font-extrabold text-[#A21CAF]">{{ $daily['mid_pct'] }}%</span>
                     </div>
                     <p class="mt-0.5 font-numeric text-[11px] print:text-[8.5px] text-[#52606D]">{{ $billing->formatRupiah($daily['mid_amount']) }} · {{ $daily['mid_count'] }} bln</p>
                 </div>
-                <div class="rounded-xl print:rounded-lg border border-[#DCE9E2] bg-[#F8FBF9] px-3.5 py-2.5 print:px-2.5 print:py-1.5">
+                <div class="rounded-xl print:rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] px-3.5 py-2.5 print:px-2.5 print:py-1.5">
                     <div class="flex items-center justify-between gap-1">
-                        <span class="font-bold text-[#C2410C]">Akhir (Tgl 21–{{ count($daily['labels']) }})</span>
-                        <span class="font-numeric font-extrabold text-[#C2410C]">{{ $daily['late_pct'] }}%</span>
+                        <span class="inline-flex items-center gap-1.5 font-bold text-[#334155]">
+                            <span class="h-2 w-2 rounded-full bg-[#64748B]" aria-hidden="true"></span>
+                            <span>Akhir (Tgl 21–{{ count($daily['labels']) }})</span>
+                        </span>
+                        <span class="font-numeric font-extrabold text-[#334155]">{{ $daily['late_pct'] }}%</span>
                     </div>
                     <p class="mt-0.5 font-numeric text-[11px] print:text-[8.5px] text-[#52606D]">{{ $billing->formatRupiah($daily['late_amount']) }} · {{ $daily['late_count'] }} bln</p>
                 </div>

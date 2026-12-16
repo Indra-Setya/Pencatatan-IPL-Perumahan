@@ -287,8 +287,8 @@
                 <div class="rounded-xl border border-[#DCE9E2] bg-[#FCFDFC] p-4">
                     <h2 class="text-xs font-bold uppercase tracking-wider text-[#0F172A]">Alokasi Saldo &amp; Kelebihan Dana</h2>
                     <p class="mt-0.5 text-[11px] text-[#64748B]">
-                        Kelebihan siap perbaikan: <strong class="font-numeric text-[#047857]">{{ $billing->formatRupiah($alloc['surplus_available']) }}</strong>
-                        · Titipan bayar di muka: <strong class="font-numeric text-[#0369A1]">{{ $billing->formatRupiah($alloc['prepaid_liability']) }}</strong>
+                        Kelebihan siap perbaikan: <strong class="font-numeric text-[#4D7C0F]">{{ $billing->formatRupiah($alloc['surplus_available']) }}</strong>
+                        · Titipan bayar di muka: <strong class="font-numeric text-[#4338CA]">{{ $billing->formatRupiah($alloc['prepaid_liability']) }}</strong>
                     </p>
                     <div class="relative mt-3 h-48">
                         <canvas

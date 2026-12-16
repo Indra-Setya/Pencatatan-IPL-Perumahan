@@ -2190,7 +2190,7 @@ dialog::backdrop {
 @media print {
     @page {
         size: A4 portrait;
-        margin: 5mm 6mm;
+        margin: 6mm 7mm;
     }
 
     :root {
@@ -2242,7 +2242,12 @@ dialog::backdrop {
     .treasury-hero {
         box-shadow: none !important;
         break-inside: avoid;
-        border-radius: 0.65rem !important;
+        border-radius: 0.75rem !important;
+    }
+
+    .print-page-break {
+        break-before: page !important;
+        page-break-before: always !important;
     }
 
     canvas.has-print-snapshot {
@@ -2265,21 +2270,21 @@ dialog::backdrop {
     }
 
     .hero-amount {
-        font-size: 1.18rem !important;
-        line-height: 1.12 !important;
+        font-size: 1.28rem !important;
+        line-height: 1.14 !important;
         white-space: nowrap !important;
     }
 
     .kpi-amount,
     .kpi-card .kpi-amount {
-        font-size: 0.86rem !important;
-        line-height: 1.15 !important;
+        font-size: 0.92rem !important;
+        line-height: 1.18 !important;
         letter-spacing: -0.03em !important;
         white-space: nowrap !important;
     }
 
     .page-title {
-        font-size: 1.12rem !important;
-        line-height: 1.1 !important;
+        font-size: 1.22rem !important;
+        line-height: 1.12 !important;
     }
 }

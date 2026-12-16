@@ -7,6 +7,7 @@ use App\Models\Expense;
 use App\Models\ExpenseCategory;
 use App\Services\IplBillingService;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,33 +22,8 @@ class ExpenseController extends Controller
 
     public function index(Request $request): View
     {
-        $selectedMonth = (string) $request->query('month', '');
-        $selectedCategory = (string) $request->query('category', '');
-        $search = trim((string) $request->query('q', ''));
-
-        $query = Expense::query()
-            ->with('category')
-            ->orderByDesc('spent_at')
-            ->orderByDesc('id');
-
-        if ($selectedMonth !== '' && preg_match('/^\d{4}-\d{2}$/', $selectedMonth) === 1) {
-            $start = Carbon::createFromFormat('Y-m', $selectedMonth)->startOfMonth()->toDateString();
-            $end = Carbon::createFromFormat('Y-m', $selectedMonth)->endOfMonth()->toDateString();
-            $query->whereBetween('spent_at', [$start, $end]);
-        }
-
-        if ($selectedCategory !== '') {
-            $query->where('expense_category_id', (int) $selectedCategory);
-        }
-
-        if ($search !== '') {
-            $query->where(function ($sub) use ($search): void {
-                $sub->whereLike('title', "%{$search}%", caseSensitive: false)
-                    ->orWhereLike('vendor', "%{$search}%", caseSensitive: false)
-                    ->orWhereLike('reference_number', "%{$search}%", caseSensitive: false)
-                    ->orWhereLike('notes', "%{$search}%", caseSensitive: false);
-            });
-        }
+        [$query, $filters] = $this->buildFilteredQuery($request);
+        $selectedMonth = $filters['month'];
 
         $filteredTotal = (int) (clone $query)->sum('amount');
         $filteredCount = (clone $query)->count();
@@ -89,13 +65,119 @@ class ExpenseController extends Controller
             'filteredCount' => $filteredCount,
             'perPage' => $perPage,
             'monthOptions' => $monthOptions,
-            'filters' => [
+            'filters' => $filters,
+            'billing' => $this->billingService,
+        ]);
+    }
+
+    public function print(Request $request): View
+    {
+        [$query, $filters] = $this->buildFilteredQuery($request);
+
+        $expenses = $query->get();
+        $totalAmount = (int) $expenses->sum('amount');
+
+        $cashExpenses = $expenses->filter(fn (Expense $e): bool => $this->billingService->isCashMethod($e->payment_method));
+        $bankExpenses = $expenses->reject(fn (Expense $e): bool => $this->billingService->isCashMethod($e->payment_method));
+        $routineExpenses = $expenses->filter(fn (Expense $e): bool => ($e->category?->group_type ?? 'rutin') !== 'non_rutin');
+        $nonRoutineExpenses = $expenses->filter(fn (Expense $e): bool => ($e->category?->group_type ?? 'rutin') === 'non_rutin');
+
+        $categoryBreakdown = $expenses
+            ->groupBy('expense_category_id')
+            ->map(function ($group) use ($totalAmount): array {
+                /** @var Expense $first */
+                $first = $group->first();
+                $sum = (int) $group->sum('amount');
+
+                return [
+                    'name' => $first->category?->name ?? 'Lainnya',
+                    'color' => $first->category?->color ?? '#64748B',
+                    'group_type' => $first->category?->group_type ?? 'rutin',
+                    'count' => $group->count(),
+                    'total' => $sum,
+                    'percentage' => $totalAmount > 0 ? round(($sum / $totalAmount) * 100, 1) : 0,
+                ];
+            })
+            ->sortByDesc('total')
+            ->values();
+
+        $filterBadges = [];
+        if ($filters['month'] !== '' && preg_match('/^\d{4}-\d{2}$/', $filters['month']) === 1) {
+            $filterBadges[] = 'Bulan: '.$this->billingService->formatMonthLong($filters['month']);
+        }
+        if ($filters['category'] !== '') {
+            $catModel = ExpenseCategory::query()->find((int) $filters['category']);
+            if ($catModel !== null) {
+                $filterBadges[] = 'Kategori: '.$catModel->name;
+            }
+        }
+        if ($filters['q'] !== '') {
+            $filterBadges[] = 'Pencarian: "'.$filters['q'].'"';
+        }
+
+        return view('expenses.print', [
+            'expenses' => $expenses,
+            'summary' => [
+                'total_amount' => $totalAmount,
+                'count' => $expenses->count(),
+                'cash_total' => (int) $cashExpenses->sum('amount'),
+                'cash_count' => $cashExpenses->count(),
+                'bank_total' => (int) $bankExpenses->sum('amount'),
+                'bank_count' => $bankExpenses->count(),
+                'routine_total' => (int) $routineExpenses->sum('amount'),
+                'routine_count' => $routineExpenses->count(),
+                'non_routine_total' => (int) $nonRoutineExpenses->sum('amount'),
+                'non_routine_count' => $nonRoutineExpenses->count(),
+            ],
+            'categoryBreakdown' => $categoryBreakdown,
+            'filters' => $filters,
+            'filterBadges' => $filterBadges,
+            'setting' => $this->billingService->getClusterSetting(),
+            'billing' => $this->billingService,
+        ]);
+    }
+
+    /**
+     * @return array{0: Builder<Expense>, 1: array{month: string, category: string, q: string}}
+     */
+    private function buildFilteredQuery(Request $request): array
+    {
+        $selectedMonth = (string) $request->query('month', '');
+        $selectedCategory = (string) $request->query('category', '');
+        $search = trim((string) $request->query('q', ''));
+
+        $query = Expense::query()
+            ->with('category')
+            ->orderByDesc('spent_at')
+            ->orderByDesc('id');
+
+        if ($selectedMonth !== '' && preg_match('/^\d{4}-\d{2}$/', $selectedMonth) === 1) {
+            $start = Carbon::createFromFormat('Y-m', $selectedMonth)->startOfMonth()->toDateString();
+            $end = Carbon::createFromFormat('Y-m', $selectedMonth)->endOfMonth()->toDateString();
+            $query->whereBetween('spent_at', [$start, $end]);
+        }
+
+        if ($selectedCategory !== '') {
+            $query->where('expense_category_id', (int) $selectedCategory);
+        }
+
+        if ($search !== '') {
+            $query->where(function ($sub) use ($search): void {
+                $sub->whereLike('title', "%{$search}%", caseSensitive: false)
+                    ->orWhereLike('vendor', "%{$search}%", caseSensitive: false)
+                    ->orWhereLike('reference_number', "%{$search}%", caseSensitive: false)
+                    ->orWhereLike('notes', "%{$search}%", caseSensitive: false);
+            });
+        }
+
+        return [
+            $query,
+            [
                 'month' => $selectedMonth,
                 'category' => $selectedCategory,
                 'q' => $search,
             ],
-            'billing' => $this->billingService,
-        ]);
+        ];
     }
 
     public function store(StoreExpenseRequest $request): RedirectResponse|JsonResponse
@@ -209,33 +291,7 @@ class ExpenseController extends Controller
 
     public function exportCsv(Request $request): StreamedResponse
     {
-        $selectedMonth = (string) $request->query('month', '');
-        $selectedCategory = (string) $request->query('category', '');
-        $search = trim((string) $request->query('q', ''));
-
-        $query = Expense::query()
-            ->with('category')
-            ->orderByDesc('spent_at')
-            ->orderByDesc('id');
-
-        if ($selectedMonth !== '' && preg_match('/^\d{4}-\d{2}$/', $selectedMonth) === 1) {
-            $start = Carbon::createFromFormat('Y-m', $selectedMonth)->startOfMonth()->toDateString();
-            $end = Carbon::createFromFormat('Y-m', $selectedMonth)->endOfMonth()->toDateString();
-            $query->whereBetween('spent_at', [$start, $end]);
-        }
-
-        if ($selectedCategory !== '') {
-            $query->where('expense_category_id', (int) $selectedCategory);
-        }
-
-        if ($search !== '') {
-            $query->where(function ($sub) use ($search): void {
-                $sub->whereLike('title', "%{$search}%", caseSensitive: false)
-                    ->orWhereLike('vendor', "%{$search}%", caseSensitive: false)
-                    ->orWhereLike('reference_number', "%{$search}%", caseSensitive: false)
-                    ->orWhereLike('notes', "%{$search}%", caseSensitive: false);
-            });
-        }
+        [$query] = $this->buildFilteredQuery($request);
 
         $expenses = $query->get();
         $filename = 'pengeluaran-kas-ipl-'.now()->format('Ymd').'.csv';

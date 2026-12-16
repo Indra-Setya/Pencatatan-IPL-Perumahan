@@ -25,8 +25,15 @@
                 <span>Kelola Kategori</span>
             </button>
             <a
+                href="{{ route('expenses.print', request()->query()) }}"
+                class="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#EA580C] px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-sm shadow-[#EA580C]/20 hover:bg-[#C2410C]"
+            >
+                <i data-lucide="printer" class="h-4 w-4 shrink-0 text-[#FFEDD5]" aria-hidden="true"></i>
+                <span>Cetak Daftar</span>
+            </a>
+            <a
                 href="{{ route('expenses.export-csv', request()->query()) }}"
-                class="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#CBD8D2] bg-white px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-[#047857] shadow-2xs hover:bg-[#ECFDF5]"
+                class="col-span-2 sm:col-span-1 inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#CBD8D2] bg-white px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-[#047857] shadow-2xs hover:bg-[#ECFDF5]"
             >
                 <i data-lucide="download" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
                 <span>Export CSV</span>
@@ -35,7 +42,7 @@
                 type="button"
                 data-open-dialog="modal-expense"
                 data-tour="expenses-add-mobile"
-                class="col-span-2 sm:hidden inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#EA580C] px-4 py-2.5 text-xs font-semibold text-white shadow-sm shadow-[#EA580C]/25 hover:bg-[#C2410C] cursor-pointer"
+                class="col-span-2 sm:hidden inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#0F172A] px-4 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-[#1E293B] cursor-pointer"
             >
                 <i data-lucide="plus-circle" class="h-4 w-4 shrink-0 text-[#FFEDD5]" aria-hidden="true"></i>
                 <span>Catat Pengeluaran</span>

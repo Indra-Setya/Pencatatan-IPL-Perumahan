@@ -7,6 +7,7 @@ use App\Http\Requests\UpdatePaymentRequest;
 use App\Models\IplPayment;
 use App\Models\Resident;
 use App\Services\IplBillingService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,6 +23,104 @@ class PaymentController extends Controller
     ) {}
 
     public function index(Request $request): View
+    {
+        [$query, $filters] = $this->buildFilteredQuery($request);
+
+        $allFilteredPayments = $query->get();
+        $filteredTotal = (int) $allFilteredPayments->sum('amount');
+        $filteredCount = $allFilteredPayments->count();
+
+        $groupedTransfers = $this->billingService->groupPaymentsIntoTransfers($allFilteredPayments);
+        $filteredTransferCount = $groupedTransfers->count();
+
+        $requestedPerPage = (int) $request->query('per_page', 15);
+        $perPage = in_array($requestedPerPage, [15, 25, 50, 100], true) ? $requestedPerPage : 15;
+        $lastPage = max(1, (int) ceil($filteredTransferCount / $perPage));
+        $currentPage = min(max(1, LengthAwarePaginator::resolveCurrentPage()), $lastPage);
+        $pageItems = $groupedTransfers->slice(($currentPage - 1) * $perPage, $perPage)->values();
+
+        $payments = new LengthAwarePaginator(
+            $pageItems,
+            $filteredTransferCount,
+            $perPage,
+            $currentPage,
+            [
+                'path' => $request->url(),
+                'query' => $request->query(),
+            ],
+        );
+
+        $blocks = Resident::query()->distinct()->orderBy('block')->pluck('block');
+        $availableMonths = IplPayment::query()
+            ->distinct()
+            ->orderByDesc('billing_month')
+            ->pluck('billing_month');
+
+        return view('payments.index', [
+            'payments' => $payments,
+            'filteredTotal' => $filteredTotal,
+            'filteredCount' => $filteredCount,
+            'filteredTransferCount' => $filteredTransferCount,
+            'perPage' => $perPage,
+            'blocks' => $blocks,
+            'availableMonths' => $availableMonths,
+            'filters' => $filters,
+            'billing' => $this->billingService,
+        ]);
+    }
+
+    public function print(Request $request): View
+    {
+        [$query, $filters] = $this->buildFilteredQuery($request);
+
+        $allFilteredPayments = $query->get();
+        $groupedTransfers = $this->billingService->groupPaymentsIntoTransfers($allFilteredPayments);
+
+        $cashTransfers = $groupedTransfers->filter(
+            fn (array $tx): bool => $this->billingService->isCashMethod((string) $tx['payment_method'])
+        );
+        $bankTransfers = $groupedTransfers->reject(
+            fn (array $tx): bool => $this->billingService->isCashMethod((string) $tx['payment_method'])
+        );
+
+        $filterBadges = [];
+        if ($filters['month'] !== '') {
+            $filterBadges[] = 'Periode IPL: '.$this->billingService->formatMonthLong($filters['month']);
+        }
+        if ($filters['block'] !== '') {
+            $filterBadges[] = 'Blok: '.$filters['block'];
+        }
+        if ($filters['method'] !== '') {
+            $filterBadges[] = 'Metode: '.$filters['method'];
+        }
+        if ($filters['q'] !== '') {
+            $filterBadges[] = 'Pencarian: "'.$filters['q'].'"';
+        }
+
+        return view('payments.print', [
+            'transfers' => $groupedTransfers,
+            'summary' => [
+                'total_amount' => (int) $allFilteredPayments->sum('amount'),
+                'transfer_count' => $groupedTransfers->count(),
+                'months_count' => $allFilteredPayments->count(),
+                'cash_total' => (int) $cashTransfers->sum('total_amount'),
+                'cash_count' => $cashTransfers->count(),
+                'bank_total' => (int) $bankTransfers->sum('total_amount'),
+                'bank_count' => $bankTransfers->count(),
+                'total_discount' => (int) $allFilteredPayments->sum('discount_amount'),
+                'total_extra_fund' => (int) $allFilteredPayments->sum('extra_fund_amount'),
+            ],
+            'filters' => $filters,
+            'filterBadges' => $filterBadges,
+            'setting' => $this->billingService->getClusterSetting(),
+            'billing' => $this->billingService,
+        ]);
+    }
+
+    /**
+     * @return array{0: Builder<IplPayment>, 1: array{month: string, block: string, method: string, q: string}}
+     */
+    private function buildFilteredQuery(Request $request): array
     {
         $selectedMonth = (string) $request->query('month', '');
         $selectedBlock = (string) $request->query('block', '');
@@ -62,52 +161,15 @@ class PaymentController extends Controller
             });
         }
 
-        $allFilteredPayments = $query->get();
-        $filteredTotal = (int) $allFilteredPayments->sum('amount');
-        $filteredCount = $allFilteredPayments->count();
-
-        $groupedTransfers = $this->billingService->groupPaymentsIntoTransfers($allFilteredPayments);
-        $filteredTransferCount = $groupedTransfers->count();
-
-        $requestedPerPage = (int) $request->query('per_page', 15);
-        $perPage = in_array($requestedPerPage, [15, 25, 50, 100], true) ? $requestedPerPage : 15;
-        $lastPage = max(1, (int) ceil($filteredTransferCount / $perPage));
-        $currentPage = min(max(1, LengthAwarePaginator::resolveCurrentPage()), $lastPage);
-        $pageItems = $groupedTransfers->slice(($currentPage - 1) * $perPage, $perPage)->values();
-
-        $payments = new LengthAwarePaginator(
-            $pageItems,
-            $filteredTransferCount,
-            $perPage,
-            $currentPage,
+        return [
+            $query,
             [
-                'path' => $request->url(),
-                'query' => $request->query(),
-            ],
-        );
-
-        $blocks = Resident::query()->distinct()->orderBy('block')->pluck('block');
-        $availableMonths = IplPayment::query()
-            ->distinct()
-            ->orderByDesc('billing_month')
-            ->pluck('billing_month');
-
-        return view('payments.index', [
-            'payments' => $payments,
-            'filteredTotal' => $filteredTotal,
-            'filteredCount' => $filteredCount,
-            'filteredTransferCount' => $filteredTransferCount,
-            'perPage' => $perPage,
-            'blocks' => $blocks,
-            'availableMonths' => $availableMonths,
-            'filters' => [
                 'month' => $selectedMonth,
                 'block' => $selectedBlock,
                 'method' => $selectedMethod,
                 'q' => $search,
             ],
-            'billing' => $this->billingService,
-        ]);
+        ];
     }
 
     public function store(StorePaymentRequest $request): RedirectResponse|JsonResponse
@@ -187,44 +249,7 @@ class PaymentController extends Controller
 
     public function exportCsv(Request $request): StreamedResponse
     {
-        $selectedMonth = (string) $request->query('month', '');
-        $selectedBlock = (string) $request->query('block', '');
-        $selectedMethod = (string) $request->query('method', '');
-        $search = trim((string) $request->query('q', ''));
-
-        $query = IplPayment::query()
-            ->with('resident')
-            ->orderByDesc('paid_at')
-            ->orderByDesc('id');
-
-        if ($selectedMonth !== '') {
-            $query->where('billing_month', $selectedMonth);
-        }
-
-        if ($selectedMethod !== '') {
-            $query->where('payment_method', $selectedMethod);
-        }
-
-        if ($selectedBlock !== '') {
-            $query->whereHas('resident', function ($residentQuery) use ($selectedBlock): void {
-                $residentQuery->where('block', $selectedBlock);
-            });
-        }
-
-        if ($search !== '') {
-            $query->where(function ($outer) use ($search): void {
-                $outer->whereHas('resident', function ($residentQuery) use ($search): void {
-                    $residentQuery->where(function ($sub) use ($search): void {
-                        $sub->whereLike('name', "%{$search}%", caseSensitive: false)
-                            ->orWhereLike('unit_code', "%{$search}%", caseSensitive: false)
-                            ->orWhereLike('payment_code', "%{$search}%", caseSensitive: false);
-                    });
-                })
-                    ->orWhereLike('receipt_number', "%{$search}%", caseSensitive: false)
-                    ->orWhereLike('reference_code', "%{$search}%", caseSensitive: false)
-                    ->orWhereLike('notes', "%{$search}%", caseSensitive: false);
-            });
-        }
+        [$query] = $this->buildFilteredQuery($request);
 
         $groupedTransfers = $this->billingService->groupPaymentsIntoTransfers($query->get());
         $filename = 'riwayat-pembayaran-ipl-'.now()->format('Ymd').'.csv';

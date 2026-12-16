@@ -1853,6 +1853,33 @@ function initCharts() {
         syncOfficialCharts();
     }
 
+    document.querySelectorAll('[data-print-toggle-target]').forEach((checkbox) => {
+        const targetSelector = checkbox.getAttribute('data-print-toggle-target');
+        const target = targetSelector ? document.querySelector(targetSelector) : null;
+        if (!target) {
+            return;
+        }
+        const syncTarget = () => {
+            target.hidden = !checkbox.checked;
+        };
+        checkbox.addEventListener('change', syncTarget);
+        syncTarget();
+    });
+
+    document.querySelectorAll('[data-print-toggle-class]').forEach((checkbox) => {
+        const className = checkbox.getAttribute('data-print-toggle-class');
+        const hostSelector = checkbox.getAttribute('data-print-toggle-host');
+        const host = hostSelector ? document.querySelector(hostSelector) : document.body;
+        if (!className || !host) {
+            return;
+        }
+        const syncClass = () => {
+            host.classList.toggle(className, !checkbox.checked);
+        };
+        checkbox.addEventListener('change', syncClass);
+        syncClass();
+    });
+
     if (!document.querySelector('canvas[data-chart]')) {
         return;
     }

@@ -14,7 +14,7 @@
             </p>
         </div>
 
-        <div data-tour="payments-actions" class="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
+        <div data-tour="payments-actions" class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
             <button
                 type="button"
                 data-open-dialog="modal-import-pdf"
@@ -24,8 +24,15 @@
                 <span>Impor PDF</span>
             </button>
             <a
+                href="{{ route('payments.print', request()->query()) }}"
+                class="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#059669] px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-sm shadow-[#059669]/20 hover:bg-[#047857]"
+            >
+                <i data-lucide="printer" class="h-4 w-4 shrink-0 text-[#D1FAE5]" aria-hidden="true"></i>
+                <span>Cetak Daftar</span>
+            </a>
+            <a
                 href="{{ route('payments.export-csv', request()->query()) }}"
-                class="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#CBD8D2] bg-white px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-[#334155] shadow-2xs hover:bg-[#F1F5F9]"
+                class="col-span-2 sm:col-span-1 inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#CBD8D2] bg-white px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-[#334155] shadow-2xs hover:bg-[#F1F5F9]"
             >
                 <i data-lucide="download" class="h-4 w-4 shrink-0 text-[#059669]" aria-hidden="true"></i>
                 <span>Export CSV</span>

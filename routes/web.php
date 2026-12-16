@@ -27,6 +27,7 @@ Route::middleware('ipl.access')->group(function (): void {
         Route::post('/impor-pdf/pratinjau', [PdfImportController::class, 'preview'])->name('import-pdf.preview');
         Route::post('/impor-pdf/simpan', [PdfImportController::class, 'commit'])->name('import-pdf.commit');
         Route::get('/export-csv', [PaymentController::class, 'exportCsv'])->name('export-csv');
+        Route::get('/cetak', [PaymentController::class, 'print'])->name('print');
         Route::delete('/hapus-massal', [PaymentController::class, 'bulkDestroy'])->name('bulk-destroy');
         Route::get('/{payment}/kwitansi', [PaymentController::class, 'receipt'])->name('receipt');
         Route::put('/{payment}', [PaymentController::class, 'update'])->name('update');
@@ -37,6 +38,7 @@ Route::middleware('ipl.access')->group(function (): void {
         Route::get('/', [ExpenseController::class, 'index'])->name('index');
         Route::post('/', [ExpenseController::class, 'store'])->name('store');
         Route::get('/export-csv', [ExpenseController::class, 'exportCsv'])->name('export-csv');
+        Route::get('/cetak', [ExpenseController::class, 'print'])->name('print');
         Route::delete('/hapus-massal', [ExpenseController::class, 'bulkDestroy'])->name('bulk-destroy');
         Route::put('/{expense}', [ExpenseController::class, 'update'])->name('update');
         Route::delete('/{expense}', [ExpenseController::class, 'destroy'])->name('destroy');
